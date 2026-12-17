@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -97,6 +98,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
 @Component({
   selector: 'erp-quotation-offer-form',
   imports: [
+    ActionIcon,
     Feedback,
     HlmButtonImports,
     HlmComboboxImports,
@@ -279,6 +281,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
                   [disabled]="busy()"
                   [attr.aria-label]="t()('quotationRemoveLine') + ' ' + (i + 1)"
                 >
+                  <erp-action-icon action="remove" />
                   {{ t()('quotationRemoveLine') }}
                 </button>
               </div>
@@ -308,6 +311,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
             lines.length >= maxLines ? headingId() + '-line-limit' : null
           "
         >
+          <erp-action-icon action="create" />
           {{ t()('quotationAddLine') }}
         </button>
         @if (lines.length >= maxLines) {
@@ -341,6 +345,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
       </p>
       <div class="flex flex-wrap gap-2">
         <button hlmBtn type="submit" [disabled]="busy()">
+          <erp-action-icon action="save" />
           {{ submitLabel() }}
         </button>
         <button
@@ -350,6 +355,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
           (click)="cancelled.emit()"
           [disabled]="busy()"
         >
+          <erp-action-icon action="cancel" />
           {{ t()('cancel') }}
         </button>
       </div>

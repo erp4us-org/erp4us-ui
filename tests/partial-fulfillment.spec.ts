@@ -203,19 +203,17 @@ test('stale reviews require a fresh read and owner denial is shown without a zer
   await page.getByRole('link', { name: 'Sales', exact: true }).click();
   await findOrderNumber(page, partialOrder.order_number);
   await page.getByRole('link', { name: partialOrder.order_number }).click();
-  await expect(fulfillmentRow(page, 'NM-2000').getByRole('cell')).toHaveText([
-    '3 EA',
-    /denied/i,
-  ]);
+  const denied = fulfillmentRow(page, 'NM-2000');
+  await expect(denied.getByRole('rowheader')).toContainText(/denied/i);
+  await expect(denied.getByRole('cell')).toHaveText(['3 EA', '', '', '', '']);
   await allocateInitial(page, 'NM-1000', 'SHIPPING');
   await assertPosition(page, 'NM-1000', [10, 6, 0, 10, 4]);
   reject = true;
   await reviewDispatch(page, '6');
   await page.getByRole('button', { name: 'Post reviewed dispatch' }).click();
-  await expect(fulfillmentRow(page, 'NM-1000').getByRole('cell')).toHaveText([
-    '10 EA',
-    /stale/i,
-  ]);
+  const stale = fulfillmentRow(page, 'NM-1000');
+  await expect(stale.getByRole('rowheader')).toContainText(/stale/i);
+  await expect(stale.getByRole('cell')).toHaveText(['10 EA', '', '', '', '']);
   await expect(
     page.getByRole('button', { name: 'Review dispatch', exact: true }),
   ).toHaveCount(0);

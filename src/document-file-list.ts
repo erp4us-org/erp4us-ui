@@ -1,3 +1,5 @@
+import { ActionIcon } from './action-icon';
+import { RecordList, RecordCell } from './record-list';
 import { Component, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { previewKind } from './document-preview-content';
@@ -12,99 +14,119 @@ import { Preferences } from './preferences';
 // downloads everything else; older versions stay on the document's page.
 @Component({
   selector: 'erp-document-file-list',
-  imports: [RouterLink],
+  imports: [ActionIcon, RecordList, RecordCell, RouterLink],
   template: `
-    <table class="workspace-table files" [attr.aria-labelledby]="labelledBy()">
-      <thead>
-        <tr>
-          <th scope="col">{{ t()('fileName') }}</th>
-          <th scope="col">{{ t()('fileKind') }}</th>
-          <th scope="col" class="numeric">{{ t()('fileVersion') }}</th>
-          <th scope="col">{{ t()('fileDate') }}</th>
-          <th scope="col">{{ t()('fileUploadedBy') }}</th>
-          <th scope="col">
-            <span class="sr-only">{{ t()('documentsActions') }}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (document of rows(); track document.document_id) {
-          @let target = link()(document);
-          <tr>
-            <th scope="row">
-              @if (previewable(document) || canDownload()) {
-                <button
-                  type="button"
-                  class="file-name"
-                  [attr.aria-haspopup]="previewable(document) ? 'dialog' : null"
-                  [attr.title]="
-                    t()(previewable(document) ? 'filePreview' : 'fileDownload')
-                  "
-                  (click)="
-                    previewable(document)
-                      ? opened.emit(document)
-                      : download.emit(document)
-                  "
-                >
-                  {{ document.title }}
-                </button>
-              } @else {
-                <span class="file-name">{{ document.title }}</span>
-              }
-              <small
-                >{{ document.current.file_name }} ·
-                {{ t()(formatOf(document).label) }}</small
-              >
-            </th>
-            <td data-cell="kind">
-              {{
-                documents.categoryName(document.category) ||
-                  t()('fileKindOther')
-              }}
-            </td>
-            <td class="numeric" data-cell="version">
-              <span class="cell-label">{{ t()('fileVersion') }}</span>
-              {{ document.current.version }}
-            </td>
-            <td data-cell="date">
-              <time [attr.datetime]="releasedAt(document)">{{
-                documents.date(releasedAt(document))
-              }}</time>
-            </td>
-            <td data-cell="by">{{ uploader(document) }}</td>
-            <td class="action">
-              @if (canUpload()) {
-                <button
-                  type="button"
-                  [attr.aria-label]="
-                    t()('fileNewVersion') + ' · ' + document.title
-                  "
-                  (click)="newVersion.emit(document)"
-                >
-                  {{ t()('fileNewVersion') }}
-                </button>
-              }
-              <a
-                [routerLink]="target.route"
-                [queryParams]="target.queryParams"
-                [fragment]="target.fragment"
-                [attr.aria-label]="t()('fileVersions') + ' · ' + document.title"
-                >{{ t()('fileVersions') }}</a
-              >
-            </td>
-          </tr>
+    <erp-record-list
+      key="document_id"
+      listId="documents.files"
+      [caption]="t()('articleDocuments')"
+      [hideCaption]="true"
+      [rows]="rows()"
+    >
+      <ng-template
+        [erpCellOf]="rows()"
+        [sortValue]="(document) => document.title"
+        erpCell="fileName"
+        [label]="t()('fileName')"
+        let-document
+      >
+        @if (previewable(document) || canDownload()) {
+          <button
+            type="button"
+            class="file-name"
+            [attr.aria-haspopup]="previewable(document) ? 'dialog' : null"
+            [attr.title]="
+              t()(previewable(document) ? 'filePreview' : 'fileDownload')
+            "
+            (click)="
+              previewable(document)
+                ? opened.emit(document)
+                : download.emit(document)
+            "
+          >
+            {{ document.title }}
+          </button>
+        } @else {
+          <span class="file-name">{{ document.title }}</span>
         }
-      </tbody>
-    </table>
+        <small
+          >{{ document.current.file_name }} ·
+          {{ t()(formatOf(document).label) }}</small
+        >
+      </ng-template>
+      <ng-template
+        [erpCellOf]="rows()"
+        [sortValue]="(document) => documents.categoryName(document.category)"
+        erpCell="fileKind"
+        [label]="t()('fileKind')"
+        let-document
+      >
+        {{ documents.categoryName(document.category) || t()('fileKindOther') }}
+      </ng-template>
+      <ng-template
+        [erpCellOf]="rows()"
+        [sortValue]="(document) => document.current.version"
+        erpCell="fileVersion"
+        [label]="t()('fileVersion')"
+        let-document
+        numeric
+      >
+        {{ document.current.version }}
+      </ng-template>
+      <ng-template
+        [erpCellOf]="rows()"
+        [sortValue]="(document) => releasedAt(document)"
+        erpCell="fileDate"
+        [label]="t()('fileDate')"
+        let-document
+      >
+        <time [attr.datetime]="releasedAt(document)">{{
+          documents.date(releasedAt(document))
+        }}</time>
+      </ng-template>
+      <ng-template
+        [erpCellOf]="rows()"
+        [sortValue]="(document) => uploader(document)"
+        erpCell="fileUploadedBy"
+        [label]="t()('fileUploadedBy')"
+        let-document
+      >
+        {{ uploader(document) }}
+      </ng-template>
+      <ng-template
+        [erpCellOf]="rows()"
+        erpCell="documentsActions"
+        [label]="t()('documentsActions')"
+        let-document
+        hiddenLabel
+      >
+        @let target = link()(document);
+        <div class="action">
+          @if (canUpload()) {
+            <button
+              type="button"
+              [attr.aria-label]="t()('fileNewVersion') + ' · ' + document.title"
+              (click)="newVersion.emit(document)"
+            >
+              <erp-action-icon action="upload" />
+              {{ t()('fileNewVersion') }}
+            </button>
+          }
+          <a
+            [routerLink]="target.route"
+            [queryParams]="target.queryParams"
+            [fragment]="target.fragment"
+            [attr.aria-label]="t()('fileVersions') + ' · ' + document.title"
+            >{{ t()('fileVersions') }}</a
+          >
+        </div>
+      </ng-template>
+    </erp-record-list>
   `,
   styles: `
     :host {
       display: block;
       min-inline-size: 0;
-      container: file-list / inline-size;
-    }
-    .files {
-      inline-size: 100%;
     }
     .file-name {
       all: unset;
@@ -120,84 +142,22 @@ import { Preferences } from './preferences';
       outline: 2px solid var(--focus);
       outline-offset: 2px;
     }
-    th small {
+    small {
       display: block;
       font-weight: normal;
       color: var(--muted);
       overflow-wrap: anywhere;
     }
-    .numeric {
-      text-align: end;
-      white-space: nowrap;
-    }
-    tbody th {
-      inline-size: 34%;
-      min-inline-size: 14rem;
-    }
-    td[data-cell='kind'],
-    td[data-cell='date'] {
-      white-space: nowrap;
-    }
     .action {
-      text-align: end;
-    }
-    .action > * {
-      margin-inline-start: var(--space-2);
-      white-space: nowrap;
-    }
-    .cell-label {
-      display: none;
-    }
-    /* On a phone each file is a small card: name, then kind, version,
-       date and uploader on one wrapping line, then the actions. */
-    @container file-list (inline-size < 40rem) {
-      thead {
-        display: none;
-      }
-      table,
-      tbody,
-      tr,
-      th,
-      td {
-        display: block;
-      }
-      tr {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-1) var(--space-3);
-        padding-block: var(--space-3);
-        border-block-end: var(--border-width) solid var(--edge);
-      }
-      th {
-        flex-basis: 100%;
-        padding: 0;
-        border: 0;
-      }
-      td {
-        padding: 0;
-        border: 0;
-        color: var(--muted);
-        font-size: 0.875rem;
-      }
-      .numeric {
-        text-align: start;
-      }
-      .cell-label {
-        display: inline;
-      }
-      .action {
-        flex-basis: 100%;
-        text-align: start;
-      }
-      .action > * {
-        margin-inline: 0 var(--space-3);
-      }
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      align-items: center;
     }
   `,
 })
 export class DocumentFileList {
   readonly rows = input.required<readonly DocumentRecord[]>();
-  readonly labelledBy = input.required<string>();
   readonly link = input.required<(document: DocumentRecord) => DocumentLink>();
   readonly canUpload = input(false);
   readonly canDownload = input(false);

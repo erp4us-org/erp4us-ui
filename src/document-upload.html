@@ -102,6 +102,7 @@
                       class="primary"
                       (click)="run(item.task.retryStage())"
                     >
+                      <erp-action-icon action="retry" />
                       {{ t()('documentsRetryStage') }}
                     </button>
                   }
@@ -111,6 +112,7 @@
                       class="primary"
                       (click)="run(item.task.resume())"
                     >
+                      <erp-action-icon action="next" />
                       {{ t()('documentsResume') }}
                     </button>
                   }
@@ -120,6 +122,7 @@
                       class="primary"
                       (click)="run(item.task.check())"
                     >
+                      <erp-action-icon action="review" />
                       {{ t()('documentsCheck') }}
                     </button>
                   }
@@ -129,6 +132,7 @@
                       class="primary"
                       (click)="run(item.task.publishStored())"
                     >
+                      <erp-action-icon action="publish" />
                       {{ t()('documentsPublish') }}
                     </button>
                   }
@@ -144,6 +148,7 @@
                     t()('documentsRemoveFile') + ' · ' + item.task.file.name
                   "
                 >
+                  <erp-action-icon action="delete" />
                   {{ t()('documentsRemoveFile') }}
                 </button>
               </div>
@@ -197,6 +202,7 @@
     <div class="actions">
       @if (!started()) {
         <button type="submit" class="primary" [disabled]="!uploadable()">
+          <erp-action-icon action="upload" />
           {{
             t()(
               document
@@ -209,6 +215,7 @@
         </button>
       }
       <button type="button" [disabled]="busy()" (click)="finish()">
+        <erp-action-icon action="cancel" />
         {{
           t()(
             !started()

@@ -3,6 +3,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   type TemplateRef,
   untracked,
@@ -12,10 +13,12 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ArticleApi, isArticleId } from './article-api';
+import { ActionIcon } from './action-icon';
 import { FilterBar, type ActiveFilter } from './filter-bar';
 import { MasterDataGlossary } from './master-data-glossary';
 import type { Message } from './messages';
 import { PageSearch, type PageSearchContext } from './page-search';
+import { PageStepper, type PageSize } from './page-stepper';
 import { Preferences } from './preferences';
 import { status, statuses, Values } from './values';
 import { QuotationOfferForm } from './quotation-offer-form';
@@ -62,6 +65,7 @@ type Loaded =
 
 @Component({
   imports: [
+    ActionIcon,
     Feedback,
     FilterBar,
     ListPanel,
@@ -69,6 +73,7 @@ type Loaded =
     HlmLabelImports,
     HlmNativeSelectImports,
     PageHeading,
+    PageStepper,
     QuotationOfferForm,
     ReactiveFormsModule,
     RouterLink,
@@ -77,13 +82,7 @@ type Loaded =
     StatusLabel,
   ],
   template: `
-    <erp-page-heading [title]="t()('salesQuotationList')">
-      @if (canRead() && canWrite() && !drafting()) {
-        <button hlmBtn type="button" (click)="drafting.set(true)">
-          {{ t()('quotationNew') }}
-        </button>
-      }
-    </erp-page-heading>
+    <erp-page-heading [title]="t()('salesQuotationList')" />
     @if (!canRead()) {
       <erp-feedback
         [message]="
@@ -131,12 +130,27 @@ type Loaded =
             </hlm-native-select>
           </div>
         </ng-template>
-        <erp-filter-bar
-          [chipsOnly]="true"
-          [active]="activeFilters()"
-          (cleared)="clear()"
-          (removed)="remove($event)"
-        />
+        <div class="flex flex-wrap items-center gap-2">
+          <erp-filter-bar
+            [facets]="facets()"
+            (chosen)="chooseStatus($event.value)"
+            [chipsOnly]="true"
+            [active]="activeFilters()"
+            (cleared)="clear()"
+            (removed)="remove($event)"
+          />
+          @if (canWrite() && !drafting()) {
+            <button
+              hlmBtn
+              class="ms-auto"
+              type="button"
+              (click)="drafting.set(true)"
+            >
+              <erp-action-icon action="create" />
+              {{ t()('quotationNew') }}
+            </button>
+          }
+        </div>
         @switch (loaded().kind) {
           @case ('loading') {
             <erp-feedback [message]="t()('busy')" />
@@ -153,17 +167,21 @@ type Loaded =
               [message]="t()('quotationsUnavailable')"
             />
             <button hlmBtn variant="outline" type="button" (click)="reload()">
+              <erp-action-icon action="retry" />
               {{ t()('quotationRetry') }}
             </button>
           }
         }
         @if (rows(); as items) {
           @if (items.length) {
+            @let shown = items.slice(offset(), offset() + size());
             <erp-record-list
+              listId="sales-quotations"
               [caption]="t()('salesQuotations')"
               [hideCaption]="true"
               [columns]="columns()"
-              [rows]="items"
+              [rows]="shown"
+              [pageOnly]="!!nextCursor() || pageCount() > 1"
               [key]="quotationKey"
             >
               <ng-template [erpCellOf]="items" erpCell="valid" let-item>
@@ -190,18 +208,25 @@ type Loaded =
             />
           }
         }
-        @if (nextCursor(); as cursor) {
-          <div>
-            <button
-              hlmBtn
-              variant="outline"
-              type="button"
-              (click)="more(cursor)"
-              [disabled]="loadingMore()"
-            >
-              {{ t()('quotationLoadMore') }}
-            </button>
-          </div>
+        @if (rows(); as items) {
+          @if (nextCursor() || items.length > 10 || page() > 1) {
+            <erp-page-stepper
+              [page]="page()"
+              [pageSize]="size()"
+              (pageSizeChange)="size.set($event)"
+              [busy]="loadingMore()"
+              [complete]="!nextCursor()"
+              [hasNext]="items.length > offset() + size() || !!nextCursor()"
+              [nextLabel]="
+                nextCursor() && items.length < offset() + size()
+                  ? t()('quotationLoadMore')
+                  : undefined
+              "
+              [totalPages]="nextCursor() ? null : pageCount()"
+              (previous)="page.set(page() - 1)"
+              (next)="forward()"
+            />
+          }
         }
       </section>
     }
@@ -236,6 +261,42 @@ export class SalesQuotations {
   private command?: { identity: string; id: string };
   protected readonly loaded = signal<Loaded>({ kind: 'loading' });
   protected readonly loadingMore = signal(false);
+  protected readonly size = signal<PageSize>(25);
+  private readonly pageContext = computed(() => [
+    this.query(),
+    this.status(),
+    this.size(),
+    this.reloads(),
+    this.api.scopedContext(),
+  ]);
+  protected readonly page = linkedSignal({
+    source: this.pageContext,
+    computation: () => 1,
+  });
+  protected readonly offset = computed(() => (this.page() - 1) * this.size());
+  protected readonly pageCount = computed(() =>
+    Math.max(1, Math.ceil((this.rows()?.length ?? 0) / this.size())),
+  );
+
+  protected async forward() {
+    if (this.page() < this.pageCount()) {
+      this.page.update((page) => page + 1);
+      return;
+    }
+    const cursor = this.nextCursor();
+    if (!cursor || this.loadingMore()) return;
+    // A continuation can fill a partial filtered page. Keep those new
+    // matches in view, even when more than one page now fits.
+    const full = this.rows()?.length === this.offset() + this.size();
+    const context = this.pageContext();
+    await this.more(cursor);
+    if (
+      full &&
+      context === this.pageContext() &&
+      this.page() < this.pageCount()
+    )
+      this.page.update((page) => page + 1);
+  }
   private readonly reloads = signal(0);
   private load?: AbortController;
   private readonly query = signal('');
@@ -243,6 +304,33 @@ export class SalesQuotations {
     nonNullable: true,
   });
   private readonly status = signal<QuotationStatus | ''>('');
+  protected readonly facets = computed(() => {
+    const loaded = this.loaded();
+    const complete = loaded.kind === 'ready' && !loaded.next;
+    return [
+      {
+        key: 'status',
+        label: this.t()('salesOrderStatus'),
+        options: this.statuses
+          .map((value) => ({
+            value,
+            label: this.t()(this.quotations[value].label),
+            count:
+              complete && !this.query()
+                ? loaded.items.filter((row) => row.status === value).length
+                : undefined,
+          }))
+          .filter((option) => option.count !== 0),
+      },
+    ].filter((facet) => facet.options.length);
+  });
+  protected chooseStatus(value: string) {
+    const status = this.statuses.find((item) => item === value);
+    if (status) {
+      this.statusFilter.setValue(status);
+      this.status.set(status);
+    }
+  }
   protected readonly filtered = computed(
     () => !!this.query() || !!this.status(),
   );
@@ -305,6 +393,7 @@ export class SalesQuotations {
     return [
       {
         key: 'number',
+        summary: 'reference',
         label: t('quotation'),
         header: true,
         value: (item) => item.issuance?.number ?? t('quotationUnnumbered'),
@@ -312,6 +401,7 @@ export class SalesQuotations {
       },
       {
         key: 'customer',
+        summary: 'title',
         label: t('customer'),
         value: ({ offer }) => `${offer.customer.code} · ${offer.customer.name}`,
       },
@@ -332,12 +422,23 @@ export class SalesQuotations {
       },
       {
         key: 'total',
+        summary: 'figure',
         label: t('quotationTotal'),
         numeric: true,
+        sort: ({ offer }) => Number(offer.total),
         value: ({ offer }) => format.money(offer.total, offer.currency),
       },
-      { key: 'valid', label: t('quotationValidUntil') },
-      { key: 'status', label: t('salesOrderStatus') },
+      {
+        key: 'valid',
+        label: t('quotationValidUntil'),
+        sort: (item) => item.issuance?.validUntil,
+      },
+      {
+        key: 'status',
+        label: t('salesOrderStatus'),
+        summary: 'status',
+        sort: (item) => t(this.quotationStatus(item.status).label),
+      },
     ];
   });
 
@@ -361,6 +462,7 @@ export class SalesQuotations {
       if (!this.canRead() || !this.api.credentialStillCurrent()) return;
       const controller = new AbortController();
       this.load = controller;
+      this.loadingMore.set(false);
       onCleanup(() => controller.abort());
       this.loaded.set({ kind: 'loading' });
       void listQuotations(this.api.requestHeaders(), controller.signal).then(

@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -46,7 +47,7 @@ export type DeliveryQuestion =
  * person can take the date over with "Use this date"; the page saves it. */
 @Component({
   selector: 'erp-delivery-date-proposal',
-  imports: [Feedback, HlmButtonImports],
+  imports: [ActionIcon, Feedback, HlmButtonImports],
   template: `
     <section
       class="mt-3 grid min-w-0 justify-items-start gap-3 rounded-md border p-3"
@@ -65,6 +66,7 @@ export type DeliveryQuestion =
         @case ('failed') {
           <erp-feedback tone="error" [message]="t()(failure())" />
           <button hlmBtn variant="outline" type="button" (click)="load()">
+            <erp-action-icon action="retry" />
             {{ t()('deliveryRetry') }}
           </button>
         }
@@ -129,6 +131,7 @@ export type DeliveryQuestion =
                 [disabled]="saving()"
                 (click)="use.emit(date)"
               >
+                <erp-action-icon action="choose" />
                 {{ t()('deliveryUse') }}
               </button>
             }

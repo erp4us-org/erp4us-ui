@@ -1,4 +1,4 @@
-import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -10,11 +10,12 @@ import {
   type Type,
 } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
-import { LucideCheck, LucideLock, LucideMinus } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { ProcessMarker } from './process-marker';
 import { Values } from './values';
+import { ActionIcon, type ActionName } from './action-icon';
 
 // Owner-backed state of one step for this record, as on the process bar.
 // `open` means the owner reports it as not done yet; absent means unknown.
@@ -25,7 +26,7 @@ export type TaskState =
 export interface StepAction {
   readonly id: string;
   readonly label: string;
-  // Text only: icons belong to the step, not to its commands.
+  readonly symbol: ActionName;
   // The step's main command is filled; alternatives are outlined.
   readonly primary?: boolean;
   readonly disabled?: boolean;
@@ -54,6 +55,8 @@ export interface WorkTask {
   // (e.g. "Quotation"). A finished phase of several steps folds into one
   // line; steps without a phase never fold.
   readonly phase?: string;
+  // When the phase begins with a different stage, use its own symbol folded.
+  readonly phaseIcon?: Type<unknown>;
 }
 
 // One row of the list: a step, or a finished phase folded into one line.
@@ -86,11 +89,9 @@ const stateText: Record<TaskState, Message> = {
 @Component({
   selector: 'erp-task-navigator',
   imports: [
-    LucideCheck,
-    LucideLock,
-    LucideMinus,
+    ActionIcon,
+    ProcessMarker,
     HlmButtonImports,
-    NgComponentOutlet,
     NgTemplateOutlet,
     RouterLink,
   ],
@@ -102,7 +103,7 @@ const stateText: Record<TaskState, Message> = {
           variant="ghost"
           size="sm"
           type="button"
-          class="-ms-2 h-auto min-h-8 max-w-full justify-start text-start font-semibold whitespace-normal aria-expanded:bg-transparent @max-4xl:ms-0 @max-4xl:min-h-11 @max-4xl:w-full @max-4xl:justify-between @max-4xl:border @max-4xl:border-border @max-4xl:bg-card @max-4xl:text-[1rem]"
+          class="-ms-2 justify-start text-start font-semibold aria-expanded:bg-transparent @max-4xl:ms-0 @max-4xl:min-h-11 @max-4xl:w-full @max-4xl:justify-between @max-4xl:border @max-4xl:border-border @max-4xl:bg-card @max-4xl:text-[1rem]"
           [attr.aria-expanded]="open()"
           [attr.aria-controls]="id() + '-list'"
           (click)="open.set(!open())"
@@ -131,12 +132,10 @@ const stateText: Record<TaskState, Message> = {
                 />
               } @else {
                 @let shown = unfolded().has(row.id);
-                <span
-                  aria-hidden="true"
-                  class="relative z-1 grid size-7 place-items-center rounded-full border border-primary bg-card text-primary [&>svg]:size-4"
-                >
-                  <svg lucideCheck></svg>
-                </span>
+                <erp-process-marker
+                  [icon]="row.tasks[0].phaseIcon ?? row.tasks[0].icon"
+                  state="done"
+                />
                 <div
                   class="flex min-h-7 min-w-0 flex-col justify-center text-sm"
                 >
@@ -189,25 +188,8 @@ const stateText: Record<TaskState, Message> = {
     <ng-template #step let-task>
       @let here = task.id === current();
       @let state = stateOf(task);
-      <span
-        aria-hidden="true"
-        class="relative z-1 grid size-7 place-items-center rounded-full border bg-card text-muted-foreground [&>svg:first-child]:size-4"
-        [class]="here ? here_ : state ? marks[state] : ''"
-      >
-        <ng-container *ngComponentOutlet="task.icon" />
-        @switch (state) {
-          @case ('done') {
-            <svg lucideCheck [class]="badge"></svg>
-          }
-          @case ('blocked') {
-            <svg lucideLock [class]="badge"></svg>
-          }
-          @case ('unavailable') {
-            <svg lucideMinus [class]="badge"></svg>
-          }
-        }
-      </span>
-      <div class="flex min-h-7 min-w-0 flex-col justify-center text-sm">
+      <erp-process-marker [icon]="task.icon" [state]="state" [here]="here" />
+      <div class="flex min-h-[1.6rem] min-w-0 flex-col justify-center text-sm">
         <span [class.font-semibold]="here">
           @if (state !== 'unavailable' && (task.route || task.fragment)) {
             <a
@@ -265,19 +247,18 @@ const stateText: Record<TaskState, Message> = {
           @for (action of task.actions; track action.id) {
             <button
               hlmBtn
-              size="sm"
               type="button"
               [variant]="action.primary ? 'default' : 'outline'"
               [disabled]="action.disabled"
               (click)="act.emit(action.id)"
             >
-              {{ action.label }}
+              <erp-action-icon [action]="action.symbol" />{{ action.label }}
             </button>
           }
         </div>
       }
       <div
-        class="mt-2 min-w-0 text-sm empty:hidden [&_[data-slot=button]]:h-auto [&_[data-slot=button]]:min-h-8 [&_[data-slot=button]]:text-start [&_[data-slot=button]]:whitespace-normal"
+        class="mt-2 min-w-0 text-sm empty:hidden [&_[data-slot=button]]:text-start"
       >
         <ng-content />
       </div>
@@ -296,7 +277,7 @@ export class TaskNavigator {
   // Finished phases the user unfolded.
   protected readonly unfolded = signal<ReadonlySet<string>>(new Set());
   protected readonly rowClass =
-    'relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 not-last:after:absolute not-last:after:start-3.5 not-last:after:top-7 not-last:after:-bottom-2 not-last:after:border-s not-last:after:border-muted-foreground/40';
+    'relative grid grid-cols-[1.6rem_minmax(0,1fr)] gap-x-3 [overflow-wrap:anywhere] not-last:after:absolute not-last:after:start-[0.8rem] not-last:after:top-[1.6rem] not-last:after:-bottom-2 not-last:after:border-s not-last:after:border-muted-foreground/40';
   // The current phase stays in full; each finished phase of several steps
   // folds into one entry (the phase name over a muted "3 steps · Accepted ·
   // by …") that unfolds on demand. A phase is a run of steps with the same name.
@@ -371,23 +352,12 @@ export class TaskNavigator {
       const target = document.getElementById(fragment);
       if (!target) return;
       target.scrollIntoView({ block: 'start' });
-      if (!target.hasAttribute('tabindex'))
+      if (target.tabIndex < 0 && !target.hasAttribute('tabindex'))
         target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
     });
   }
 
-  protected readonly here_ =
-    'border-primary bg-primary text-primary-foreground';
-  protected readonly marks: Record<TaskState, string> = {
-    done: 'border-primary text-primary',
-    open: '',
-    optional: 'border-dashed',
-    blocked: 'border-warning',
-    unavailable: 'border-dashed opacity-70',
-  };
-  protected readonly badge =
-    'absolute -end-1 -bottom-1 size-3 rounded-full border border-current bg-card p-px';
   protected readonly states = computed(() => {
     const t = this.t();
     return Object.fromEntries(

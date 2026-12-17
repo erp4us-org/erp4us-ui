@@ -34,7 +34,7 @@
         [queryParams]="scopeQuery()"
         queryParamsHandling="merge"
         fragment="documents"
-      >
+        ><erp-action-icon action="back" />
         {{ t()('documentsBack') }}
       </a>
       <erp-document-detail
@@ -71,7 +71,6 @@
           </h3>
           @if (files()) {
             <erp-document-file-list
-              labelledBy="record-documents"
               [rows]="shown.page.items"
               [link]="link"
               [canUpload]="canUpload() && !uploading() && !versionOf()"
@@ -109,6 +108,7 @@
               (click)="refresh(cursor)"
               [disabled]="!!uploading()"
             >
+              <erp-action-icon action="next" />
               {{ t()('documentsNext') }}
             </button>
           }
@@ -120,6 +120,7 @@
             shown.kind === 'list'
           ) {
             <button type="button" class="primary" (click)="openUpload()">
+              <erp-action-icon action="create" />
               {{ t()('documentsNew') }}
             </button>
           }
@@ -133,6 +134,7 @@
               (click)="refresh()"
               [disabled]="downloading() !== null"
             >
+              <erp-action-icon action="retry" />
               {{ t()('documentsRefresh') }}
             </button>
           }

@@ -27,6 +27,7 @@
         type="button"
         (click)="loadSuppliers(supplierCursor()); supplierInput.focus()"
       >
+        <erp-action-icon action="retry" />
         {{ t()('supplierPricesRetry') }}
       </button>
     } @else if (suppliers.items.length === 0) {
@@ -62,6 +63,7 @@
               type="button"
               (click)="loadSuppliers(null); supplierInput.focus()"
             >
+              <erp-action-icon action="back" />
               {{ t()('supplierPricesFirstPage') }}
             </button>
           }
@@ -70,6 +72,7 @@
               type="button"
               (click)="loadSuppliers(next); supplierInput.focus()"
             >
+              <erp-action-icon action="next" />
               {{ t()('nextPage') }}
             </button>
           }
@@ -110,6 +113,7 @@
           [disabled]="suppliers?.kind !== 'ready' || !suppliers.items.length"
           [attr.aria-disabled]="state()?.kind === 'loading' ? 'true' : null"
         >
+          <erp-action-icon action="review" />
           {{ t()('supplierPricesSubmit') }}
         </button>
       </div>
@@ -127,53 +131,70 @@
   @if (preview?.kind === 'ready') {
     <section class="card" aria-labelledby="supplier-price-results">
       <h2 id="supplier-price-results">{{ t()('supplierPricesResults') }}</h2>
-      <erp-table-scroll labelledBy="supplier-price-results">
-        <table aria-labelledby="supplier-price-results">
-          <thead>
-            <tr>
-              <th scope="col">{{ t()('supplierPricesLine') }}</th>
-              <th scope="col">{{ t()('supplierPricesSource') }}</th>
-              <th scope="col">{{ t()('supplierPricesProposal') }}</th>
-              <th scope="col">{{ t()('supplierPricesOutcome') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of preview.rows; track row.sourceLine) {
-              <tr>
-                <th scope="row">{{ row.sourceLine }}</th>
-                <td>
-                  <code>{{ row.source }}</code>
-                </td>
-                <td>
-                  @if (row.proposed; as proposal) {
-                    <bdi>{{ proposal.supplierItemId }}</bdi><br />
-                    <span
-                      >{{ proposal.price }} {{ proposal.currency }} /
-                      {{ proposal.unit }}</span
-                    ><br />
-                    <time [attr.datetime]="proposal.effectiveDate">{{
-                      proposal.effectiveDate
-                    }}</time>
-                  } @else {
-                    —
-                  }
-                </td>
-                <td>
-                  {{ t()(outcomeMessages[row.outcome.status]) }}
-                  @if (row.outcome.status === 'invalidRow') {
-                    <small>{{ t()(invalidReasons[row.outcome.reason]) }}</small>
-                  } @else if (row.outcome.status === 'currentPriceUnknown') {
-                    <small
-                      >{{ t()('supplierPricesArticle') }}:
-                      <code>{{ row.outcome.articleId }}</code></small
-                    >
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </erp-table-scroll>
+
+      <erp-record-list
+        key="sourceLine"
+        listId="supplier-prices"
+        [caption]="t()('supplierPricesResults')"
+        [hideCaption]="true"
+        [rows]="preview.rows"
+      >
+        <ng-template
+          [erpCellOf]="preview.rows"
+          [sortValue]="(row) => row.sourceLine"
+          erpCell="supplierPricesLine"
+          [label]="t()('supplierPricesLine')"
+          let-row
+        >
+          {{ row.sourceLine }}
+        </ng-template>
+        <ng-template
+          [erpCellOf]="preview.rows"
+          [sortValue]="(row) => row.source"
+          erpCell="supplierPricesSource"
+          [label]="t()('supplierPricesSource')"
+          let-row
+        >
+          <code>{{ row.source }}</code>
+        </ng-template>
+        <ng-template
+          [erpCellOf]="preview.rows"
+          [sortValue]="(row) => row.proposed?.supplierItemId"
+          erpCell="supplierPricesProposal"
+          [label]="t()('supplierPricesProposal')"
+          let-row
+        >
+          @if (row.proposed; as proposal) {
+            <bdi>{{ proposal.supplierItemId }}</bdi><br />
+            <span
+              >{{ proposal.price }} {{ proposal.currency }} /
+              {{ proposal.unit }}</span
+            ><br />
+            <time [attr.datetime]="proposal.effectiveDate">{{
+              proposal.effectiveDate
+            }}</time>
+          } @else {
+            —
+          }
+        </ng-template>
+        <ng-template
+          [erpCellOf]="preview.rows"
+          [sortValue]="(row) => t()(outcomeMessages[row.outcome.status])"
+          erpCell="supplierPricesOutcome"
+          [label]="t()('supplierPricesOutcome')"
+          let-row
+        >
+          {{ t()(outcomeMessages[row.outcome.status]) }}
+          @if (row.outcome.status === 'invalidRow') {
+            <small>{{ t()(invalidReasons[row.outcome.reason]) }}</small>
+          } @else if (row.outcome.status === 'currentPriceUnknown') {
+            <small
+              >{{ t()('supplierPricesArticle') }}:
+              <code>{{ row.outcome.articleId }}</code></small
+            >
+          }
+        </ng-template>
+      </erp-record-list>
     </section>
     @if (bindingRecorded()) {
       <erp-feedback [message]="t()('supplierBindingReread')" />

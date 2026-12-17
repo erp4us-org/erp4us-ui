@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import { deliveryDateGrants } from './delivery-date-api';
 import { DeliveryDateProposal } from './delivery-date-proposal';
 import {
@@ -12,13 +13,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { partnerRead, partnersRoute } from './partner-api';
-import {
-  LucideClipboardList,
-  LucideFileText,
-  LucideFiles,
-  LucideSend,
-  LucideUserCheck,
-} from '@lucide/angular';
+import { LucideFiles, LucideSend, LucideUserCheck } from '@lucide/angular';
 import { ArticleApi, isArticleId } from './article-api';
 import { BusinessDocuments } from './business-documents';
 import { documentReadGrant } from './documents-api';
@@ -26,7 +21,7 @@ import type { Message } from './messages';
 import { Preferences } from './preferences';
 import { statuses, Values } from './values';
 import { ProcessStrip } from './process-strip';
-import { salesProcess } from './process-stages';
+import { salesDefinitions, salesProcess } from './process-stages';
 import { RecordLayout } from './record-layout';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import {
@@ -70,6 +65,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 
 @Component({
   imports: [
+    ActionIcon,
     RecordMail,
     BusinessDocuments,
     DeliveryDateProposal,
@@ -107,6 +103,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
       }
       @if (status === 'quotationUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="retryRead()">
+          <erp-action-icon action="retry" />
           {{ t()('quotationRetry') }}
         </button>
       }
@@ -149,6 +146,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 <p class="my-1">{{ t()('quotationIssueNote') }}</p>
                 <div class="flex flex-wrap gap-2">
                   <button hlmBtn type="submit" [disabled]="busy()">
+                    <erp-action-icon action="confirm" />
                     {{ t()('quotationIssueConfirm') }}
                   </button>
                   <button
@@ -158,6 +156,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                     (click)="pending.set(null)"
                     [disabled]="busy()"
                   >
+                    <erp-action-icon action="cancel" />
                     {{ t()('cancel') }}
                   </button>
                 </div>
@@ -172,6 +171,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="decide(saved, 'accept')"
                   [disabled]="busy()"
                 >
+                  <erp-action-icon action="confirm" />
                   {{ t()('quotationAcceptConfirm') }}
                 </button>
                 <button
@@ -181,6 +181,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="pending.set(null)"
                   [disabled]="busy()"
                 >
+                  <erp-action-icon action="cancel" />
                   {{ t()('cancel') }}
                 </button>
               </div>
@@ -194,6 +195,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="decide(saved, 'decline')"
                   [disabled]="busy()"
                 >
+                  <erp-action-icon action="stop" />
                   {{ t()('quotationDeclineConfirm') }}
                 </button>
                 <button
@@ -203,6 +205,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="pending.set(null)"
                   [disabled]="busy()"
                 >
+                  <erp-action-icon action="cancel" />
                   {{ t()('cancel') }}
                 </button>
               </div>
@@ -226,6 +229,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="convert(saved)"
                   [disabled]="busy()"
                 >
+                  <erp-action-icon action="confirm" />
                   {{ t()('quotationConvertConfirm') }}
                 </button>
                 <button
@@ -235,6 +239,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                   (click)="pending.set(null)"
                   [disabled]="busy()"
                 >
+                  <erp-action-icon action="cancel" />
                   {{ t()('cancel') }}
                 </button>
               </div>
@@ -314,6 +319,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 (click)="openPdf(saved)"
                 [disabled]="pdfBusy()"
               >
+                <erp-action-icon action="file" />
                 {{ t()('quotationOpenPdf') }}
               </button>
             </erp-record-mail>
@@ -331,6 +337,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             {{ t()('quotationLines') }}
           </h2>
           <erp-record-list
+            listId="sales-quotations.lines"
             [caption]="t()('quotationLines')"
             [hideCaption]="true"
             [columns]="lineColumns()"
@@ -383,6 +390,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
                 [attr.aria-expanded]="deliveryOpen()"
                 (click)="deliveryOpen.set(!deliveryOpen())"
               >
+                <erp-action-icon action="search" />
                 {{ t()('deliveryAsk') }}
               </button>
             </div>
@@ -406,6 +414,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               type="button"
               (click)="retryRead()"
             >
+              <erp-action-icon action="retry" />
               {{ t()('quotationReload') }}
             </button>
           }
@@ -635,7 +644,7 @@ export class SalesQuotationDetail {
         id: 'offer',
         phase: phases.quotation,
         label: t('taskOffer'),
-        icon: LucideFileText,
+        icon: salesDefinitions.quotation.icon,
         fragment: 'quotation-offer',
         state: 'done',
         done: { at: saved.createdAt },
@@ -675,7 +684,7 @@ export class SalesQuotationDetail {
         id: 'order',
         phase: phases.order,
         label: t('taskOrderDraft'),
-        icon: LucideClipboardList,
+        icon: salesDefinitions.order.icon,
         ...(saved.conversion && this.canReadOrders() && this.scopeQuery()
           ? {
               route: [salesOrdersRoute, saved.conversion.orderId],
@@ -709,12 +718,20 @@ export class SalesQuotationDetail {
   });
   private readonly stepActions = (() => {
     const t = this.t;
+    const symbols = {
+      edit: 'edit',
+      issue: 'publish',
+      accept: 'confirm',
+      decline: 'stop',
+      convert: 'create',
+    } as const;
     const make = (
       id: 'edit' | NonNullable<Pending>,
       label: Message,
       primary = true,
     ): StepAction => ({
       id,
+      symbol: symbols[id],
       get label() {
         return t()(label);
       },
@@ -769,9 +786,15 @@ export class SalesQuotationDetail {
       const saved = this.quotation();
       const currency = saved?.offer.currency;
       return [
-        { key: 'product', label: t('quotationLineProduct'), header: true },
+        {
+          key: 'product',
+          label: t('quotationLineProduct'),
+          header: true,
+          sort: (line) => line.name,
+        },
         {
           key: 'pieces',
+          sort: (line) => Number(line.pieces),
           // Hours of services and pieces of goods share the column.
           label: t(
             saved?.offer.lines.some((line) => line.unit === 'H')
@@ -783,6 +806,7 @@ export class SalesQuotationDetail {
         },
         {
           key: 'price',
+          sort: (line) => Number(line.unit_price),
           label: t('salesUnitPrice'),
           numeric: true,
           value: (line) =>
@@ -797,6 +821,10 @@ export class SalesQuotationDetail {
           ? [
               {
                 key: 'discount',
+                sort: (line: QuotationLine) =>
+                  line.discount_percent == null
+                    ? null
+                    : Number(line.discount_percent),
                 label: t('quotationLineDiscount'),
                 numeric: true,
                 value: (line: QuotationLine) =>
@@ -808,6 +836,7 @@ export class SalesQuotationDetail {
           : []),
         {
           key: 'net',
+          sort: (line) => Number(line.net),
           label: t('quotationLineNet'),
           numeric: true,
           value: (line) => format.money(line.net, currency),

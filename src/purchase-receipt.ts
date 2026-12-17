@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   afterNextRender,
   Component,
@@ -113,6 +114,7 @@ class ReceiptAllocationDetails {
 @Component({
   selector: 'erp-purchase-receipt',
   imports: [
+    ActionIcon,
     HlmInputImports,
     HlmButtonImports,
     Feedback,

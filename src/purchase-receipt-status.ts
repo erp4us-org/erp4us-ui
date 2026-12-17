@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -33,7 +34,7 @@ const messages: Record<ReadState['kind'], Message> = {
 
 @Component({
   selector: 'erp-purchase-receipt-status',
-  imports: [HlmButtonImports, Feedback],
+  imports: [ActionIcon, HlmButtonImports, Feedback],
   template: `
     <p>
       <strong
@@ -49,6 +50,7 @@ const messages: Record<ReadState['kind'], Message> = {
         [attr.aria-disabled]="result()?.kind === 'busy' ? 'true' : null"
         (click)="read()"
       >
+        <erp-action-icon action="open" />
         {{ t()('purchaseReceiptStatusRead') }}
       </button>
     }

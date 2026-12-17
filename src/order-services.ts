@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -9,7 +10,7 @@ import {
 } from '@angular/core';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmTableImports } from '@spartan-ng/helm/table';
+import { RecordList, RecordCell } from './record-list';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -32,7 +33,14 @@ const failures: Record<
 // shipped; someone marks each one done once the work is finished.
 @Component({
   selector: 'erp-order-services',
-  imports: [Feedback, HlmBadge, HlmButtonImports, HlmTableImports],
+  imports: [
+    ActionIcon,
+    Feedback,
+    HlmBadge,
+    HlmButtonImports,
+    RecordList,
+    RecordCell,
+  ],
   template: `
     <section
       class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] @container"
@@ -44,75 +52,73 @@ const failures: Record<
       >
         {{ t()('orderServices') }}
       </h2>
-      <div
-        hlmTableContainer
-        tabindex="0"
-        aria-labelledby="sales-order-services-heading"
+
+      <erp-record-list
+        key="lineId"
+        [caption]="t()('orderServices')"
+        [hideCaption]="true"
+        [rows]="rows()"
       >
-        <table hlmTable>
-          <thead hlmTHead>
-            <tr hlmTr>
-              <th hlmTh scope="col">{{ t()('serviceName') }}</th>
-              <th hlmTh scope="col" class="text-end">
-                {{ t()('serviceHours') }}
-              </th>
-              <th hlmTh scope="col">{{ t()('serviceStatus') }}</th>
-            </tr>
-          </thead>
-          <tbody hlmTBody>
-            @for (row of rows(); track row.lineId) {
-              <tr hlmTr>
-                <th
-                  scope="row"
-                  class="p-2 text-start align-middle font-normal whitespace-normal"
+        <ng-template
+          [erpCellOf]="rows()"
+          [sortValue]="(row) => row.name"
+          erpCell="serviceName"
+          [label]="t()('serviceName')"
+          let-row
+        >
+          {{ row.name }}
+          <span class="block font-mono text-xs text-muted-foreground">{{
+            row.sku
+          }}</span>
+        </ng-template>
+        <ng-template
+          [erpCellOf]="rows()"
+          [sortValue]="(row) => +row.hours"
+          erpCell="serviceHours"
+          [label]="t()('serviceHours')"
+          let-row
+          numeric
+        >
+          {{ format().quantity(row.hours, 'H') }}
+        </ng-template>
+        <ng-template
+          [erpCellOf]="rows()"
+          [sortValue]="(row) => t()(row.done ? 'serviceDone' : 'serviceOpen')"
+          erpCell="serviceStatus"
+          [label]="t()('serviceStatus')"
+          let-row
+        >
+          @if (row.done; as done) {
+            <span
+              hlmBadge
+              variant="outline"
+              class="border-primary/40 bg-primary/10 text-primary"
+              >{{ t()('serviceDone') }}</span
+            >
+            <span class="ms-2 text-sm text-muted-foreground">{{
+              format().instant(done.at)
+            }}</span>
+          } @else {
+            <span class="flex flex-wrap items-center gap-2">
+              <span hlmBadge variant="outline">{{ t()('serviceOpen') }}</span>
+              @if (canMark()) {
+                <button
+                  hlmBtn
+                  size="sm"
+                  variant="outline"
+                  type="button"
+                  [disabled]="!!busy()"
+                  (click)="markDone(row.lineId)"
+                  [attr.aria-label]="t()('serviceMarkDone') + ': ' + row.name"
                 >
-                  {{ row.name }}
-                  <span class="block font-mono text-xs text-muted-foreground">{{
-                    row.sku
-                  }}</span>
-                </th>
-                <td hlmTd class="text-end tabular-nums">
-                  {{ format().quantity(row.hours, 'H') }}
-                </td>
-                <td hlmTd class="whitespace-normal">
-                  @if (row.done; as done) {
-                    <span
-                      hlmBadge
-                      variant="outline"
-                      class="border-primary/40 bg-primary/10 text-primary"
-                      >{{ t()('serviceDone') }}</span
-                    >
-                    <span class="ms-2 text-sm text-muted-foreground">{{
-                      format().instant(done.at)
-                    }}</span>
-                  } @else {
-                    <span class="flex flex-wrap items-center gap-2">
-                      <span hlmBadge variant="outline">{{
-                        t()('serviceOpen')
-                      }}</span>
-                      @if (canMark()) {
-                        <button
-                          hlmBtn
-                          size="sm"
-                          variant="outline"
-                          type="button"
-                          [disabled]="!!busy()"
-                          (click)="markDone(row.lineId)"
-                          [attr.aria-label]="
-                            t()('serviceMarkDone') + ': ' + row.name
-                          "
-                        >
-                          {{ t()('serviceMarkDone') }}
-                        </button>
-                      }
-                    </span>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+                  <erp-action-icon action="confirm" />
+                  {{ t()('serviceMarkDone') }}
+                </button>
+              }
+            </span>
+          }
+        </ng-template>
+      </erp-record-list>
       @if (failure(); as message) {
         <erp-feedback
           class="mt-3 block"

@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -36,7 +37,7 @@ type Review =
   | { dispatch?: never; failure: ReturnType<typeof ownerIssue> };
 
 @Component({
-  imports: [Feedback, PageHeading, ProcessStrip, RouterLink],
+  imports: [ActionIcon, Feedback, PageHeading, ProcessStrip, RouterLink],
   templateUrl: './shipment-review.html',
   styles: `
     section {

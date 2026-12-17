@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -92,6 +93,7 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
 @Component({
   selector: 'erp-sales-dispatch',
   imports: [
+    ActionIcon,
     HlmInputImports,
     HlmButtonImports,
     Feedback,
@@ -135,7 +137,7 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
             variant="outline"
             [routerLink]="link.path"
             [queryParams]="link.query"
-          >
+            ><erp-action-icon action="open" />
             {{ labels.openShipmentReview }}
           </a>
         }
@@ -147,6 +149,7 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
           [disabled]="busy()"
           (click)="refresh()"
         >
+          <erp-action-icon action="retry" />
           {{ labels.dispatchRefresh }}
         </button>
       </div>
@@ -173,6 +176,7 @@ function completeHold(raw: unknown, ref: LineRef, order: DispatchOrder) {
               data-testid="dispatch-submit"
               [disabled]="busy()"
             >
+              <erp-action-icon action="dispatch" />
               {{ pending() ? labels.retry : labels.dispatchSubmit }}
             </button>
           </div>

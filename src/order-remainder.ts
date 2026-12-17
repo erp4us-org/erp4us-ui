@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -5,7 +6,6 @@ import {
   effect,
   inject,
   input,
-  model,
   output,
   signal,
   untracked,
@@ -13,7 +13,7 @@ import {
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
-import { HlmTableImports } from '@spartan-ng/helm/table';
+import { RecordList, RecordCell } from './record-list';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
@@ -60,10 +60,12 @@ interface RemainderRow {
 @Component({
   selector: 'erp-order-remainder',
   imports: [
+    ActionIcon,
     Feedback,
     HlmButtonImports,
     HlmInputImports,
-    HlmTableImports,
+    RecordList,
+    RecordCell,
     HlmTextareaImports,
     ReactiveFormsModule,
   ],
@@ -79,6 +81,7 @@ interface RemainderRow {
           [disabled]="busy()"
           (click)="opened.set(!opened())"
         >
+          <erp-action-icon action="stop" />
           {{ t()('remainderCancel') }}
         </button>
       </div>
@@ -98,77 +101,87 @@ interface RemainderRow {
             <p id="sales-order-remainder-help" class="m-0">
               {{ t()('remainderHelp') }}
             </p>
-            <div hlmTableContainer class="w-full">
-              <table hlmTable>
-                <thead hlmTHead>
-                  <tr hlmTr>
-                    <th hlmTh scope="col">{{ t()('remainderLine') }}</th>
-                    <th hlmTh scope="col" class="text-end">
-                      {{ t()('remainderOrdered') }}
-                    </th>
-                    <th hlmTh scope="col" class="text-end">
-                      {{ t()('remainderDelivered') }}
-                    </th>
-                    <th hlmTh scope="col" class="text-end">
-                      {{ t()('remainderOpen') }}
-                    </th>
-                    <th hlmTh scope="col">
-                      {{ t()('remainderNewQuantity') }}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody hlmTBody>
-                  @for (row of rows(); track row.id) {
-                    <tr hlmTr>
-                      <th
-                        scope="row"
-                        class="p-2 text-start align-middle font-normal whitespace-normal"
-                      >
-                        {{ row.name }}
-                        <span
-                          class="block font-mono text-xs text-muted-foreground"
-                          >{{ row.sku }}</span
-                        >
-                      </th>
-                      <td hlmTd class="text-end tabular-nums">
-                        {{ format().quantity(row.ordered, row.unit) }}
-                      </td>
-                      <td hlmTd class="text-end tabular-nums">
-                        {{ format().quantity(row.delivered, row.unit) }}
-                      </td>
-                      <td hlmTd class="text-end tabular-nums">
-                        {{ format().quantity(row.open, row.unit) }}
-                      </td>
-                      <td hlmTd>
-                        @if (row.open !== '0') {
-                          <span class="flex items-center gap-2">
-                            <input
-                              hlmInput
-                              class="w-24"
-                              [attr.inputmode]="
-                                row.unit === 'H' ? 'decimal' : 'numeric'
-                              "
-                              [value]="quantities()[row.id] ?? row.delivered"
-                              (input)="setQuantity(row.id, $event)"
-                              [attr.aria-label]="
-                                t()('remainderNewQuantity') + ': ' + row.name
-                              "
-                            />
-                            <span class="text-muted-foreground">{{
-                              row.unit === 'H' ? 'h' : row.unit
-                            }}</span>
-                          </span>
-                        } @else {
-                          <span class="tabular-nums">{{
-                            format().quantity(row.ordered, row.unit)
-                          }}</span>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
+
+            <erp-record-list
+              key="id"
+              [caption]="t()('remainderCancel')"
+              [hideCaption]="true"
+              [rows]="rows()"
+            >
+              <ng-template
+                [erpCellOf]="rows()"
+                [sortValue]="(row) => row.name"
+                erpCell="remainderLine"
+                [label]="t()('remainderLine')"
+                let-row
+              >
+                {{ row.name }}
+                <span class="block font-mono text-xs text-muted-foreground">{{
+                  row.sku
+                }}</span>
+              </ng-template>
+              <ng-template
+                [erpCellOf]="rows()"
+                [sortValue]="(row) => +row.ordered"
+                erpCell="remainderOrdered"
+                [label]="t()('remainderOrdered')"
+                let-row
+                numeric
+              >
+                {{ format().quantity(row.ordered, row.unit) }}
+              </ng-template>
+              <ng-template
+                [erpCellOf]="rows()"
+                [sortValue]="(row) => +row.delivered"
+                erpCell="remainderDelivered"
+                [label]="t()('remainderDelivered')"
+                let-row
+                numeric
+              >
+                {{ format().quantity(row.delivered, row.unit) }}
+              </ng-template>
+              <ng-template
+                [erpCellOf]="rows()"
+                [sortValue]="(row) => +row.open"
+                erpCell="remainderOpen"
+                [label]="t()('remainderOpen')"
+                let-row
+                numeric
+              >
+                {{ format().quantity(row.open, row.unit) }}
+              </ng-template>
+              <ng-template
+                [erpCellOf]="rows()"
+                erpCell="remainderNewQuantity"
+                [sortValue]="(row) => editedQuantity(row)"
+                [label]="t()('remainderNewQuantity')"
+                let-row
+              >
+                @if (row.open !== '0') {
+                  <span class="flex items-center gap-2">
+                    <input
+                      hlmInput
+                      class="w-24"
+                      [attr.inputmode]="
+                        row.unit === 'H' ? 'decimal' : 'numeric'
+                      "
+                      [value]="quantities()[row.id] ?? row.delivered"
+                      (input)="setQuantity(row.id, $event)"
+                      [attr.aria-label]="
+                        t()('remainderNewQuantity') + ': ' + row.name
+                      "
+                    />
+                    <span class="text-muted-foreground">{{
+                      row.unit === 'H' ? 'h' : row.unit
+                    }}</span>
+                  </span>
+                } @else {
+                  <span class="tabular-nums">{{
+                    format().quantity(row.ordered, row.unit)
+                  }}</span>
+                }
+              </ng-template>
+            </erp-record-list>
             <label class="grid w-full max-w-xl gap-1">
               {{ t()('remainderReason') }}
               <textarea
@@ -186,6 +199,7 @@ interface RemainderRow {
                 aria-describedby="sales-order-remainder-help"
                 [disabled]="busy()"
               >
+                <erp-action-icon action="confirm" />
                 {{ t()('remainderConfirm') }}
               </button>
               <button
@@ -195,6 +209,7 @@ interface RemainderRow {
                 [disabled]="busy()"
                 (click)="opened.set(false)"
               >
+                <erp-action-icon action="undo" />
                 {{ t()('remainderKeep') }}
               </button>
             </div>
@@ -244,13 +259,18 @@ export class OrderRemainder {
     fulfillment: SalesOrder['fulfillment'];
     reductions: SalesOrder['reductions'];
   }>();
-  readonly opened = model(false);
+  protected readonly opened = signal(false);
   readonly saved = output<void>();
   protected readonly maxReason = maxReason;
   protected readonly message = signal<Message | null>(null);
   protected readonly busy = computed(() => this.message() === 'busy');
   protected readonly reason = new FormControl('', { nonNullable: true });
   protected readonly quantities = signal<Record<string, string>>({});
+  protected editedQuantity(row: RemainderRow) {
+    if (row.open === '0') return Number(row.ordered);
+    const value = untracked(() => this.quantities()[row.id]) ?? row.delivered;
+    return value ? Number(value.replace(',', '.')) : null;
+  }
   private lifetime = new AbortController();
   private retry: { key: string; id: string } | null = null;
 

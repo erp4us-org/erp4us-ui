@@ -231,6 +231,7 @@
     @if (!gap && current) {
       <div class="actions review-actions">
         <button hlmBtn type="button" [disabled]="busy()" (click)="apply()">
+          <erp-action-icon action="retry" />
           @if (uncertain()) {
             {{ t()('supplierConfirmationRetry') }}
           } @else {
@@ -389,6 +390,7 @@ Delivery date: 2027-03-17</pre>
                 : 'outline'
             "
           >
+            <erp-action-icon action="review" />
             @if (conflict()) {
               {{ t()('supplierConfirmationReviewAgain') }}
             } @else {
@@ -417,7 +419,8 @@ Delivery date: 2027-03-17</pre>
     class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] max-w-2xl"
   >
     <p>{{ t()('supplierConfirmationChooseLine') }}</p>
-    <a hlmBtn [routerLink]="purchaseOrdersRoute" [queryParams]="scopeQuery()">
+    <a hlmBtn [routerLink]="purchaseOrdersRoute" [queryParams]="scopeQuery()"
+      ><erp-action-icon action="open" />
       {{ t()('purchaseDirectory') }}
     </a>
   </section>

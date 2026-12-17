@@ -1,3 +1,6 @@
+import { ActionIcon, RowAction } from './action-icon';
+import { ActionGroup } from './action-group';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   DestroyRef,
   Component,
@@ -6,16 +9,14 @@ import {
   inject,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   LucideClipboardCheck,
-  LucideClipboardList,
   LucideFiles,
-  LucideTruck,
-  LucidePackageCheck,
   LucideBan,
   LucideCalendarCheck,
   LucideWrench,
@@ -34,7 +35,7 @@ import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { status, Values } from './values';
 import { partnerRead, partnersRoute } from './partner-api';
 import { ProcessStrip } from './process-strip';
-import { salesProcess } from './process-stages';
+import { salesDefinitions, salesProcess } from './process-stages';
 import { RecordLayout } from './record-layout';
 import { TaskNavigator, type WorkTask } from './task-navigator';
 import {
@@ -60,7 +61,6 @@ import { OrderPurchasing } from './order-purchasing';
 import { OrderRemainder } from './order-remainder';
 import {
   changeSalesOrder,
-  salesOrderCancelGrant,
   salesOrderChangeGrant,
 } from './sales-order-command-api';
 import { deliveryDateGrants } from './delivery-date-api';
@@ -89,6 +89,10 @@ type ReadResult =
 
 @Component({
   imports: [
+    ActionIcon,
+    ActionGroup,
+    NgTemplateOutlet,
+    RowAction,
     HlmButtonImports,
     BusinessDocuments,
     Feedback,
@@ -128,6 +132,7 @@ type ReadResult =
       }
       @if (status === 'salesOrderUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="retryRead()">
+          <erp-action-icon action="retry" />
           {{ t()('salesRetryOrder') }}
         </button>
       }
@@ -141,7 +146,6 @@ type ReadResult =
           [tasks]="tasks()"
           [current]="nextTask()"
           [expanded]="wide()"
-          (act)="act($event)"
         />
         <section
           id="sales-order-facts"
@@ -222,43 +226,128 @@ type ReadResult =
               </dd>
             </dl>
           }
+          @let editor = orderEditor();
+          @let propose =
+            canPropose() && saved.status === 'confirmed' && hasGoods();
+          @let reserve =
+            nextTask() === 'reservation' &&
+            (reservationTarget() || lineLinks()?.reservation);
+          @let editing = !!editor?.mode() || deliveryOpen();
+          @let commands =
+            [
+              reserve ? reservation : null,
+              propose ? date : null,
+              editor?.canChange() ? change : null,
+              saved.status !== 'draft' ? pdf : null,
+            ].filter((command) => command !== null);
+          @let primary = commands.at(0) ?? null;
+          <ng-template #reservation>
+            @if (reservationTarget(); as target) {
+              <a
+                hlmBtn
+                [variant]="editing ? 'outline' : 'default'"
+                [routerLink]="target.route"
+                [queryParams]="target.queryParams"
+              >
+                <erp-action-icon
+                  [action]="allocationLink() ? 'reserve' : 'reservation'"
+                />
+                {{
+                  t()(allocationLink() ? 'admissionTitle' : 'reservationLink')
+                }}
+              </a>
+            } @else {
+              <button
+                hlmBtn
+                [variant]="editing ? 'outline' : 'default'"
+                type="button"
+                (click)="focusLines()"
+              >
+                <erp-action-icon action="reservation" />
+                {{ t()('reservationLink') }}
+              </button>
+            }
+          </ng-template>
+          <ng-template #date>
+            <button
+              hlmBtn
+              id="sales-order-propose"
+              [variant]="primary === date && !editing ? 'default' : 'outline'"
+              type="button"
+              [attr.aria-expanded]="deliveryOpen()"
+              (click)="deliveryOpen.set(!deliveryOpen())"
+            >
+              <erp-action-icon action="deliveryDate" />
+              {{ t()('deliveryPropose') }}
+            </button>
+          </ng-template>
+          <ng-template #change>
+            @if (editor && editor.canChange()) {
+              <button
+                hlmBtn
+                [variant]="
+                  primary === change && !editing ? 'default' : 'outline'
+                "
+                type="button"
+                [attr.aria-expanded]="editor.mode() === 'change'"
+                aria-controls="sales-order-change"
+                [disabled]="editor.busy()"
+                (click)="editor.open('change')"
+              >
+                <erp-action-icon action="edit" />
+                {{ t()('salesOrderChange') }}
+              </button>
+            }
+          </ng-template>
+          <ng-template #pdf>
+            <button
+              hlmBtn
+              [variant]="primary === pdf && !editing ? 'default' : 'outline'"
+              type="button"
+              (click)="openPdf(saved.id)"
+              [disabled]="pdfBusy()"
+            >
+              <erp-action-icon action="file" />
+              {{ t()('salesOrderOpenPdf') }}
+            </button>
+          </ng-template>
+          <erp-action-group class="mt-3 empty:hidden">
+            <ng-container [ngTemplateOutlet]="primary" />
+            @if (commands.length > 1) {
+              <ng-template #secondary>
+                @for (command of commands.slice(1); track command) {
+                  <ng-container [ngTemplateOutlet]="command" />
+                }
+              </ng-template>
+            }
+            @if (editor && editor.canCancel()) {
+              <ng-template #more>
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  [attr.aria-expanded]="editor.mode() === 'cancel'"
+                  aria-controls="sales-order-cancel"
+                  [disabled]="editor.busy()"
+                  (click)="editor.open('cancel')"
+                >
+                  <erp-action-icon action="stop" />
+                  {{ t()('salesOrderCancel') }}
+                </button>
+              </ng-template>
+            }
+          </erp-action-group>
           @if (actionOrder(); as editable) {
             <erp-sales-order-actions [order]="editable" (saved)="retryRead()" />
           }
           @if (saved.status !== 'draft') {
-            <div class="mt-3 flex flex-wrap items-center gap-2">
-              <button
-                hlmBtn
-                variant="outline"
-                type="button"
-                (click)="openPdf(saved.id)"
-                [disabled]="pdfBusy()"
-              >
-                {{ t()('salesOrderOpenPdf') }}
-              </button>
-            </div>
             <erp-feedback
               [tone]="pdfMessage() === 'busy' ? 'neutral' : 'error'"
               [message]="pdfMessage() ? t()(pdfMessage()!) : ''"
             />
           }
-          <erp-order-remainder
-            [order]="saved"
-            [(opened)]="remainderOpen"
-            (saved)="retryRead()"
-          />
-          @if (canPropose() && saved.status === 'confirmed' && hasGoods()) {
-            <div class="mt-3 flex flex-wrap items-center gap-2">
-              <button
-                hlmBtn
-                variant="outline"
-                type="button"
-                [attr.aria-expanded]="deliveryOpen()"
-                (click)="deliveryOpen.set(!deliveryOpen())"
-              >
-                {{ t()('deliveryPropose') }}
-              </button>
-            </div>
+          <erp-order-remainder [order]="saved" (saved)="retryRead()" />
+          @if (propose) {
             @if (deliveryOpen()) {
               <erp-delivery-date-proposal
                 id="sales-order-delivery-date"
@@ -283,7 +372,7 @@ type ReadResult =
               />
             }
           }
-          @if (allocationLink(); as allocation) {
+          @if (!reserve && allocationLink(); as allocation) {
             <p class="mt-3 mb-0 font-semibold">
               <a
                 class="inline-flex items-center gap-2"
@@ -350,6 +439,7 @@ type ReadResult =
               {{ t()('salesOrderLines') }}
             </h2>
             <erp-record-list
+              listId="sales-orders.lines"
               [caption]="t()('salesOrderLines')"
               [hideCaption]="true"
               [columns]="lineColumns()"
@@ -371,6 +461,8 @@ type ReadResult =
                 @if (line.id && line.unit === 'EA' && lineLinks(); as links) {
                   @if (links.reservation) {
                     <a
+                      erpRowAction="reservation"
+                      [label]="t()('reservationLink')"
                       [routerLink]="[
                         salesOrdersRoute,
                         saved.id,
@@ -378,15 +470,15 @@ type ReadResult =
                         line.id,
                       ]"
                       [queryParams]="links.reservation"
-                      >{{ t()('reservationLink') }}</a
-                    >
+                    ></a>
                   }
                   @if (links.shipment) {
                     <a
+                      erpRowAction="dispatch"
+                      [label]="t()('salesShipmentLink')"
                       [routerLink]="[shipmentLookupRoute, saved.id, line.id]"
                       [queryParams]="scopeQuery()"
-                      >{{ t()('salesShipmentLink') }}</a
-                    >
+                    ></a>
                   }
                 }
               </ng-template>
@@ -482,9 +574,15 @@ export class SalesOrderDetail {
     const order = this.order();
     const currency = order?.currency;
     return [
-      { key: 'product', label: t('planningProduct'), header: true },
+      {
+        key: 'product',
+        label: t('planningProduct'),
+        header: true,
+        sort: (line) => line.name ?? line.sku,
+      },
       {
         key: 'pieces',
+        sort: (line) => Number(line.pieces),
         // Hours of services and pieces of goods share the column.
         label: t(this.services().length ? 'salesQuantity' : 'planningPieces'),
         numeric: true,
@@ -492,6 +590,7 @@ export class SalesOrderDetail {
       },
       {
         key: 'price',
+        sort: (line) => Number(line.unit_price),
         label: t('salesUnitPrice'),
         numeric: true,
         value: (line) =>
@@ -506,6 +605,10 @@ export class SalesOrderDetail {
         ? [
             {
               key: 'discount',
+              sort: (line: SalesLine) =>
+                line.discount_percent == null
+                  ? null
+                  : Number(line.discount_percent),
               label: t('quotationLineDiscount'),
               numeric: true,
               value: (line: SalesLine) =>
@@ -517,6 +620,7 @@ export class SalesOrderDetail {
         : []),
       {
         key: 'net',
+        sort: (line) => (line.net == null ? null : Number(line.net)),
         label: t('quotationLineNet'),
         numeric: true,
         value: (line) => (line.net ? format.money(line.net, currency) : '–'),
@@ -702,6 +806,7 @@ export class SalesOrderDetail {
     const shipment = !!this.execution.access()?.salesRead;
     return reservation || shipment ? { reservation, shipment } : null;
   });
+  protected readonly orderEditor = viewChild(SalesOrderActions);
   // Change and cancel need the owner revision and every line ID; Sales
   // decides whether the order may still change (nothing shipped).
   protected readonly actionOrder = computed<ActionOrder | null>(() => {
@@ -759,7 +864,7 @@ export class SalesOrderDetail {
         id: 'order',
         phase: t('stageOrder'),
         label: t('taskOrder'),
-        icon: LucideClipboardList,
+        icon: salesDefinitions.order.icon,
         fragment: 'sales-order-facts',
         state: status === 'draft' ? 'open' : 'done',
       },
@@ -810,29 +915,20 @@ export class SalesOrderDetail {
         id: 'reservation',
         phase: t('stageReservation'),
         label: t('taskReservation'),
-        icon: LucidePackageCheck,
+        icon: salesDefinitions.reservation.icon,
         route: this.reservationTarget()?.route,
         queryParams: this.reservationTarget()?.queryParams,
-        fragment: this.reservationTarget()
-          ? undefined
-          : 'sales-order-line-items',
+        fragment:
+          !this.reservationTarget() && this.lineLinks()?.reservation
+            ? 'sales-order-line-items'
+            : undefined,
         state: status === 'confirmed' ? undefined : 'unavailable',
-        actions:
-          status === 'confirmed' && (!shipped || shipped === 'not_shipped')
-            ? [
-                {
-                  id: 'reservation',
-                  label: t('reservationLink'),
-                  primary: true,
-                },
-              ]
-            : [],
       },
       {
         id: 'shipment',
         phase: t('stageShipment'),
         label: t('taskShipment'),
-        icon: LucideTruck,
+        icon: salesDefinitions.shipment.icon,
         fragment: 'sales-order-shipping',
         done: this.shipmentDone(),
         state:
@@ -843,16 +939,6 @@ export class SalesOrderDetail {
               : status === 'confirmed'
                 ? undefined
                 : 'unavailable',
-        // A partly shipped order can also stop here: the rest is cancelled.
-        actions:
-          shipped === 'partly_shipped' && this.canCancelRest()
-            ? [
-                {
-                  id: 'remainder',
-                  label: t('remainderCancel'),
-                },
-              ]
-            : [],
       },
       ...this.remainderTask(shipped),
     ];
@@ -895,7 +981,6 @@ export class SalesOrderDetail {
       },
     ];
   }
-  protected readonly remainderOpen = signal(false);
   // Proposed delivery date (erp4us#714): a read of stock and purchasing;
   // the order date is set only when the person uses it.
   protected readonly canPropose = computed(() => {
@@ -912,7 +997,10 @@ export class SalesOrderDetail {
       (!order.fulfillment || order.fulfillment.status === 'not_shipped')
     );
   });
-  protected readonly deliveryOpen = signal(false);
+  protected readonly deliveryOpen = linkedSignal({
+    source: this.access,
+    computation: () => false,
+  });
   protected readonly dateMessage = signal<Message | null>(null);
   private dateCommand: { key: string; id: string } | null = null;
   protected async useDate(date: string) {
@@ -966,44 +1054,17 @@ export class SalesOrderDetail {
         phase: this.t()('stageOrder'),
         label: this.t()('taskDeliveryDate'),
         icon: LucideCalendarCheck,
-        fragment: 'sales-order-facts',
+        fragment:
+          status === 'confirmed' && this.canPropose() && !order.deliveryDate
+            ? 'sales-order-propose'
+            : 'sales-order-facts',
         state: order.deliveryDate
           ? 'done'
           : status === 'confirmed'
             ? 'open'
             : 'unavailable',
-        actions:
-          status === 'confirmed' && !order.deliveryDate && this.canPropose()
-            ? [
-                {
-                  id: 'delivery-date',
-                  label: this.t()('deliveryPropose'),
-                  primary: true,
-                },
-              ]
-            : [],
       },
     ];
-  }
-  private readonly canCancelRest = computed(
-    () =>
-      this.api.grant()?.permissions.includes(salesOrderCancelGrant) ?? false,
-  );
-  protected act(id: string) {
-    if (id === 'delivery-date') {
-      this.deliveryOpen.set(true);
-      return;
-    }
-    if (id !== 'remainder') {
-      this.checkReservation();
-      return;
-    }
-    this.remainderOpen.set(true);
-    setTimeout(() =>
-      document
-        .getElementById('sales-order-remainder')
-        ?.scrollIntoView({ block: 'start' }),
-    );
   }
   protected readonly services = computed(
     () => this.order()?.fulfillment?.services ?? [],
@@ -1032,7 +1093,7 @@ export class SalesOrderDetail {
   });
   // Where "Check reservation" leads: the allocation review, the single
   // line's reservation, or the order lines with their per-line links.
-  private readonly reservationTarget = computed(() => {
+  protected readonly reservationTarget = computed(() => {
     const allocation = this.allocationLink();
     if (allocation)
       return { route: allocation, queryParams: this.allocationScope() };
@@ -1041,15 +1102,7 @@ export class SalesOrderDetail {
       ? { route: stage.route, queryParams: stage.queryParams }
       : null;
   });
-  private readonly router = inject(Router);
-  protected checkReservation() {
-    const target = this.reservationTarget();
-    if (target) {
-      void this.router.navigate([...target.route], {
-        queryParams: target.queryParams,
-      });
-      return;
-    }
+  protected focusLines() {
     const lines = document.getElementById('sales-order-line-items');
     lines?.scrollIntoView({ block: 'start' });
     lines?.setAttribute('tabindex', '-1');

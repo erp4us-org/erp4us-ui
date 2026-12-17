@@ -86,6 +86,7 @@
             [disabled]="busy()"
             (click)="save(result)"
           >
+            <erp-action-icon action="retry" />
             @if (uncertain()) {
               {{ t()('manualPurchaseRetrySave') }}
             } @else {
@@ -162,15 +163,17 @@
               hlmBtn
               [routerLink]="[route, draft.id]"
               [queryParams]="scopeQuery()"
-            >
+              ><erp-action-icon action="open" />
               {{ t()('manualPurchaseReopen') }}
             </a>
           }
           <button hlmBtn variant="outline" type="button" (click)="startNew()">
+            <erp-action-icon action="create" />
             {{ t()('manualPurchaseNew') }}
           </button>
         } @else if (canWrite()) {
-          <a hlmBtn variant="outline" [routerLink]="route">
+          <a hlmBtn variant="outline" [routerLink]="route"
+            ><erp-action-icon action="create" />
             {{ t()('manualPurchaseNew') }}
           </a>
         }
@@ -260,6 +263,7 @@
                   : 'outline'
               "
             >
+              <erp-action-icon action="preview" />
               {{ t()('manualPurchasePreview') }}
             </button>
           </div>
@@ -273,11 +277,13 @@
       notice() === 'manualPurchaseScopeChanged')
   ) {
     <button hlmBtn type="button" (click)="reopen()">
+      <erp-action-icon action="retry" />
       {{ t()('manualPurchaseRetryOpen') }}
     </button>
   }
   @if (canWrite() && draftId() && !saved()) {
-    <a hlmBtn variant="outline" [routerLink]="route">
+    <a hlmBtn variant="outline" [routerLink]="route"
+      ><erp-action-icon action="create" />
       {{ t()('manualPurchaseNew') }}
     </a>
   }

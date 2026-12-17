@@ -659,10 +659,8 @@ test('fixture: purchase orders for Sales orders page by cursor and filter overdu
   await visit(page, '/purchase-orders');
   const main = page.getByRole('main');
   // One list of purchase orders; Sales order purchases are one of its views.
-  const show = main.getByRole('group', { name: 'Show' });
-  await show
-    .getByRole('button', { name: 'For Sales orders and stock' })
-    .click();
+  const show = main.getByRole('combobox', { name: 'Show' });
+  await show.selectOption({ label: 'For Sales orders and stock' });
   const table = main.getByRole('table', {
     name: 'Purchase orders for Sales orders and stock',
   });
@@ -680,9 +678,10 @@ test('fixture: purchase orders for Sales orders page by cursor and filter overdu
   await main.getByRole('button', { name: 'Previous page' }).last().click();
   await expect(table.getByRole('row', { name: /Draft/ })).toBeVisible();
 
-  const overdue = show.getByRole('button', { name: 'Overdue' });
-  await overdue.click();
-  await expect(overdue).toHaveAttribute('aria-pressed', 'true');
+  await show.selectOption({ label: 'Overdue' });
+  await expect(
+    main.getByRole('button', { name: 'Remove filter: Overdue' }),
+  ).toBeVisible();
   const late = main.getByRole('table', { name: 'Overdue purchase orders' });
   await expect(late).toContainText('PO-00000042');
   await expect(late).toContainText('Overdue');
@@ -758,8 +757,15 @@ test('fixture: a proposed delivery date with its reasons is set only by Use this
   ]);
   await visit(page, detail);
   const tasks = page.locator('#sales-order-tasks');
-  // The step before the reservation; asking writes nothing.
-  await tasks.getByRole('button', { name: 'Propose delivery date' }).click();
+  // The step leads to the one command in the order. Neither navigation
+  // nor asking for the proposal changes the saved date.
+  const propose = page.getByRole('button', { name: 'Propose delivery date' });
+  await expect(propose).toHaveCount(1);
+  await tasks.getByRole('link', { name: 'Delivery date' }).press('Enter');
+  await expect(propose).toBeFocused();
+  await expect(propose).toHaveJSProperty('tabIndex', 0);
+  await expect(page.locator('#sales-order-delivery-date')).toHaveCount(0);
+  await propose.press('Enter');
   const panel = page.locator('#sales-order-delivery-date');
   await expect(panel).toContainText('Earliest delivery date: Jan 12, 2027');
   await expect(panel).toContainText(/2\sEA from stock/);

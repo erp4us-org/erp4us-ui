@@ -24,6 +24,7 @@
           (click)="discover()"
           [disabled]="!!state.busy"
         >
+          <erp-action-icon action="search" />
           {{ t()('receiptDiscover') }}
         </button>
       }
@@ -87,7 +88,7 @@
             variant="outline"
             [routerLink]="link"
             [queryParams]="checkpointScope()"
-          >
+            ><erp-action-icon action="review" />
             {{ t()('receiptOpenCheckpoint') }}
           </a>
         }
@@ -119,6 +120,7 @@
                     (click)="retry()"
                     [disabled]="!!state.busy"
                   >
+                    <erp-action-icon action="review" />
                     {{
                       rt()(
                         attempt.kind === 'prepare'
@@ -152,6 +154,7 @@
                 (click)="confirm()"
                 [disabled]="!!state.busy"
               >
+                <erp-action-icon action="confirm" />
                 {{ t()('receiptConfirm') }}
               </button>
             </section>
@@ -188,6 +191,7 @@
               (click)="prepare()"
               [disabled]="!!state.busy || !validPieces(state.draft)"
             >
+              <erp-action-icon action="receive" />
               {{
                 rt()(
                   intent.state === 'absent'
@@ -204,6 +208,7 @@
             (click)="reopen()"
             [disabled]="!!state.busy"
           >
+            <erp-action-icon action="review" />
             {{ rt()('receiptCheckIntent') }}
           </button>
         }
@@ -222,6 +227,7 @@
               (click)="read()"
               [disabled]="!!state.busy"
             >
+              <erp-action-icon action="retry" />
               {{ t()('receiptRefresh') }}
             </button>
           </section>

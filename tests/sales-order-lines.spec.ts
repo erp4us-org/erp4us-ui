@@ -392,6 +392,10 @@ test('fixture: change and cancel send the reviewed revision, retry with the same
     ],
   });
 
+  await main
+    .locator('#sales-order-facts')
+    .getByRole('button', { name: 'More actions' })
+    .click();
   await main.getByRole('button', { name: 'Cancel order' }).click();
   const cancel = main.getByRole('form', { name: 'Cancel order' });
   const confirm = cancel.getByRole('button', { name: 'Cancel this order' });

@@ -4,65 +4,113 @@
   [title]="t()('partialDelivery')"
 >
   <p>{{ t()('partialEvidenceIntro') }}</p>
-  <erp-table-scroll labelledBy="partial-lines">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">{{ t()('sku') }}</th>
-          <th scope="col">{{ t()('partialRequested') }}</th>
-          <th scope="col">{{ t()('partialHeld') }}</th>
-          <th scope="col">{{ t()('partialDispatched') }}</th>
-          <th scope="col">{{ t()('partialRemaining') }}</th>
-          <th scope="col">{{ t()('partialBackordered') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (line of order().lines; track line.id) {
-          @let row = state().rows.get(line.id);
-          <tr>
-            <th scope="row">
-              <button
-                type="button"
-                [attr.aria-pressed]="selected().id === line.id"
-                [disabled]="
-                  state().busy || !!state().review || !!state().receipt
-                "
-                (click)="select(line)"
-              >
-                {{ line.sku }} / {{ line.product_revision }}
-              </button>
-              <small>{{ line.name }}</small>
-            </th>
-            <td>{{ line.pieces }} {{ line.unit }}</td>
-            @if (row?.kind === 'ok') {
-              <td>{{ row.value.position.held }} {{ line.unit }}</td>
-              <td>{{ row.value.position.shipped }} {{ line.unit }}</td>
-              <td>
-                {{ +row.value.position.held + +row.value.position.backordered }}
-                {{ line.unit }}
-              </td>
-              <td>
-                <erp-status-label
-                  [tone]="
-                    row.value.position.backordered === '0'
-                      ? 'neutral'
-                      : 'warning'
-                  "
-                >
-                  {{ row.value.position.backordered }} {{ line.unit }}
-                </erp-status-label>
-              </td>
-            } @else {
-              <td colspan="4">{{ t()(evidenceMessage(row)) }}</td>
-            }
-          </tr>
+
+  <erp-record-list
+    key="id"
+    listId="sales-orders.fulfillment"
+    [caption]="t()('partialDelivery')"
+    [hideCaption]="true"
+    [rows]="order().lines"
+  >
+    <ng-template
+      [erpCellOf]="order().lines"
+      [sortValue]="(line) => line.sku"
+      erpCell="sku"
+      [label]="t()('sku')"
+      let-line
+    >
+      <button
+        type="button"
+        [attr.aria-pressed]="selected().id === line.id"
+        [disabled]="state().busy || !!state().review || !!state().receipt"
+        (click)="select(line)"
+      >
+        {{ line.sku }} / {{ line.product_revision }}
+      </button>
+      <small>{{ line.name }}</small>
+      @let row = state().rows.get(line.id);
+      @if (row?.kind !== 'ok') {
+        <small>{{ t()(evidenceMessage(row)) }}</small>
+      }
+    </ng-template>
+    <ng-template
+      [erpCellOf]="order().lines"
+      [sortValue]="(line) => +line.pieces"
+      erpCell="partialRequested"
+      [label]="t()('partialRequested')"
+      let-line
+      numeric
+    >
+      {{ line.pieces }} {{ line.unit }}
+    </ng-template>
+    <ng-template
+      [erpCellOf]="order().lines"
+      [sortValue]="(line) => positionValue(line.id, 'held')"
+      erpCell="partialHeld"
+      [label]="t()('partialHeld')"
+      let-line
+      numeric
+    >
+      @if (state().rows.get(line.id); as row) {
+        @if (row.kind === 'ok') {
+          {{ row.value.position.held }} {{ line.unit }}
         }
-      </tbody>
-    </table>
-  </erp-table-scroll>
+      }
+    </ng-template>
+    <ng-template
+      [erpCellOf]="order().lines"
+      [sortValue]="(line) => positionValue(line.id, 'shipped')"
+      erpCell="partialDispatched"
+      [label]="t()('partialDispatched')"
+      let-line
+      numeric
+    >
+      @if (state().rows.get(line.id); as row) {
+        @if (row.kind === 'ok') {
+          {{ row.value.position.shipped }} {{ line.unit }}
+        }
+      }
+    </ng-template>
+    <ng-template
+      [erpCellOf]="order().lines"
+      [sortValue]="(line) => positionValue(line.id, 'remaining')"
+      erpCell="partialRemaining"
+      [label]="t()('partialRemaining')"
+      let-line
+      numeric
+    >
+      @if (state().rows.get(line.id); as row) {
+        @if (row.kind === 'ok') {
+          {{ +row.value.position.held + +row.value.position.backordered }}
+          {{ line.unit }}
+        }
+      }
+    </ng-template>
+    <ng-template
+      [erpCellOf]="order().lines"
+      [sortValue]="(line) => positionValue(line.id, 'backordered')"
+      erpCell="partialBackordered"
+      [label]="t()('partialBackordered')"
+      let-line
+      numeric
+    >
+      @if (state().rows.get(line.id); as row) {
+        @if (row.kind === 'ok') {
+          <erp-status-label
+            [tone]="
+              row.value.position.backordered === '0' ? 'neutral' : 'warning'
+            "
+          >
+            {{ row.value.position.backordered }} {{ line.unit }}
+          </erp-status-label>
+        }
+      }
+    </ng-template>
+  </erp-record-list>
   @if (canRead() && !state().receipt && !state().review) {
     <div class="actions">
       <button type="button" [disabled]="state().busy" (click)="refresh()">
+        <erp-action-icon action="retry" />
         {{ t()('partialRefresh') }}
       </button>
     </div>
@@ -153,6 +201,7 @@
       }
       <div class="actions">
         <button type="button" [disabled]="state().busy" (click)="submit()">
+          <erp-action-icon action="retry" />
           @if (state().uncertain) {
             {{ t()('partialRetryExact') }}
           } @else if (review.kind === 'admit') {
@@ -169,10 +218,12 @@
         </button>
         @if (state().uncertain) {
           <button type="button" [disabled]="state().busy" (click)="refresh()">
+            <erp-action-icon action="review" />
             {{ t()('partialCheckOutcome') }}
           </button>
         } @else {
           <button type="button" [disabled]="state().busy" (click)="cancel()">
+            <erp-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
         }
@@ -209,6 +260,7 @@
             [disabled]="state().busy || !dispatchQuantity()"
             (click)="reviewPosting('dispatch')"
           >
+            <erp-action-icon action="review" />
             {{ t()('partialReviewDispatch') }}
           </button>
         }
@@ -218,6 +270,7 @@
             [disabled]="state().busy"
             (click)="reviewPosting('allocate')"
           >
+            <erp-action-icon action="review" />
             {{ t()('partialReviewAllocate') }}
           </button>
         }
@@ -227,6 +280,7 @@
             [disabled]="state().busy"
             (click)="showReceipt()"
           >
+            <erp-action-icon action="receive" />
             {{ t()('partialReceive') }}
           </button>
         }
@@ -278,10 +332,12 @@
         [disabled]="state().busy || !state().warehouse"
         (click)="reviewAdmission()"
       >
+        <erp-action-icon action="review" />
         {{ t()('admissionReview') }}
       </button>
     } @else {
       <button type="button" [disabled]="state().busy" (click)="showPicker()">
+        <erp-action-icon action="choose" />
         {{ t()('partialChooseWarehouse') }}
       </button>
     }
@@ -355,6 +411,7 @@
             [disabled]="receiptJournal.isLoading()"
             (click)="receiptJournal.reload()"
           >
+            <erp-action-icon action="retry" />
             {{ t()('partialRefreshJournal') }}
           </button>
         }
@@ -428,6 +485,7 @@
             [disabled]="journal.isLoading()"
             (click)="journal.reload()"
           >
+            <erp-action-icon action="retry" />
             {{ t()('partialRefreshJournal') }}
           </button>
         }

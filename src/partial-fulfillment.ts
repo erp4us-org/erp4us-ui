@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -41,7 +42,7 @@ import { PartialReplenishment } from './partial-replenishment';
 import { PartialWarehousePicker } from './partial-warehouse-picker';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { Feedback, ListPanel, StatusLabel } from './ui';
 import {
   decodeWarehouse,
@@ -98,6 +99,7 @@ function entryMatches(
 @Component({
   selector: 'erp-partial-fulfillment',
   imports: [
+    ActionIcon,
     DatePipe,
     Feedback,
     ListPanel,
@@ -106,7 +108,8 @@ function entryMatches(
     ReactiveFormsModule,
     RouterLink,
     StatusLabel,
-    TableScroll,
+    RecordList,
+    RecordCell,
   ],
   templateUrl: './partial-fulfillment.html',
   styleUrl: './partial-fulfillment.css',
@@ -116,6 +119,17 @@ export class PartialFulfillment {
   private readonly api = inject(ArticleApi);
   private readonly route = inject(ActivatedRoute);
   protected readonly t = inject(Preferences).t;
+  protected positionValue(
+    id: string,
+    field: 'held' | 'shipped' | 'remaining' | 'backordered',
+  ) {
+    const row = this.state().rows.get(id);
+    if (row?.kind !== 'ok') return null;
+    const position = row.value.position;
+    return field === 'remaining'
+      ? +position.held + +position.backordered
+      : +position[field];
+  }
   protected readonly warehouseRoute = warehouseRoute;
   protected readonly fragmentFor = fulfillmentJournalFragment;
   protected readonly receiptFragment = receiptJournalFragment;

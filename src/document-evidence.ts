@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -50,7 +51,7 @@ type State =
 // review against a linked purchase order. Never changes the order.
 @Component({
   selector: 'erp-document-evidence',
-  imports: [Feedback, ReactiveFormsModule],
+  imports: [ActionIcon, Feedback, ReactiveFormsModule],
   template: `
     @if (kind()) {
       <div class="evidence">
@@ -68,6 +69,7 @@ type State =
           [attr.aria-label]="t()('documentsEvidenceRead') + ' · ' + label()"
           (click)="read()"
         >
+          <erp-action-icon action="review" />
           {{ t()('documentsEvidenceRead') }}
         </button>
         @switch (state()?.kind) {

@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   ElementRef,
@@ -14,6 +15,7 @@ import { Preferences } from './preferences';
 // Files can be dropped anywhere on the zone or chosen with the native picker;
 // the picker button keeps the zone fully usable by keyboard.
 @Component({
+  imports: [ActionIcon],
   selector: 'erp-document-drop-zone',
   template: `
     <div
@@ -43,6 +45,7 @@ import { Preferences } from './preferences';
         [attr.aria-describedby]="fieldId() + '-hint'"
         (click)="picker.click()"
       >
+        <erp-action-icon action="upload" />
         {{ t()(action()) }}
       </button>
     </div>

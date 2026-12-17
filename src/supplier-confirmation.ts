@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   afterNextRender,
   Component,
@@ -69,6 +70,7 @@ interface PendingCommand {
 
 @Component({
   imports: [
+    ActionIcon,
     HlmTextareaImports,
     HlmInputImports,
     HlmButtonImports,

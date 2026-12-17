@@ -392,6 +392,26 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
   const main = page.getByRole('main');
   const table = main.getByRole('table', { name: 'Sales quotations' });
   await expect(table.getByRole('row')).toHaveCount(5);
+  const total = table.getByRole('button', { name: 'Offer total' });
+  const rows = table.locator('tbody tr');
+  await total.press('Enter');
+  await expect(rows.first()).toContainText('SQ-00000003');
+  await total.press('Enter');
+  await expect(rows.first()).toContainText('SQ-00000002');
+  const validity = table.getByRole('button', { name: 'Valid until' });
+  await validity.click();
+  await expect(rows.last()).toContainText('Draft quotation');
+  await validity.click();
+  await expect(rows.last()).toContainText('Draft quotation');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await main
+    .getByRole('combobox', { name: 'Column sorting: Sales quotations' })
+    .selectOption('ascending:total');
+  await expect(rows.first()).toContainText('SQ-00000003');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(
+    table.getByRole('columnheader', { name: 'Offer total' }),
+  ).toHaveAttribute('aria-sort', 'ascending');
   // The browser tab names the page, and on a record the record first.
   await expect(page).toHaveTitle('Quotations · erp4us');
   await expect(table.getByRole('row', { name: /SQ-00000003/ })).toContainText(
@@ -400,7 +420,9 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
   await expect(
     table.getByRole('row', { name: /Draft quotation/ }),
   ).toContainText('Set on issue');
-  const searchHint = page.getByText('The search covers the quotations shown');
+  const searchHint = page.getByText(
+    'Search and status filters apply to all quotations loaded so far',
+  );
   await expect(searchHint).toBeHidden();
   await page.getByRole('button', { name: 'View help' }).click();
   await expect(searchHint).toBeVisible();
@@ -412,8 +434,8 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
   await expect(page).toHaveURL(/[?&]q=SQ-00000001$/);
   await expect(page.locator('#workspace-goal')).toHaveValue('SQ-00000001');
 
-  await openPageFilters(page);
-  await page.getByLabel('Status', { exact: true }).selectOption('accepted');
+  const filters = await openPageFilters(page);
+  await filters.getByLabel('Status', { exact: true }).selectOption('accepted');
   await applyPageFilters(page);
   await expect(main.getByText('No loaded quotation matches')).toBeVisible();
   await main
@@ -444,6 +466,49 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
   await expect(
     page.getByRole('main').getByRole('link', { name: customer.name }),
   ).toHaveAttribute('href', `/partners/${customer.id}?${scope}`);
+});
+
+test('Loading another batch fills the filtered page before advancing and keeps the remaining matches', async ({
+  page,
+}) => {
+  const reads: (string | null)[] = [];
+  const issued = seed().get(ids.issued);
+  const items = Array.from({ length: 35 }, (_, i) => ({
+    ...issued,
+    id: `50000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+    quotation_number: `SQ-${String(i + 1).padStart(8, '0')}`,
+    offer: offer(i < 21 ? 'FIX-A' : 'FIX-B', '3', '30.00'),
+  }));
+  await page.route('**/v1/sales/quotations?*', (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    expect(params.get('limit')).toBe('25');
+    const after = params.get('after');
+    reads.push(after);
+    return route.fulfill({
+      json: after
+        ? { items: items.slice(25), next_after: null }
+        : { items: items.slice(0, 25), next_after: items[24].id },
+    });
+  });
+  await signIn(page, allGrants);
+  await visit(page, `/sales/quotations?${scope}`);
+  const main = page.getByRole('main');
+  const rows = main.locator('tbody tr');
+  await expect(rows).toHaveCount(25);
+  await main.getByLabel('Per page').selectOption('10');
+  await searchPage(page, 'FIX-B');
+  await expect(rows).toHaveCount(4);
+  expect(reads).toEqual([null]);
+  await main
+    .getByRole('button', { name: 'Load more quotations' })
+    .press('Enter');
+  await expect(main.getByText('Page 1 of 2')).toBeVisible();
+  await expect(rows).toHaveCount(10);
+  await expect(rows.last()).toContainText('SQ-00000031');
+  await main.getByRole('button', { name: 'Next page' }).press('Enter');
+  await expect(rows).toHaveCount(4);
+  await expect(rows.first()).toContainText('SQ-00000032');
+  expect(reads).toEqual([null, items[24].id]);
 });
 
 test('A quotation number prefix lists matching quotations and pads a short number', async ({

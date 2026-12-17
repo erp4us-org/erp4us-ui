@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -9,18 +10,12 @@ import {
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { Router, RouterLink } from '@angular/router';
-import {
-  LucideClipboardCheck,
-  LucideFiles,
-  LucideListChecks,
-  LucidePackageOpen,
-  LucideShoppingCart,
-} from '@lucide/angular';
+import { LucideFiles } from '@lucide/angular';
 import { stepBy } from './actor-name';
 import { ArticleApi, salesOrderRead } from './article-api';
 import { partnersRoute } from './partner-api';
 import { Preferences } from './preferences';
-import { purchaseProcess } from './process-stages';
+import { purchaseDefinitions, purchaseProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
 import {
   decodePurchaseBatch,
@@ -35,11 +30,10 @@ import { RecordLayout } from './record-layout';
 import { TaskNavigator, type WorkTask } from './task-navigator';
 import { BusinessDocuments } from './business-documents';
 import { documentReadGrant } from './documents-api';
-import { HlmTableImports } from '@spartan-ng/helm/table';
 import { salesOrdersRoute } from './sales-api';
 import { partnerCatalogQuery, recordScopeQuery } from './record-links';
 import { lookupQuoteArticle } from './supplier-quote-references-api';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { ListPanel, StatusLabel } from './ui';
 import { Values } from './values';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
@@ -47,16 +41,17 @@ import { supplierConfirmationRoute } from './supplier-confirmation-api';
 @Component({
   selector: 'erp-purchase-order-evidence',
   imports: [
+    ActionIcon,
     HlmButtonImports,
     BusinessDocuments,
-    HlmTableImports,
     RecordLayout,
     TaskNavigator,
     ListPanel,
     ProcessStrip,
     RouterLink,
     StatusLabel,
-    TableScroll,
+    RecordList,
+    RecordCell,
   ],
   templateUrl: './purchase-order-evidence.html',
   host: { class: 'grid min-w-0 gap-(--section-gap)' },
@@ -66,6 +61,12 @@ export class PurchaseOrderEvidence {
   protected readonly t = inject(Preferences).t;
   private readonly router = inject(Router);
   readonly entry = input.required<DirectoryOrder>();
+  protected received(id: string) {
+    const receipt = this.entry().evidence.get(id);
+    return receipt?.state === 'observed'
+      ? Number(receipt.receivedPieces)
+      : null;
+  }
   protected readonly format = inject(Values).format;
   protected readonly confirmationRoute = supplierConfirmationRoute;
   protected readonly supplierRoute = partnersRoute;
@@ -147,8 +148,9 @@ export class PurchaseOrderEvidence {
       {
         id: 'need',
         phase: t('stagePurchaseOrder'),
+        phaseIcon: purchaseDefinitions['purchase-order'].icon,
         label: t('stageNeed'),
-        icon: LucideListChecks,
+        icon: purchaseDefinitions.need.icon,
         route: scope
           ? [this.batchRoute, saved.planId, saved.batchId]
           : undefined,
@@ -159,7 +161,7 @@ export class PurchaseOrderEvidence {
         id: 'order',
         phase: t('stagePurchaseOrder'),
         label: t('stagePurchaseOrder'),
-        icon: LucideShoppingCart,
+        icon: purchaseDefinitions['purchase-order'].icon,
         fragment: 'purchase-order-facts',
         state: 'done',
         done: {
@@ -172,11 +174,12 @@ export class PurchaseOrderEvidence {
         id: 'confirmation',
         phase: t('stageConfirmation'),
         label: t('stageConfirmation'),
-        icon: LucideClipboardCheck,
+        icon: purchaseDefinitions.confirmation.icon,
         actions: this.awaitingConfirmation()
           ? [
               {
                 id: 'confirmation',
+                symbol: 'confirm',
                 label: t('supplierConfirmationLineEntry'),
                 primary: true,
               },
@@ -197,7 +200,7 @@ export class PurchaseOrderEvidence {
         id: 'receipt',
         phase: t('stageGoodsReceipt'),
         label: t('stageGoodsReceipt'),
-        icon: LucidePackageOpen,
+        icon: purchaseDefinitions.receipt.icon,
         route: receipt?.route,
         queryParams: receipt?.queryParams,
         fragment: receipt?.route ? undefined : 'purchase-order-lines',

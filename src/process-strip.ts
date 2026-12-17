@@ -1,4 +1,4 @@
-import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -11,14 +11,11 @@ import {
   type Type,
 } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
-import {
-  LucideCheck,
-  LucideChevronDown,
-  LucideLock,
-  LucideMinus,
-} from '@lucide/angular';
+import { LucideChevronDown } from '@lucide/angular';
+import { HlmButton } from '@spartan-ng/helm/button';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { ProcessMarker } from './process-marker';
 
 // Owner-reported progress of one stage for this record. Absent means the page
 // has no owner evidence; a visit never marks a stage as done.
@@ -64,11 +61,9 @@ const stateText: Record<StageState, Message> = {
 @Component({
   selector: 'erp-process-strip',
   imports: [
-    LucideCheck,
+    HlmButton,
     LucideChevronDown,
-    LucideLock,
-    LucideMinus,
-    NgComponentOutlet,
+    ProcessMarker,
     NgTemplateOutlet,
     RouterLink,
   ],
@@ -89,8 +84,10 @@ const stateText: Record<StageState, Message> = {
       }
       <!-- On a phone the bar collapses to "Business flow: Order". -->
       <button
+        hlmBtn
+        variant="outline"
         type="button"
-        class="steps-toggle"
+        class="steps-toggle h-auto min-h-11 whitespace-normal"
         [attr.aria-expanded]="expanded()"
         [attr.aria-controls]="listId"
         [attr.aria-label]="summary() + ' · ' + t()('processShowSteps')"
@@ -130,20 +127,11 @@ const stateText: Record<StageState, Message> = {
       </ol>
     </nav>
     <ng-template #node let-stage>
-      <span class="dot" aria-hidden="true">
-        <ng-container *ngComponentOutlet="stage.icon" />
-        @switch (stage.state) {
-          @case ('done') {
-            <svg lucideCheck class="badge"></svg>
-          }
-          @case ('blocked') {
-            <svg lucideLock class="badge"></svg>
-          }
-          @case ('unavailable') {
-            <svg lucideMinus class="badge"></svg>
-          }
-        }
-      </span>
+      <erp-process-marker
+        [icon]="stage.icon"
+        [state]="stage.state"
+        [here]="stage.id === current()"
+      />
       <span class="caption"
         >{{ stage.label }}
         @if (stage.note) {
@@ -248,7 +236,7 @@ const stateText: Record<StageState, Message> = {
       text-decoration: none;
       border-radius: 999px;
     }
-    a.node:hover .dot {
+    a.node:hover erp-process-marker {
       border-color: var(--accent);
     }
     a.node:hover .caption {
@@ -256,67 +244,6 @@ const stateText: Record<StageState, Message> = {
     }
     li.here .node {
       background: var(--accent-soft);
-    }
-    .dot {
-      position: relative;
-      flex: none;
-      display: grid;
-      place-items: center;
-      inline-size: 1.6rem;
-      block-size: 1.6rem;
-      border: var(--border-width) solid var(--edge-strong);
-      border-radius: 50%;
-      background: var(--surface);
-      color: var(--muted);
-    }
-    .dot > :first-child {
-      inline-size: 0.85rem;
-      block-size: 0.85rem;
-    }
-    /* The owner's state as a filled mark on the icon: check, lock, dash. */
-    .badge {
-      position: absolute;
-      inset-block-end: -0.35rem;
-      inset-inline-end: -0.4rem;
-      inline-size: 0.75rem;
-      block-size: 0.75rem;
-      padding: 0.1rem;
-      border-radius: 50%;
-      border: 2px solid var(--surface);
-      box-sizing: content-box;
-      stroke-width: 3.5;
-    }
-    li[data-state='done'] .dot {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-    li[data-state='done'] .badge {
-      background: var(--accent);
-      color: var(--on-accent);
-    }
-    li[data-state='blocked'] .dot {
-      border-color: var(--warning);
-      color: var(--warning);
-    }
-    li[data-state='blocked'] .badge {
-      background: var(--warning);
-      color: var(--surface);
-    }
-    li[data-state='unavailable'] .dot {
-      border-style: dashed;
-      opacity: 0.7;
-    }
-    li[data-state='unavailable'] .badge {
-      background: var(--muted);
-      color: var(--surface);
-    }
-    li.here .dot {
-      border-color: var(--accent);
-      background: var(--accent);
-      color: var(--on-accent);
-    }
-    li.here .badge {
-      border-color: var(--accent-soft);
     }
     .caption {
       font-size: 0.8rem;

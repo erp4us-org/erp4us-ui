@@ -1011,9 +1011,9 @@ const en = {
   purchaseDirectoryGuideWork:
     'Search by order number, supplier or article no. in the central search. Drafts remain in their own workflows.',
   salesListGuidePurpose:
-    'Sales orders lists saved and confirmed orders; a new draft starts from the page action.',
+    'Review saved drafts and confirmed orders. Choose New draft to enter an order.',
   salesListGuideWork:
-    'Search by customer, order number or article no. in the central search. Confirmed lines are reserved separately by Inventory.',
+    'Use the central search to find an order by customer, order number or article no. Open a confirmed order to check reservations for each line.',
   stockGuidePurpose:
     'Check which articles in a warehouse are below a quantity you choose. Articles without a recorded balance are not counted as zero.',
   supplierPricesGuidePurpose:
@@ -2530,9 +2530,9 @@ const de: typeof en = {
   purchaseDirectoryGuideWork:
     'Suche über die zentrale Suche nach Bestellnummer, Lieferant oder Artikelnummer. Entwürfe bleiben in ihren eigenen Abläufen.',
   salesListGuidePurpose:
-    'Kundenaufträge listet gespeicherte und bestätigte Aufträge; ein neuer Entwurf beginnt über die Seitenaktion.',
+    'Hier prüfst du gespeicherte Entwürfe und bestätigte Aufträge. Wähle „Neuer Entwurf“, um einen Auftrag zu erfassen.',
   salesListGuideWork:
-    'Suche über die zentrale Suche nach Kunde, Auftragsnummer oder Artikelnummer. Bestätigte Positionen reserviert das Lager separat.',
+    'Suche oben nach Kunde, Auftragsnummer oder Artikelnummer. Öffne einen bestätigten Auftrag, um die Reservierungen je Position zu prüfen.',
   stockGuidePurpose:
     'Prüfe, welche Artikel eines Lagers unter einer gewählten Menge liegen. Artikel ohne erfassten Bestand zählen nicht als null.',
   supplierPricesGuidePurpose:

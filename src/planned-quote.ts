@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
@@ -42,7 +43,7 @@ import {
 } from './supplier-quote-api';
 import { formatSupplierQuoteNet } from './supplier-quote-format';
 import { SupplierQuoteReference } from './supplier-quote-reference';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { Feedback } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { evaluateWorkspaceIntent } from './workspace-intent-api';
@@ -62,11 +63,13 @@ interface PendingSelection {
 @Component({
   selector: 'erp-planned-quote',
   imports: [
+    ActionIcon,
     Feedback,
     NgTemplateOutlet,
     ReactiveFormsModule,
     SupplierQuoteReference,
-    TableScroll,
+    RecordList,
+    RecordCell,
   ],
   templateUrl: './planned-quote.html',
   styles: `
@@ -95,16 +98,6 @@ interface PendingSelection {
     }
     dd {
       margin-inline-start: var(--space-3);
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-    th,
-    td {
-      text-align: start;
-      padding: var(--space-2);
-      overflow-wrap: anywhere;
     }
   `,
 })

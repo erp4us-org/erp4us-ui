@@ -1,3 +1,5 @@
+import { ActionIcon } from './action-icon';
+import { ActionGroup } from './action-group';
 import { DocumentEvidence } from './document-evidence';
 import {
   afterNextRender,
@@ -93,6 +95,8 @@ const auditOutcomes: Record<string, Message> = {
 @Component({
   selector: 'erp-document-detail',
   imports: [
+    ActionIcon,
+    ActionGroup,
     BomArticlePicker,
     DocumentEvidence,
     DocumentUpload,

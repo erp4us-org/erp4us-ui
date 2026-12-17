@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -26,7 +27,7 @@ import {
   supplierCatalogImportGrant,
 } from './supplier-catalog-api';
 import { SupplierCatalogBinding } from './supplier-catalog-binding';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { Feedback, PageHeading } from './ui';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 
@@ -52,9 +53,11 @@ const notices = {
 
 @Component({
   imports: [
+    ActionIcon,
     PageHeading,
     Feedback,
-    TableScroll,
+    RecordList,
+    RecordCell,
     BusinessReferenceSelect,
     ReactiveFormsModule,
     SupplierCatalogBinding,

@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -61,6 +62,7 @@ export function documentFragment(fragment: string | null) {
 @Component({
   selector: 'erp-business-documents',
   imports: [
+    ActionIcon,
     DocumentCards,
     DocumentDetail,
     DocumentDropZone,

@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -36,7 +37,13 @@ const subjectPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 // and sends it explicitly; Documents sends from the company mailbox.
 @Component({
   selector: 'erp-record-mail',
-  imports: [HlmButtonImports, HlmInputImports, Feedback, ReactiveFormsModule],
+  imports: [
+    ActionIcon,
+    HlmButtonImports,
+    HlmInputImports,
+    Feedback,
+    ReactiveFormsModule,
+  ],
   template: `
     <!-- The record's other actions join this row (one row, not a stack). -->
     <div class="flex flex-wrap items-center gap-2 empty:hidden">
@@ -49,6 +56,7 @@ const subjectPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
           [disabled]="busy()"
           (click)="openPdf()"
         >
+          <erp-action-icon action="file" />
           {{ t()('mailOpenPdf') }}
         </button>
       }
@@ -61,6 +69,7 @@ const subjectPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
           [disabled]="busy()"
           (click)="prepare()"
         >
+          <erp-action-icon action="mail" />
           {{
             t()(
               audience() === 'customer'
@@ -113,6 +122,7 @@ const subjectPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             [disabled]="busy()"
             (click)="send()"
           >
+            <erp-action-icon action="send" />
             {{ t()('mailSendConfirm') }}
           </button>
           <button
@@ -122,6 +132,7 @@ const subjectPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
             [disabled]="busy()"
             (click)="draft.set(null)"
           >
+            <erp-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
         </div>

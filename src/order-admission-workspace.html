@@ -166,6 +166,7 @@
                 [disabled]="!canReviewSettlement()"
                 (click)="prepareSettlement('release')"
               >
+                <erp-action-icon action="review" />
                 {{ t()('locatedReviewRelease') }}
               </button>
               @if (result.allocated !== '0') {
@@ -174,6 +175,7 @@
                   [disabled]="!canReviewSettlement()"
                   (click)="prepareSettlement('consume')"
                 >
+                  <erp-action-icon action="review" />
                   {{ t()('locatedReviewConsume') }}
                 </button>
               }
@@ -259,6 +261,7 @@
               [disabled]="!canSubmitSettlement()"
               (click)="submitSettlement()"
             >
+              <erp-action-icon action="confirm" />
               {{
                 t()(
                   review.phase === 'uncertain'
@@ -273,6 +276,7 @@
                 [disabled]="state().busy"
                 (click)="cancelSettlement()"
               >
+                <erp-action-icon action="cancel" />
                 {{ t()('warehouseCancel') }}
               </button>
             }
@@ -291,7 +295,9 @@
               line.line,
             ]"
             [queryParams]="scopeQuery()"
-            >{{ t()('reservationLink') }}</a
+            ><erp-action-icon action="reservation" />{{
+              t()('reservationLink')
+            }}</a
           >
         </p>
       }
@@ -323,6 +329,7 @@
         }
         <div class="actions">
           <button type="button" [disabled]="!maySubmit()" (click)="submit()">
+            <erp-action-icon action="confirm" />
             {{ t()(state().uncertain ? 'locatedReplay' : 'admissionSubmit') }}
           </button>
           @if (!state().uncertain) {
@@ -331,6 +338,7 @@
               [disabled]="state().busy"
               (click)="cancelReview()"
             >
+              <erp-action-icon action="cancel" />
               {{ t()('warehouseCancel') }}
             </button>
           }
@@ -362,6 +370,7 @@
                   [disabled]="state().busy || !selectedWarehouse()"
                   (click)="prepare()"
                 >
+                  <erp-action-icon action="review" />
                   {{ t()('admissionReview') }}
                 </button>
                 @if (pages().length > 1) {
@@ -370,6 +379,7 @@
                     [disabled]="state().busy"
                     (click)="changePage(false)"
                   >
+                    <erp-action-icon action="back" />
                     {{ t()('warehousePrevious') }}
                   </button>
                 }
@@ -379,6 +389,7 @@
                     [disabled]="state().busy"
                     (click)="changePage(true)"
                   >
+                    <erp-action-icon action="next" />
                     {{ t()('warehouseNext') }}
                   </button>
                 }
@@ -405,6 +416,7 @@
   }
   <p>
     <button type="button" [disabled]="state().busy" (click)="refresh()">
+      <erp-action-icon action="retry" />
       {{ t()('admissionRefresh') }}
     </button>
   </p>
