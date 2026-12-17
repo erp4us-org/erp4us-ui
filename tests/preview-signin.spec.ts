@@ -1,4 +1,3 @@
-import { openAdministrationArea } from './support/administration';
 import { openWorkspaceAccess } from './support/workspace-preferences';
 import {
   test,
@@ -241,9 +240,10 @@ test('real OIDC: platform monitor sees actual application health', async ({
   );
   await login(page, 'platform-monitor');
   await checkApplicationReadiness(page);
-  await openAdministrationArea(page, 'NATS & JetStream');
-  // The overview repeats the heartbeat summary in a hidden tab; read this area only.
-  const messaging = page.getByRole('region', { name: 'NATS & JetStream' });
+  await page
+    .getByRole('link', { name: 'Database & messaging', exact: true })
+    .click();
+  const messaging = page.getByRole('region', { name: 'JetStream counters' });
   await expect(
     messaging.getByText('Stored messages', { exact: true }),
   ).toBeVisible();
@@ -299,7 +299,9 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     );
   }
   await login(page, 'production');
-  await page.getByRole('link', { name: 'Sales', exact: true }).click();
+  const modules = page.getByRole('navigation', { name: 'Modules' });
+  const sales = modules.getByRole('link', { name: 'Sales', exact: true });
+  await sales.click();
   // The draft form opens on demand from the page heading.
   await page.getByRole('button', { name: 'New draft' }).click();
   await expect(page.getByRole('option', { name: /CUS-ATLAS/ })).toHaveCount(1);
@@ -360,8 +362,10 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     await expect(main).toContainText(id);
     await page.goBack();
   });
-  await page.getByRole('link', { name: 'Manufacturing' }).click();
-  await page.getByRole('link', { name: 'Sales', exact: true }).click();
+  await modules
+    .getByRole('link', { name: 'Manufacturing', exact: true })
+    .click();
+  await sales.click();
   const draftRow = page
     .getByRole('row')
     // The list names drafts in words; the row links to the exact order.
@@ -452,8 +456,10 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       page.off('request', record);
     }
   });
-  await page.getByRole('link', { name: 'Manufacturing' }).click();
-  await page.getByRole('link', { name: 'Sales', exact: true }).click();
+  await modules
+    .getByRole('link', { name: 'Manufacturing', exact: true })
+    .click();
+  await sales.click();
   await expect(
     match.getByRole('cell', { name: 'Confirmed', exact: true }),
   ).toBeVisible();

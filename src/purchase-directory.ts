@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -11,10 +12,12 @@ import {
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BrowserIdentity } from './browser-identity';
 import { ArticleApi, purchaseOrderRead } from './article-api';
 import type { Message } from './messages';
 import { FilterBar } from './filter-bar';
+import { PageStepper, type PageSize } from './page-stepper';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
 import {
@@ -28,6 +31,7 @@ import {
 import { isPurchaseRecordId } from './purchase-batch-api';
 import { PurchaseOrderEvidence } from './purchase-order-evidence';
 import {
+  purchaseViewParam,
   recordLinkScope,
   recordScopeQuery,
   recordScopeStatus,
@@ -42,25 +46,26 @@ import {
   type Crumb,
 } from './ui';
 import { OrderPurchaseList } from './order-purchase-list';
-import { orderPurchasingGrants } from './order-purchasing-api';
 import { DocumentTitle } from './document-title';
+import { WorkspaceRecords } from './workspace-records';
 
 type DirectoryResult = Awaited<ReturnType<typeof readPurchaseDirectory>>;
 type DirectoryOrder = Extract<
   DirectoryResult,
   { kind: 'ready' }
 >['items'][number];
-type PurchaseListMode = 'issued' | 'sales' | 'overdue';
-const pageSize = 10;
+type PurchaseListMode = 'issued' | 'sales' | 'overdue' | 'unconfirmed';
 
 @Component({
   imports: [
+    ActionIcon,
     HlmButtonImports,
     OrderPurchaseList,
     Feedback,
     FilterBar,
     ListPanel,
     PageHeading,
+    PageStepper,
     PurchaseOrderEvidence,
     ReactiveFormsModule,
     RecordCell,
@@ -74,28 +79,13 @@ const pageSize = 10;
       min-inline-size: 0;
       overflow-wrap: anywhere;
     }
-    .modes {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-      margin-block-end: var(--space-3);
-    }
-    .modes [aria-pressed='true'] {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      font-weight: 600;
-    }
-    .filter-bar input {
-      inline-size: 14rem;
-    }
-    .applied {
-      margin: 0;
-    }
   `,
 })
 export class PurchaseDirectory {
   private readonly api = inject(ArticleApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly identity = inject(BrowserIdentity);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly directoryRoute = purchaseDirectoryRoute;
@@ -104,11 +94,19 @@ export class PurchaseDirectory {
     requireSync: true,
   });
   protected readonly reference = computed(() => this.path()[1]?.path);
+  protected readonly mode = computed<PurchaseListMode>(
+    () => purchaseViewParam(this.query()) ?? 'issued',
+  );
   private readonly scope = computed(() => {
     const query = this.query();
-    return query.keys.length === 2 || (!this.reference() && !query.keys.length)
-      ? recordLinkScope(query)
-      : 'invalid';
+    if (!this.reference() && !query.keys.length) return null;
+    const view = !this.reference() && purchaseViewParam(query);
+    if (
+      query.keys.length !== (view ? 3 : 2) ||
+      (view === 'unconfirmed' && !this.identity.available()?.workspaceAttention)
+    )
+      return 'invalid';
+    return recordLinkScope(query) ?? 'invalid';
   });
   protected readonly scopeLabel = computed(() => {
     const scope = this.scope();
@@ -177,7 +175,15 @@ export class PurchaseDirectory {
   );
   protected readonly activeFilters = computed(() => {
     const applied = this.applied();
-    return applied ? [{ key: 'search', label: `“${applied}”` }] : [];
+    const mode = this.mode();
+    return [
+      ...(mode !== this.modes()[0]
+        ? [{ key: 'mode', label: this.t()(this.modeLabels[mode]) }]
+        : []),
+      ...(mode === 'issued' && applied
+        ? [{ key: 'search', label: `“${applied}”` }]
+        : []),
+    ];
   });
   protected readonly searchBy = new FormControl<
     'auto' | 'order' | 'supplier' | 'sku'
@@ -187,54 +193,80 @@ export class PurchaseDirectory {
   private readonly pageSearchContext: PageSearchContext = {
     label: 'purchaseDirectory',
     placeholder: 'searchPlaceholderPurchaseOrders',
-    // Directory links accept only the verified scope.
+    // Keep search text out of scoped directory links.
     url: 'memory',
-    available: computed(() => !!this.access().grant),
-    query: this.applied,
+    available: computed(() => !this.reference() && !!this.access().grant),
+    query: computed(() => (this.mode() === 'issued' ? this.applied() : '')),
     filters: this.searchFilters,
-    search: (text) => {
-      this.form.reset();
-      const field = this.searchBy.value;
-      // Any reference: an order number or ID selects the order, otherwise the SKU.
-      const target =
-        field !== 'auto'
-          ? field
-          : purchaseOrderSelector(text)
-            ? 'order'
-            : 'sku';
-      if (text) this.form.controls[target].setValue(text);
-      this.apply();
-    },
+    search: (text) => void this.searchIssued(text),
     clear: () => this.clear(),
   };
-  protected readonly hasPrevious = computed(
-    () => this.search().cursors.length > 1,
-  );
+  private async searchIssued(text: string) {
+    const context = this.api.scopedContext();
+    if (this.mode() !== 'issued' && !(await this.show('issued'))) return;
+    if (context !== this.api.scopedContext() || !this.allowed()) return;
+    this.form.reset();
+    const field = this.searchBy.value;
+    // Any reference: an order number or ID selects the order, otherwise the SKU.
+    const target =
+      field !== 'auto' ? field : purchaseOrderSelector(text) ? 'order' : 'sku';
+    if (text) this.form.controls[target].setValue(text);
+    this.apply();
+  }
+  protected readonly pageNumber = computed(() => this.search().cursors.length);
+  protected readonly pageSize = signal<PageSize>(10);
+  protected resize(size: PageSize) {
+    this.pageSize.set(size);
+    this.search.update(({ filters }) => ({ filters, cursors: [null] }));
+  }
   protected readonly allowed = computed(() => !!this.access().grant);
-  // Procurement checks the grant again; it only shows the section.
-  protected readonly canReadOrderPurchases = computed(
-    () =>
-      this.api.grant()?.permissions.includes(orderPurchasingGrants.read) ??
-      false,
-  );
-  // One list of purchase orders: every issued order, or those raised for
-  // Sales orders, or the overdue ones among them.
-  protected readonly modes = computed(() => [
-    ...(this.allowed() ? (['issued'] as const) : []),
-    ...(this.canReadOrderPurchases() ? (['sales', 'overdue'] as const) : []),
+  protected readonly modes = computed<PurchaseListMode[]>(() => [
+    'issued',
+    'sales',
+    'overdue',
+    ...(this.identity.available()?.workspaceAttention
+      ? ['unconfirmed' as const]
+      : []),
   ]);
-  protected readonly mode = linkedSignal<PurchaseListMode>(
-    () => this.modes()[0] ?? 'issued',
-  );
   protected readonly modeLabels = {
     issued: 'purchaseDirectoryAllIssued',
     sales: 'purchaseDirectoryForSales',
     overdue: 'orderPurchasingOverdue',
+    unconfirmed: 'purchaseUnconfirmed',
   } as const satisfies Record<PurchaseListMode, Message>;
+  protected readonly facets = computed(() =>
+    this.modes().length < 2
+      ? []
+      : [
+          {
+            key: 'mode',
+            label: this.t()('purchaseDirectoryShow'),
+            options: this.modes().map((value) => ({
+              value,
+              label: this.t()(this.modeLabels[value]),
+            })),
+          },
+        ],
+  );
+  protected changeMode(value: string) {
+    const mode = this.modes().find((item) => item === value);
+    if (!mode || mode === this.mode()) return;
+    void this.show(mode);
+  }
+  private show(mode: PurchaseListMode) {
+    return this.router.navigate([purchaseDirectoryRoute], {
+      queryParams: {
+        ...this.scopeQuery(),
+        view: mode === 'issued' ? null : mode,
+      },
+      replaceUrl: true,
+    });
+  }
   protected readonly listTitles = {
     issued: 'purchaseIssued',
     sales: 'orderPurchaseList',
     overdue: 'purchaseDirectoryOverdueTitle',
+    unconfirmed: 'purchaseUnconfirmed',
   } as const satisfies Record<PurchaseListMode, Message>;
   private readonly format = inject(Values).format;
   protected readonly orderKey = (item: DirectoryOrder) =>
@@ -248,6 +280,7 @@ export class PurchaseDirectory {
         key: 'number',
         label: t('purchaseDirectoryDetail'),
         header: true,
+        summary: 'reference',
         value: (item) => item.number ?? t('purchaseDirectoryUnnumbered'),
         link: (item) => ({
           route: [
@@ -259,16 +292,24 @@ export class PurchaseDirectory {
       },
       {
         key: 'supplier',
+        summary: 'title',
         label: t('supplier'),
         value: (item) =>
           `${item.order.supplier.name} · ${item.order.supplier.code}`,
       },
       {
         key: 'issued',
+        sort: (item) => item.issuedAt,
+        summary: 'figure',
         label: t('purchaseIssuedAt'),
         value: (item) => format.instant(item.issuedAt),
       },
-      { key: 'state', label: t('salesOrderStatus') },
+      {
+        key: 'state',
+        label: t('salesOrderStatus'),
+        summary: 'status',
+        sort: () => t('purchaseDirectoryIssued'),
+      },
     ];
   });
   private readonly reload = signal(0);
@@ -314,6 +355,19 @@ export class PurchaseDirectory {
   });
 
   constructor() {
+    inject(WorkspaceRecords).watch(() => {
+      const saved = this.order();
+      return saved
+        ? {
+            area: 'purchaseDirectory',
+            route: [
+              purchaseDirectoryRoute,
+              saved.number ?? saved.order.purchase_order_id,
+            ],
+            label: `${saved.number ?? this.t()('purchaseDirectoryUnnumbered')} · ${saved.order.supplier.name}`,
+          }
+        : null;
+    });
     inject(DocumentTitle).record(() => {
       const order = this.order();
       return order
@@ -328,6 +382,7 @@ export class PurchaseDirectory {
     effect((onCleanup) => {
       const request = this.request();
       const { access, search } = request;
+      if (!access.selector && this.mode() !== 'issued') return;
       if (!access.grant || !this.api.credentialStillCurrent()) return;
       const controller = new AbortController();
       onCleanup(() => controller.abort());
@@ -340,7 +395,7 @@ export class PurchaseDirectory {
         controller.signal,
         filters,
         search.cursors.at(-1) ?? null,
-        access.selector ? 2 : pageSize,
+        access.selector ? 2 : this.pageSize(),
       ).then((result) => {
         if (
           controller.signal.aborted ||
@@ -389,12 +444,17 @@ export class PurchaseDirectory {
   }
 
   protected clear() {
+    this.searchBy.reset();
+    if (this.mode() !== 'issued') {
+      void this.show('issued');
+      return;
+    }
     this.form.reset();
     this.apply();
   }
 
   protected previous() {
-    if (this.hasPrevious())
+    if (this.pageNumber() > 1)
       this.search.update(({ filters, cursors }) => ({
         filters,
         cursors: cursors.slice(0, -1),

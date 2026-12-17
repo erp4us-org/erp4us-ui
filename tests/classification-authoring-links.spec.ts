@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { forgetWorkspaceSignIn } from './support/preview-browser';
 import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
 import {
   personalSettings,
@@ -172,6 +173,7 @@ for (const editor of editors) {
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     }
     await name.fill('Nicht gespeicherter Name');
+    await forgetWorkspaceSignIn(page);
     await page.reload();
     await expect(name).toHaveCount(0);
     await signInFromEditor(page, target);
@@ -195,6 +197,7 @@ for (const editor of editors) {
     }
 
     allowed = false;
+    await forgetWorkspaceSignIn(page);
     await page.reload();
     await signInFromEditor(page, target);
     await expect(main).toContainText(

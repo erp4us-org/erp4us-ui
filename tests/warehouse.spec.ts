@@ -267,6 +267,7 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   await expect(
     stock.getByRole('row', {
       name: 'Not on a location Physical Not evidenced Held Not evidenced Free 5',
+      exact: true,
     }),
   ).toBeVisible();
   await expect(journal.getByText('Outside the warehouse')).toBeVisible();

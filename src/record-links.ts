@@ -142,6 +142,14 @@ export function partnerRoleParam(params: ScopeParameters): PartnerRole | null {
     : null;
 }
 
+export function purchaseViewParam(params: ScopeParameters) {
+  const [view, ...duplicates] = params.getAll('view');
+  return !duplicates.length &&
+    (view === 'overdue' || view === 'unconfirmed' || view === 'sales')
+    ? view
+    : null;
+}
+
 export function partnerCatalogQuery(
   scope: RecordScope | undefined,
   role: PartnerRole | null,
@@ -489,6 +497,7 @@ export function recordReturnTarget(value: unknown): string | null {
   const [view, ...otherViews] = params.getAll('view');
   const canonical =
     classificationRecord && view === 'canonical' && !otherViews.length;
+  const purchaseView = purchaseDirectory ? purchaseViewParam(params) : null;
   const orderKind = salesOrder ? salesOrderKindParam(params) : null;
   const warehousePrefix = warehouseCatalog
     ? warehousePrefixParam(params)
@@ -502,6 +511,7 @@ export function recordReturnTarget(value: unknown): string | null {
       (role ||
       exactAssignment ||
       canonical ||
+      purchaseView ||
       scopedBomSearch ||
       orderKind ||
       warehousePrefix
@@ -512,6 +522,7 @@ export function recordReturnTarget(value: unknown): string | null {
   const verified = new URLSearchParams(partnerCatalogQuery(scope, role));
   if (exactAssignment) verified.set('assignment', String(exactAssignment));
   if (canonical) verified.set('view', 'canonical');
+  if (purchaseView) verified.set('view', purchaseView);
   if (orderKind) verified.set('kind', orderKind);
   if (warehousePrefix) verified.set('prefix', warehousePrefix);
   if (scopedBomSearch) {

@@ -21,16 +21,19 @@
 }
 @if (notice === 'purchaseDirectoryUnavailable') {
   <button hlmBtn variant="outline" type="button" (click)="retry()">
+    <erp-action-icon action="retry" />
     {{ t()('purchaseDirectoryRetry') }}
   </button>
 }
 
 @if (saved) {
   <erp-purchase-order-evidence [entry]="saved" />
-} @else if (!detail && (allowed() || canReadOrderPurchases())) {
+} @else if (!detail && allowed()) {
+  @let view = mode();
   <section
     erpListPanel
     headingId="purchase-directory-results"
+    [showTitle]="false"
     [title]="t()(listTitles[mode()])"
   >
     <ng-template #searchFilters>
@@ -48,32 +51,15 @@
         </select>
       </div>
     </ng-template>
-    @if (modes().length > 1) {
-      <div
-        class="modes"
-        role="group"
-        [attr.aria-label]="t()('purchaseDirectoryShow')"
-      >
-        @for (option of modes(); track option) {
-          <button
-            hlmBtn
-            variant="outline"
-            type="button"
-            [attr.aria-pressed]="mode() === option"
-            (click)="mode.set(option)"
-          >
-            {{ t()(modeLabels[option]) }}
-          </button>
-        }
-      </div>
-    }
-    @if (mode() === 'issued') {
-      <erp-filter-bar
-        [chipsOnly]="true"
-        [active]="activeFilters()"
-        (cleared)="clear()"
-        (removed)="clear()"
-      />
+    <erp-filter-bar
+      [chipsOnly]="true"
+      [facets]="facets()"
+      (chosen)="changeMode($event.value)"
+      [active]="activeFilters()"
+      (cleared)="clear()"
+      (removed)="clear()"
+    />
+    @if (view === 'issued') {
       @if (invalid()) {
         <erp-feedback
           tone="error"
@@ -85,6 +71,8 @@
       }
       @if (notice === 'busy' || page()?.items?.length) {
         <erp-record-list
+          listId="purchase-orders.issued"
+          [pageOnly]="pageNumber() > 1 || !!page()?.nextCursor"
           [caption]="t()('purchaseIssued')"
           [hideCaption]="true"
           [columns]="columns()"
@@ -98,32 +86,22 @@
           </ng-template>
         </erp-record-list>
       }
-      @if (hasPrevious() || page()?.nextCursor) {
-        <div class="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            hlmBtn
-            variant="outline"
-            type="button"
-            (click)="previous()"
-            [disabled]="!hasPrevious()"
-          >
-            {{ t()('purchaseDirectoryPrevious') }}
-          </button>
-          <button
-            hlmBtn
-            variant="outline"
-            type="button"
-            (click)="next()"
-            [disabled]="!page()?.nextCursor"
-          >
-            {{ t()('purchaseDirectoryNext') }}
-          </button>
-        </div>
+      @if (page() || notice === 'busy') {
+        <erp-page-stepper
+          [page]="pageNumber()"
+          [pageSize]="pageSize()"
+          (pageSizeChange)="resize($event)"
+          [complete]="!!page()"
+          [busy]="notice === 'busy'"
+          [hasNext]="!!page()?.nextCursor"
+          (previous)="previous()"
+          (next)="next()"
+        />
       }
     } @else {
       <erp-order-purchase-list
         [caption]="t()(listTitles[mode()])"
-        [overdue]="mode() === 'overdue'"
+        [view]="view"
       />
     }
   </section>

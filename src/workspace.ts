@@ -1,16 +1,11 @@
+import { ActionIcon } from './action-icon';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ArticleApi, purchaseOrderRead, salesOrderRead } from './article-api';
-import type { Message } from './messages';
-import { homeProcess } from './process-stages';
-import { ProcessStrip } from './process-strip';
-import { purchaseDirectoryRoute } from './purchase-directory-api';
-import { recordScopeQuery } from './record-links';
-import { salesOrdersRoute } from './sales-api';
-import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
-import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
+import { ArticleApi } from './article-api';
+import { WorkspaceAttention } from './workspace-attention';
+import { WorkspaceRecords } from './workspace-records';
 import { BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
 import { SearchCenter } from './search-center';
@@ -21,17 +16,32 @@ import { browserFixtureAccess } from './browser-fixture-profile';
 import { recordReturnTarget } from './record-links';
 
 @Component({
-  imports: [HlmButtonImports, PageHeading, ProcessStrip, RouterLink],
+  imports: [
+    ActionIcon,
+    HlmButtonImports,
+    PageHeading,
+    WorkspaceAttention,
+    RouterLink,
+  ],
   template: `
     @if (api.freshCredential() && api.grant()) {
       <section class="search-home" aria-labelledby="search-home-title">
-        <h1 id="search-home-title">{{ t()('searchHomeTitle') }}</h1>
+        <h1 id="search-home-title">
+          @if (api.displayName(); as name) {
+            {{ t()('homeGreeting') }} <bdi>{{ name }}</bdi>!
+          } @else {
+            {{ t()('searchHomeTitle') }}
+          }
+        </h1>
         <button
+          hlmBtn
+          variant="outline"
           type="button"
-          class="search-home-input"
+          class="search-home-input h-auto min-w-0 whitespace-normal"
           aria-haspopup="dialog"
           (click)="search.open()"
         >
+          <erp-action-icon action="search" />
           <span>{{ t()('workspaceGoalPlaceholder') }}</span>
           <kbd>/</kbd>
         </button>
@@ -58,46 +68,55 @@ import { recordReturnTarget } from './record-links';
       </section>
     } @else {
       <erp-page-heading [title]="t()('workspace')" />
-      <a hlmBtn routerLink="/local-access">
+      <a hlmBtn routerLink="/local-access"
+        ><erp-action-icon action="login" />
         {{ t()('access') }}
       </a>
     }
     @if (api.freshCredential() && api.grant()) {
-      <section class="goal-home" aria-labelledby="goal-home-title">
-        <h2 id="goal-home-title">{{ t()('homeProcessTitle') }}</h2>
-        <erp-process-strip
-          [label]="t()('homeProcessTitle')"
-          [stages]="stages()"
-          current=""
-          [sticky]="false"
-        />
-        @if (examples().length) {
-          <h3 id="goal-home-examples">{{ t()('homeExamples') }}</h3>
-          <ul class="chips" aria-labelledby="goal-home-examples">
-            @for (example of examples(); track example) {
-              <li>
-                <button
-                  hlmBtn
-                  variant="outline"
-                  class="rounded-full font-normal"
-                  type="button"
-                  (click)="search.open(t()(example))"
-                >
-                  {{ t()(example) }}
-                </button>
-              </li>
-            }
-          </ul>
+      <div class="goal-home">
+        <erp-workspace-attention />
+        @for (group of records.groups(); track group.label) {
+          @if (group.items.length) {
+            <section [attr.aria-labelledby]="group.label">
+              <h2 [id]="group.label">{{ t()(group.label) }}</h2>
+              <ul class="records">
+                @for (entry of group.items; track entry.key) {
+                  <li>
+                    <a [routerLink]="entry.route" [queryParams]="entry.query">
+                      <bdi>{{ entry.label }}</bdi><small>{{
+                        t()(entry.area)
+                      }}</small>
+                    </a>
+                    @let action =
+                      t()(entry.favorite ? 'unpinRecord' : 'pinRecord');
+                    <button
+                      hlmBtn
+                      variant="ghost"
+                      size="icon-sm"
+                      class="icon-button"
+                      type="button"
+                      [class.pinned]="entry.favorite"
+                      [title]="action"
+                      [attr.aria-label]="action + ' · ' + entry.label"
+                      (click)="records.toggle(entry.key)"
+                    >
+                      <erp-action-icon action="star" />
+                    </button>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
         }
-        <p class="pending">{{ t()('homeTasksPending') }}</p>
-      </section>
+      </div>
     }
   `,
   styles: `
     .search-home {
       display: grid;
       justify-items: center;
-      padding-block: clamp(2rem, 10vh, 6rem) var(--space-6);
+      padding-block: clamp(1rem, 5vh, 4rem) var(--space-6);
       text-align: center;
     }
 
@@ -105,6 +124,7 @@ import { recordReturnTarget } from './record-links';
       margin: 0 0 var(--space-2);
       font-size: clamp(1.8rem, 4vw, 2.6rem);
       letter-spacing: -0.02em;
+      overflow-wrap: anywhere;
     }
 
     .search-home-input {
@@ -150,7 +170,7 @@ import { recordReturnTarget } from './record-links';
 
     .goal-home {
       display: grid;
-      gap: var(--space-3);
+      gap: var(--space-5);
       max-inline-size: 52rem;
       margin-inline: auto;
     }
@@ -158,25 +178,51 @@ import { recordReturnTarget } from './record-links';
       margin: 0;
       font-size: 1.1rem;
     }
-    .goal-home h3 {
-      margin: var(--space-3) 0 0;
-      font-size: 1rem;
-    }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-      margin: 0;
+    .records {
       padding: 0;
+      margin: var(--space-2) 0 0;
       list-style: none;
     }
-    .pending {
-      margin: var(--space-3) 0 0;
+    .records li {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      border-block-start: var(--border-width) solid var(--edge);
+    }
+    .records a {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-1) var(--space-3);
+      min-block-size: 44px;
+      padding-block: var(--space-2);
+      overflow-wrap: anywhere;
+    }
+    .records small {
       color: var(--muted);
-      font-size: 0.9rem;
+    }
+    .pinned {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .pinned ::ng-deep svg {
+      fill: currentColor;
     }
 
     @media (max-width: 760px) {
+      .search-home {
+        padding-block: var(--space-3) var(--space-4);
+      }
+      .search-home-input {
+        min-block-size: 3.25rem;
+        font-size: 1rem;
+      }
+      .records button {
+        min-inline-size: 44px;
+        min-block-size: 44px;
+      }
       .search-home-input kbd {
         display: none;
       }
@@ -187,42 +233,12 @@ export class Workspace {
   readonly t = inject(Preferences).t;
   protected readonly api = inject(ArticleApi);
   protected readonly search = inject(SearchCenter);
-  private readonly navigation = inject(WorkspaceGoalNavigation);
-  private readonly has = (permission: string) =>
-    this.api.grant()?.permissions.includes(permission) ?? false;
-  // Goal 1 (#298): the process the company runs, linked where the verified
-  // grant allows the list. It reports no progress; states come from records.
-  protected readonly stages = computed(() => {
-    const scope = recordScopeQuery(this.api.grant());
-    const link = (route: string, permission: string) => ({
-      link: this.has(permission)
-        ? { route: [route], queryParams: scope }
-        : null,
-    });
-    return homeProcess(this.t(), {
-      quotation: link(salesQuotationsRoute, quotationGrants.read),
-      order: link(salesOrdersRoute, salesOrderRead),
-      purchase: link(purchaseDirectoryRoute, purchaseOrderRead),
-    });
-  });
-  // Typed goals along the process, offered only where they can be opened.
-  protected readonly examples = computed(() =>
-    (
-      [
-        ['sales-quotations', 'quotationWorkspaceGoal'],
-        ['sales-orders', 'salesWorkspaceGoal'],
-        ['shortages', 'workspaceGoalShortagesExample'],
-        ['purchase', 'workspaceGoalPurchaseExample'],
-        ['partners', 'partnerCustomerGoal'],
-      ] as const
-    )
-      .filter(([kind]) => this.navigation.allowsGoal(kind))
-      .map(([, message]): Message => message),
-  );
+  protected readonly records = inject(WorkspaceRecords);
 }
 
 @Component({
   imports: [
+    ActionIcon,
     Feedback,
     HlmButtonImports,
     HlmInputImports,
@@ -246,6 +262,7 @@ export class Workspace {
             aria-describedby="workspace-sign-in-hint"
             (click)="signIn()"
           >
+            <erp-action-icon action="login" />
             {{ t()('signIn') }}
           </button>
           @if (api.hasCredential()) {
@@ -255,6 +272,7 @@ export class Workspace {
               type="button"
               (click)="identity.signOut()"
             >
+              <erp-action-icon action="logout" />
               {{ t()('signOut') }}
             </button>
           }
@@ -278,6 +296,7 @@ export class Workspace {
           }}</small>
           <div class="mt-3 flex flex-wrap items-center gap-2">
             <button hlmBtn type="submit">
+              <erp-action-icon action="login" />
               {{ t()('useCredential') }}
             </button>
             <button
@@ -287,6 +306,7 @@ export class Workspace {
               [disabled]="!api.hasCredential()"
               (click)="clear()"
             >
+              <erp-action-icon action="logout" />
               {{ t()('clearCredential') }}
             </button>
           </div>

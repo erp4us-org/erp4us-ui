@@ -60,6 +60,7 @@ import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { DocumentTitle } from './document-title';
+import { WorkspaceRecords } from './workspace-records';
 
 type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 
@@ -846,6 +847,16 @@ export class SalesQuotationDetail {
   );
 
   constructor() {
+    inject(WorkspaceRecords).watch(() => {
+      const saved = this.quotation();
+      return saved
+        ? {
+            area: 'salesQuotations',
+            route: [salesQuotationsRoute, saved.id],
+            label: `${this.reference()} · ${saved.offer.customer.name}`,
+          }
+        : null;
+    });
     inject(DocumentTitle).record(() => {
       const saved = this.quotation();
       return saved

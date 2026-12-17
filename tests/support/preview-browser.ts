@@ -78,9 +78,16 @@ export async function checkNovaMotionCalculation(page: Page) {
 
 export async function checkApplicationReadiness(page: Page) {
   await page.getByRole('link', { name: 'Administration' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Application health' }),
-  ).toBeVisible();
+  const diagnostics = page.getByRole('link', {
+    name: 'Diagnostics & logs',
+    exact: true,
+  });
+  const health = page.getByRole('heading', { name: 'Application health' });
+  // Older published images expose the checks directly.
+  await expect(diagnostics.or(health).first()).toBeVisible();
+  if (await diagnostics.isVisible()) await diagnostics.click();
+  await expect(health).toBeVisible();
+  const checks = page.getByRole('table', { name: 'Application health' });
   // Published images show owner IDs; current sources show readable names.
   for (const service of [
     /^(master-data|Master data)$/,
@@ -88,7 +95,7 @@ export async function checkApplicationReadiness(page: Page) {
     /^(jetstream|NATS JetStream)$/,
   ]) {
     await expect(
-      page
+      checks
         .getByRole('row')
         .filter({
           has: page.getByRole('rowheader', { name: service }),

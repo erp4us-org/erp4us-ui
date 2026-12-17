@@ -518,13 +518,21 @@ export function createDrafts(
 }
 
 export function listOrderPurchaseOrders(
-  filter: { salesOrderId?: string; overdue?: boolean; after?: string },
+  filter: {
+    salesOrderId?: string;
+    overdue?: boolean;
+    unconfirmed?: boolean;
+    after?: string;
+    limit?: number;
+  },
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
-  const query = new URLSearchParams({ limit: '50' });
+  const limit = filter.limit ?? 50;
+  const query = new URLSearchParams({ limit: String(limit) });
   if (filter.salesOrderId) query.set('sales_order_id', filter.salesOrderId);
   if (filter.overdue) query.set('overdue', 'true');
+  if (filter.unconfirmed) query.set('unconfirmed', 'true');
   if (filter.after) query.set('after', filter.after);
   return ownerRead(
     `${root}/order-purchase-orders?${query}`,
@@ -533,7 +541,7 @@ export function listOrderPurchaseOrders(
       if (
         !object(body) ||
         !Array.isArray(body['items']) ||
-        body['items'].length > 50
+        body['items'].length > limit
       )
         return null;
       const items = body['items'].map(decodeOrderPurchaseOrder);
@@ -544,7 +552,10 @@ export function listOrderPurchaseOrders(
             !item ||
             (filter.salesOrderId &&
               item.salesOrderId !== filter.salesOrderId) ||
-            (filter.overdue && !item.overdue),
+            (filter.overdue && !item.overdue) ||
+            (filter.unconfirmed &&
+              (item.confirmation !== null ||
+                (item.state !== 'issued' && item.state !== 'partly_received'))),
         ) ||
         (next !== null && !isId(next))
       )

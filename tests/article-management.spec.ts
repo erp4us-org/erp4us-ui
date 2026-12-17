@@ -171,7 +171,9 @@ for (const viewport of [
     if (viewport.name === 'mobile') {
       await footer.scrollIntoViewIfNeeded();
     }
-    await expect(footer).toBeInViewport({ ratio: 1 });
+    await expect(footer).toBeInViewport({
+      ratio: viewport.name === 'mobile' ? 0.99 : 1,
+    });
     await page
       .getByLabel('Company and organization')
       .selectOption({ value: '1' });

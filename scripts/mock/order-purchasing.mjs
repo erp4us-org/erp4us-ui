@@ -218,6 +218,30 @@ export function createOrderPurchasingScenario(
     cancellation: null,
   };
   purchaseOrders.push(received);
+  // Two unconfirmed orders; one has also missed its delivery date.
+  for (const [number, days] of [
+    [802, -1],
+    [803, 4],
+  ]) {
+    const item = line(5);
+    purchaseOrders.push({
+      purchase_order_id: id(number),
+      purchase_order_number: `PO-${String(number).padStart(8, '0')}`,
+      sales_order_id: null,
+      revision: 2,
+      state: 'issued',
+      supplier,
+      currency: 'EUR',
+      total: item.net,
+      expected_date: addDays(days),
+      lines: [{ ...item, line_id: id(number * 10 + 1), received: ea(0) }],
+      created_at: `${addDays(days - lead)}T08:30:00Z`,
+      issued_at: `${addDays(days - lead)}T09:10:00Z`,
+      ...by('issued_by'),
+      confirmation: null,
+      cancellation: null,
+    });
+  }
   const colleague = {
     recorded_by: id(951),
     recorded_by_name: 'Jonas Weber',
@@ -314,11 +338,15 @@ export function createOrderPurchasingScenario(
       );
     return { items, truncated: false };
   };
+  const open = (entry) => ['issued', 'partly_received'].includes(entry.state);
+  const unconfirmed = (entry) => open(entry) && !entry.confirmation;
   const view = (entry) => {
     stamp();
     return {
       ...entry,
-      overdue: entry.state === 'issued' && entry.expected_date < today,
+      overdue:
+        open(entry) &&
+        (entry.confirmation?.delivery_date ?? entry.expected_date) < today,
     };
   };
   const find = (path) =>
@@ -434,6 +462,17 @@ export function createOrderPurchasingScenario(
   stamp();
   return (method, path, query, body) => {
     stamp();
+    if (
+      method === 'GET' &&
+      path === `${root}/order-purchase-orders/attention-today`
+    )
+      return {
+        status: 200,
+        json: {
+          overdue: purchaseOrders.filter((entry) => view(entry).overdue).length,
+          unconfirmed: purchaseOrders.filter(unconfirmed).length,
+        },
+      };
     if (
       method === 'GET' &&
       path === `${root}/order-purchase-orders:other-version-lines`
@@ -571,6 +610,7 @@ export function createOrderPurchasingScenario(
     }
     if (method === 'GET' && path === `${root}/order-purchase-orders`) {
       const overdue = query.get('overdue') === 'true';
+      const awaiting = query.get('unconfirmed') === 'true';
       const salesOrder = query.get('sales_order_id');
       const after = query.get('after') ?? '';
       const items = purchaseOrders
@@ -579,9 +619,19 @@ export function createOrderPurchasingScenario(
           (entry) =>
             entry.purchase_order_id > after &&
             (!overdue || entry.overdue) &&
+            (!awaiting || unconfirmed(entry)) &&
             (!salesOrder || entry.sales_order_id === salesOrder),
-        );
-      return { status: 200, json: { items, next_cursor: null } };
+        )
+        .sort((a, b) => a.purchase_order_id.localeCompare(b.purchase_order_id));
+      const page = items.slice(0, Number(query.get('limit') ?? 50));
+      return {
+        status: 200,
+        json: {
+          items: page,
+          next_cursor:
+            items.length > page.length ? page.at(-1).purchase_order_id : null,
+        },
+      };
     }
     const entry = find(path);
     if (!entry)

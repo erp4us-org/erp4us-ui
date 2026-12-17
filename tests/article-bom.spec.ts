@@ -290,7 +290,7 @@ test('fixture: article files show kind, version and who uploaded them', async ({
   const file = page.getByRole('row').filter({ hasText: 'Gearbox drawing' });
   await expect(file).toContainText('Drawing');
   await expect(file).toContainText('Jonas Becker');
-  await expect(file.getByRole('cell').nth(1)).toHaveText(/Version\s*2/);
+  await expect(file.locator('[data-label="Version"]')).toHaveText('2');
   // Reading is allowed, uploading is not: no new version is offered.
   await expect(file.getByRole('button', { name: /^New version/ })).toHaveCount(
     0,

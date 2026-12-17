@@ -1,6 +1,7 @@
 import { ActionIcon, RowAction } from './action-icon';
 import { ActionGroup } from './action-group';
 import { NgTemplateOutlet } from '@angular/common';
+import { WorkspaceRecords } from './workspace-records';
 import {
   DestroyRef,
   Component,
@@ -1198,6 +1199,17 @@ export class SalesOrderDetail {
 
   constructor() {
     inject(DocumentTitle).record(() => this.orderReference() || undefined);
+    inject(WorkspaceRecords).watch(() => {
+      const order = this.order() ?? this.partialOrder();
+      return order
+        ? {
+            area: 'salesOrders',
+            route: [salesOrdersRoute, order.id],
+            kind: this.partialOrder() ? 'partial-delivery' : 'legacy',
+            label: this.orderReference(),
+          }
+        : null;
+    });
     effect((onCleanup) => {
       const access = this.access();
       this.retry();
