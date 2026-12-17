@@ -762,7 +762,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   await save.press('Enter');
   expect((await stale).status()).toBe(409);
   await expect(
-    main.getByText(/The revision is no longer current/),
+    main.getByText(/Someone changed the settings meanwhile/),
   ).toBeVisible();
   await expect(save).toHaveCount(0);
   await main.getByRole('button', { name: 'Refresh' }).press('Enter');
@@ -779,9 +779,12 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   const routes = main.getByRole('table', {
     name: 'Saved and active assistant routes',
   });
-  await expect(
-    routes.getByRole('row', { name: 'Reasoning mock-deep mock-deep' }),
-  ).toBeVisible();
+  // Phone cards add column labels to the accessible row name.
+  const reasoningProfiles = routes
+    .getByRole('row')
+    .filter({ has: page.getByRole('rowheader', { name: 'Reasoning' }) })
+    .getByRole('cell');
+  await expect(reasoningProfiles).toHaveText(['mock-deep', 'mock-deep']);
   expect(policyWrites).toEqual([initial.revision, winner.policy.revision]);
   await captureDesignReference(
     page,
@@ -867,7 +870,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   const before = await statusReply.json();
   const assistant = main.getByRole('article', { name: 'Workspace assistant' });
   await expect(assistant).toContainText('https-workspace-mock');
-  await expect(main.getByText('€0.000000', { exact: true })).toHaveCount(2);
+  await expect(main.getByText('EUR 0.00', { exact: true })).toHaveCount(2);
   const connection = page.waitForResponse(
     `${workspace}${modelPath}/assistant/connection-test`,
   );
@@ -905,15 +908,11 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   ]);
   expect(refreshedStatus.status()).toBe(200);
   expect(await refreshedStatus.json()).toEqual(before);
-  await expect(
-    routes.getByRole('row', { name: 'Reasoning mock-deep mock-deep' }),
-  ).toBeVisible();
+  await expect(reasoningProfiles).toHaveText(['mock-deep', 'mock-deep']);
   await edit.press('Enter');
   await enabled.uncheck();
   await save.press('Enter');
-  await expect(
-    routes.getByRole('row', { name: 'Reasoning mock-deep No route' }),
-  ).toBeVisible();
+  await expect(reasoningProfiles).toHaveText(['mock-deep', 'No route']);
   await expect(
     assistant.getByRole('button', { name: 'Test the connection' }),
   ).toHaveCount(0);
@@ -927,9 +926,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
   await openAdministrationArea(page, 'AI & models');
   await expect(page).toHaveURL(workspace + modelsPage);
-  await expect(
-    routes.getByRole('row', { name: 'Reasoning mock-deep No route' }),
-  ).toBeVisible();
+  await expect(reasoningProfiles).toHaveText(['mock-deep', 'No route']);
 
   const foreignStatus = page.waitForResponse(`${workspace}${modelPath}`);
   const foreignPolicy = page.waitForResponse(`${workspace}${modelPolicyPath}`);
