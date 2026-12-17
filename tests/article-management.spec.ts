@@ -167,7 +167,11 @@ for (const viewport of [
       `article-detail-${viewport.name}`,
     );
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    await expect(page.getByRole('contentinfo')).toBeInViewport({ ratio: 1 });
+    const footer = page.getByRole('contentinfo');
+    if (viewport.name === 'mobile') {
+      await footer.scrollIntoViewIfNeeded();
+    }
+    await expect(footer).toBeInViewport({ ratio: 1 });
     await page
       .getByLabel('Company and organization')
       .selectOption({ value: '1' });

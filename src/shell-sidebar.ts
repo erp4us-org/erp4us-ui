@@ -10,7 +10,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucidePanelLeftClose, LucidePanelLeftOpen } from '@lucide/angular';
+import {
+  LucideMenu,
+  LucidePanelLeftClose,
+  LucidePanelLeftOpen,
+} from '@lucide/angular';
 import type { ModuleManifest } from './navigation';
 import { Preferences } from './preferences';
 
@@ -24,6 +28,7 @@ import { Preferences } from './preferences';
 @Component({
   selector: 'erp-shell-sidebar',
   imports: [
+    LucideMenu,
     LucidePanelLeftClose,
     LucidePanelLeftOpen,
     NgComponentOutlet,
@@ -39,23 +44,18 @@ import { Preferences } from './preferences';
       [attr.aria-label]="t()('modules')"
       (keydown.escape)="menuToggle.emit(false)"
     >
-      <div class="narrow-bar">
-        <button
-          #menuButton
-          type="button"
-          class="menu-button"
-          aria-haspopup="dialog"
-          aria-controls="sidebar-drawer"
-          [attr.aria-expanded]="menuOpen()"
-          (click)="menuToggle.emit(!menuOpen())"
-        >
-          {{ t()('shellMenu') }}
-        </button>
-        @if (current(); as module) {
-          <span class="narrow-module">{{ t()(module.label) }}</span>
-        }
-        <ng-content />
-      </div>
+      <button
+        #menuButton
+        type="button"
+        class="menu-button"
+        aria-haspopup="dialog"
+        aria-controls="sidebar-drawer"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="menuToggle.emit(!menuOpen())"
+      >
+        <svg lucideMenu aria-hidden="true"></svg>
+        {{ t()('shellMenu') }}
+      </button>
       @let railAction =
         t()(collapsed() ? 'shellExpandRail' : 'shellCollapseRail');
       <button
@@ -225,7 +225,7 @@ import { Preferences } from './preferences';
       gap: var(--space-1);
       padding: var(--space-3) var(--space-2);
     }
-    .narrow-bar {
+    .menu-button {
       display: none;
     }
     .rail-toggle {
@@ -426,28 +426,18 @@ import { Preferences } from './preferences';
     @media (max-width: 760px) {
       :host {
         border-inline-end: 0;
-        border-block-end: 1px solid var(--edge);
+        background: transparent;
       }
       .sidebar {
         position: static;
         max-block-size: none;
         overflow: visible;
-        padding: var(--space-2) var(--space-3);
-      }
-      .narrow-bar {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
-        min-inline-size: 0;
+        padding: 0;
       }
       .menu-button {
+        display: inline-flex;
         min-block-size: 44px;
-      }
-      .narrow-module {
-        font-weight: 600;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        padding-inline: var(--space-2);
       }
       .rail-toggle,
       .sidebar > .modules {

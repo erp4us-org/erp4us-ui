@@ -38,6 +38,23 @@ const tabStyles = `
       border-block-end-color: var(--accent);
       font-weight: 600;
     }
+
+    @media (max-width: 760px) {
+      :host {
+        min-inline-size: 0;
+      }
+      nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-padding-inline: var(--space-1);
+      }
+      a {
+        flex: none;
+        min-block-size: 44px;
+        white-space: nowrap;
+        outline-offset: calc(-1 * var(--focus-width));
+      }
+    }
 `;
 
 @Component({

@@ -1,6 +1,17 @@
 <a class="skip" href="#content" (click)="skipToContent($event)">{{
   t()('skip')
 }}</a>
+<ng-template #sidebar>
+  <erp-shell-sidebar
+    [modules]="visible()"
+    [current]="current()"
+    [activeEntry]="activeEntry()"
+    [collapsed]="prefs.rail() === 'closed' && !narrow()"
+    [menuOpen]="menuOpen()"
+    (railToggle)="toggleRail()"
+    (menuToggle)="menuOpen.set($event)"
+  />
+</ng-template>
 <header class="topbar">
   <div class="workspace-start">
     <a class="brand" routerLink="/" aria-label="erp4us">
@@ -38,6 +49,9 @@
       }
     </span>
   </div>
+  @if (narrow()) {
+    <ng-container [ngTemplateOutlet]="sidebar" />
+  }
   @if (api.freshCredential() && api.grant()) {
     <erp-workspace-goal class="workspace-entry">
       <nav
@@ -237,6 +251,9 @@
       }
     </div>
   </div>
+  @if (narrow()) {
+    <ng-container [ngTemplateOutlet]="tools" />
+  }
 </header>
 <div class="path-bar">
   <erp-breadcrumb-bar />
@@ -304,24 +321,18 @@
   }
 </ng-template>
 
+<ng-template #statusBar>
+  <footer erpWorkspaceStatus class="statusbar"></footer>
+</ng-template>
+
 <div #scroller class="shell-scroll">
   <div
     class="shell-body"
     [class.rail-collapsed]="prefs.rail() === 'closed' && !narrow()"
   >
-    <erp-shell-sidebar
-      [modules]="visible()"
-      [current]="current()"
-      [activeEntry]="activeEntry()"
-      [collapsed]="prefs.rail() === 'closed' && !narrow()"
-      [menuOpen]="menuOpen()"
-      (railToggle)="toggleRail()"
-      (menuToggle)="menuOpen.set($event)"
-    >
-      @if (narrow()) {
-        <ng-container [ngTemplateOutlet]="tools" />
-      }
-    </erp-shell-sidebar>
+    @if (!narrow()) {
+      <ng-container [ngTemplateOutlet]="sidebar" />
+    }
     <div class="content" [class.with-panel]="panelOpen()">
       <main #main id="content" tabindex="-1">
         @if (!narrow()) {
@@ -376,5 +387,10 @@
       }
     </div>
   </div>
+  @if (narrow()) {
+    <ng-container [ngTemplateOutlet]="statusBar" />
+  }
 </div>
-<footer erpWorkspaceStatus class="statusbar"></footer>
+@if (!narrow()) {
+  <ng-container [ngTemplateOutlet]="statusBar" />
+}

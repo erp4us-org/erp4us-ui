@@ -281,6 +281,7 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
   await expect(toggle(page)).toHaveAccessibleDescription(
     '1.000 ungelesen (letzte 1.000)',
   );
+  await toggle(page).scrollIntoViewIfNeeded();
   await expect(
     toggle(page).getByText('1.000+', { exact: true }),
   ).toBeInViewport();
