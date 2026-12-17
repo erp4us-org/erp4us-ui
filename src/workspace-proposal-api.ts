@@ -7,6 +7,7 @@ import { stockCorrectionRoute, stockSku } from './stock-correction-api';
 // contracts/openapi/registry-workspace-proposals-v1.yaml). Nothing is written
 // before the person confirms; the owner checks its own permission then.
 export type ProposalCommand =
+  | 'supplier_confirmation'
   | 'add_user'
   | 'set_user_roles'
   | 'sales_quotation'
@@ -22,6 +23,9 @@ export type ProposalCommand =
 export type ProposalStatus =
   'pending' | 'expired' | 'confirming' | 'confirmed' | 'rejected' | 'cancelled';
 export type ProposalFact =
+  | 'supplierItem'
+  | 'orderedTerms'
+  | 'confirmedTerms'
   | 'sku'
   | 'name'
   | 'quantity'
@@ -79,6 +83,7 @@ export type ConfirmResult =
   | { kind: 'failed'; status: number };
 
 const commands: readonly ProposalCommand[] = [
+  'supplier_confirmation',
   'add_user',
   'set_user_roles',
   'sales_quotation',
@@ -149,12 +154,26 @@ function party(
   };
 }
 
+function terms(value: unknown): string | null {
+  if (!record(value)) return null;
+  const date = text(value['delivery_date'], 10);
+  const count = quantity(value['quantity']);
+  const price = amount(value['unit_price']);
+  return date && count && price ? `${date} · ${count} · ${price}` : null;
+}
+
 function line(value: unknown): ProposalLine | null {
   if (!record(value)) return null;
   const facts: ProposalLine = [];
   const add = (fact: ProposalFact, shown: string | null) => {
     if (shown) facts.push({ fact, value: shown });
   };
+  if ('confirmed' in value && 'ordered' in value) {
+    add('supplierItem', text(value['supplier_article_number']));
+    add('orderedTerms', terms(value['ordered']));
+    add('confirmedTerms', terms(value['confirmed']));
+    return facts.length === 3 ? facts : null;
+  }
   add('sku', text(value['sku'], 64));
   add('name', text(value['name']));
   add('quantity', quantity(value['quantity'] ?? value['ordered']));
@@ -216,6 +235,18 @@ export function decodeProposal(value: unknown): Proposal | null {
     confirm !== `/v1/workspace/proposals/${id}/confirmation`
   )
     return null;
+  const items = lines(details['lines']);
+  if (
+    command === 'supplier_confirmation' &&
+    (!Array.isArray(details['lines']) ||
+      !items.length ||
+      items.length !== details['lines'].length ||
+      items.some((item) => item[0]?.fact !== 'supplierItem') ||
+      !reference(details) ||
+      !party(details['supplier'], 'supplier') ||
+      'purchase_orders' in details)
+  )
+    return null;
   const groups: ProposalGroup[] = Array.isArray(details['purchase_orders'])
     ? details['purchase_orders']
         .slice(0, 16)
@@ -229,7 +260,7 @@ export function decodeProposal(value: unknown): Proposal | null {
     : [
         {
           party: null,
-          lines: lines(details['lines']),
+          lines: items,
           total: null,
           // The order date a delivery date proposal sets.
           expected:

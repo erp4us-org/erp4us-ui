@@ -643,6 +643,72 @@ test('fixture: account confirmation shows the first password only on the origina
   await expect(panel.locator('erp-first-password')).toHaveCount(1);
 });
 
+test('fixture: compare a supplier confirmation before accepting the changes', async ({
+  page,
+}) => {
+  const terms = (delivery_date: string, value: string, price: string) => ({
+    delivery_date,
+    quantity: { value, unit: 'EA' },
+    unit_price: {
+      amount: price,
+      currency: 'EUR',
+      per: { value: '100', unit: 'EA' },
+    },
+  });
+  const proposal = {
+    ...quotationProposal(),
+    command: 'supplier_confirmation',
+    summary: 'The quantity and price will change.',
+    details: {
+      supplier: { code: 'SYN', name: 'Synthetic Works' },
+      purchase_order: { purchase_order_number: 'PO-00000042' },
+      lines: [
+        {
+          supplier_article_number: 'SUP-A',
+          ordered: terms('2027-01-03', '2', '125'),
+          confirmed: terms('2027-01-05', '3', '130'),
+        },
+      ],
+    },
+    permission: 'procurement.purchase-order.confirmation.write',
+  };
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: proposalAnswer({ answer: proposal.summary, proposal }),
+    }),
+  );
+  const calls = await routeProposal(page, (route) =>
+    route.fulfill({
+      json: {
+        proposal: { ...proposal, status: 'confirmed' },
+        replayed: false,
+        result: { service: 'procurement', status: 200, body: {} },
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page, [
+    'documents.mail.read',
+    'procurement.purchase-order.read',
+    proposal.permission,
+    'procurement.purchase-order.issue',
+  ]);
+  await ask(prompt, 'Check supplier confirmation for PO-00000042');
+  const review = panel.getByRole('region', {
+    name: 'Review supplier confirmation',
+  });
+  await expect(review).toContainText('SUP-A');
+  await expect(review).toContainText(
+    'Ordered: 2027-01-03 · 2 EA · EUR 125 / 100 EA',
+  );
+  await expect(review).toContainText(
+    'Confirmed: 2027-01-05 · 3 EA · EUR 130 / 100 EA',
+  );
+  expect(calls).toHaveLength(0);
+  await review.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(review).toContainText('Confirmed and saved.');
+  expect(calls).toHaveLength(1);
+});
+
 test('fixture: a prepared quotation is saved only after Confirm and links the new draft', async ({
   page,
 }, testInfo) => {

@@ -9,6 +9,7 @@ const ea = (value) => ({ value: String(value), unit: 'EA' });
 const eur = (amount) => ({ amount, currency: 'EUR' });
 
 export const orderPurchasingPermissions = [
+  'procurement.purchase-order.confirmation.write',
   'procurement.purchase-order.draft.write',
   'procurement.purchase-order.issue',
 ];
@@ -77,6 +78,7 @@ export function createOrderPurchasingScenario(
   today,
   actor,
   versionOf = () => null,
+  includeConfirmation = false,
 ) {
   const by = (key) => ({
     ...(actor?.actor_id ? { [key]: actor.actor_id } : {}),
@@ -218,6 +220,18 @@ export function createOrderPurchasingScenario(
     cancellation: null,
   };
   purchaseOrders.push(received);
+  if (includeConfirmation)
+    purchaseOrders.push({
+      ...received,
+      purchase_order_id: id(802),
+      purchase_order_number: 'PO-00000802',
+      revision: 2,
+      state: 'issued',
+      total: eur('920.00'),
+      expected_date: addDays(8),
+      lines: [{ ...line(10), line_id: id(8021), received: ea(0) }],
+      confirmation: null,
+    });
   const colleague = {
     recorded_by: id(951),
     recorded_by_name: 'Jonas Weber',
@@ -610,6 +624,22 @@ export function createOrderPurchasingScenario(
         status: 409,
         json: { type: 'about:blank', title: 'Conflict', status: 409 },
       };
+    if (
+      path.endsWith('/supplier-confirmation') &&
+      entry.purchase_order_id === id(802)
+    ) {
+      const { quantity, unit_price } = body.amendments[0];
+      entry.total = eur('1140.00');
+      Object.assign(entry.lines[0], { quantity, unit_price, net: entry.total });
+      entry.revision++;
+      entry.confirmation = {
+        delivery_date: body.delivery_date,
+        lines: body.lines,
+        confirmed_at: new Date().toISOString(),
+        ...by('confirmed_by'),
+      };
+      return { status: 200, json: view(entry) };
+    }
     if (path.endsWith('/issue') && entry.state === 'draft') {
       sequence += 1;
       Object.assign(entry, {
