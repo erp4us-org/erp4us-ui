@@ -209,6 +209,11 @@
             @if (editor()) {
               <ng-container [ngTemplateOutlet]="layoutEditor" />
             }
+            @if (binUsage(); as usage) {
+              @if (usage.kind !== 'ok') {
+                <erp-feedback [message]="t()(notices[usage.kind])" />
+              }
+            }
             <ul class="warehouse-list">
               @for (location of result.value.locations; track location.id) {
                 <li class="warehouse-location">
@@ -218,6 +223,24 @@
                     @if (!location.active) {
                       · {{ t()('warehouseInactive') }}
                     }
+                    <div>
+                      @if (location.capacity; as capacity) {
+                        @let usage = binUsage();
+                        @let used =
+                          usage?.kind === 'ok'
+                            ? usage.value.get(location.id)
+                            : undefined;
+                        @if (used !== undefined) {
+                          {{ t()('warehouseUsed') }}: {{ used }} /
+                          {{ capacity.value }} {{ capacity.unit }}
+                        } @else {
+                          {{ t()('warehouseCapacity') }}: {{ capacity.value }}
+                          {{ capacity.unit }}
+                        }
+                      } @else {
+                        {{ t()('warehouseCapacityUnset') }}
+                      }
+                    </div>
                   </div>
                   @if (can('edit') && !editor()) {
                     <button
@@ -880,6 +903,15 @@
           </details>
         }
         @if (edit.kind === 'location') {
+          <label
+            >{{ t()('warehouseCapacityPieces') }}
+            <input
+              formControlName="capacity"
+              inputmode="numeric"
+              maxlength="10"
+              pattern="[1-9][0-9]*"
+            />
+          </label>
           <label
             >{{ t()('warehouseParent') }}
             <select formControlName="parent">
