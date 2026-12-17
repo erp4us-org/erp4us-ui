@@ -407,9 +407,11 @@ jobs:
           RUNTIME_BUILD_RESULT: ${{ needs.runtime-image.result }}
           RUNTIME_RESULT: ${{ needs.runtime-verification.result }}
         run: |
-          test "$RUNTIME_BUILD_RESULT" = success && test "$RUNTIME_RESULT" = success
+          test "$RUNTIME_BUILD_RESULT" = success
+          test "$RUNTIME_RESULT" = success
           if [ "$FULL" = true ]; then
-            test "$BUILD_RESULT" = success && test "$COMPATIBILITY_RESULT" = success
+            test "$BUILD_RESULT" = success
+            test "$COMPATIBILITY_RESULT" = success
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
