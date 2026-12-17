@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -36,7 +37,13 @@ const notices = {
 } as const satisfies Record<Exclude<ReadState['kind'], 'answer'>, Message>;
 
 @Component({
-  imports: [Feedback, PageHeading, ReactiveFormsModule, StockThresholdEvidence],
+  imports: [
+    ActionIcon,
+    Feedback,
+    PageHeading,
+    ReactiveFormsModule,
+    StockThresholdEvidence,
+  ],
   templateUrl: './stock-threshold.html',
   styles: `
     select {

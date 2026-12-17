@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   afterNextRender,
   Component,
@@ -37,7 +38,7 @@ import {
   readRunStock,
   stockRunReadNotice,
 } from './stock-run-evidence';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { Feedback, ListPanel, PageHeading, Section, StatusLabel } from './ui';
 import {
   readWarehouseLayout,
@@ -48,13 +49,15 @@ import {
 @Component({
   selector: 'erp-stock-run-detail',
   imports: [
+    ActionIcon,
     BusinessDocuments,
     PageHeading,
     Feedback,
     Section,
     StatusLabel,
     ListPanel,
-    TableScroll,
+    RecordList,
+    RecordCell,
     StockRunActualsView,
     RouterLink,
   ],

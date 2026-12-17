@@ -234,10 +234,11 @@ export function decodeRequests(
   point: string,
   status: string,
   after: string,
+  limit = kanbanPageSize,
 ): Page<KanbanRequest> | null {
   if (!object(raw)) return null;
   const { rows, next_after } = raw;
-  if (!Array.isArray(rows) || rows.length > kanbanPageSize) return null;
+  if (!Array.isArray(rows) || rows.length > limit) return null;
   const decoded: KanbanRequest[] = [];
   let previous = after;
   for (const rawRow of rows) {
@@ -254,7 +255,7 @@ export function decodeRequests(
   }
   return next_after === null ||
     (receiptId(next_after) &&
-      decoded.length === kanbanPageSize &&
+      decoded.length === limit &&
       next_after === previous)
     ? { rows: decoded, next_after }
     : null;

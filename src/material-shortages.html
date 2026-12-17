@@ -121,7 +121,7 @@
         class="no-underline"
         [routerLink]="link"
         [queryParams]="reservationScope()"
-      >
+        ><erp-action-icon action="open" />
         @if (canFindOffers() && evidence.shortages.length) {
           {{ t()('plannedQuoteOpenReservation') }}
         } @else {
@@ -230,7 +230,7 @@
         class="no-underline"
         [routerLink]="link"
         [queryParams]="reservationScope()"
-      >
+        ><erp-action-icon action="open" />
         {{ t()('shortagesOpenSource') }}
       </a>
     }
@@ -285,6 +285,7 @@
         type="submit"
         [attr.aria-disabled]="active()?.state?.kind === 'busy' || null"
       >
+        <erp-action-icon action="open" />
         {{ t()('shortagesRead') }}
       </button>
     </form>

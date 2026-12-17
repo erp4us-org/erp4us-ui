@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -98,7 +99,7 @@ function sameAllocation(left: StockAllocation, right: StockAllocation) {
 
 @Component({
   selector: 'erp-warehouse-reservation',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ActionIcon, ReactiveFormsModule, RouterLink],
   templateUrl: './warehouse-reservation.html',
   styleUrl: './warehouse-workspace.css',
 })

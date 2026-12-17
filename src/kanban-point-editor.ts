@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   ElementRef,
@@ -25,7 +26,7 @@ export interface PointReview {
 
 @Component({
   selector: 'erp-kanban-point-editor',
-  imports: [Feedback, WarehouseBinPicker, ReactiveFormsModule],
+  imports: [ActionIcon, Feedback, WarehouseBinPicker, ReactiveFormsModule],
   template: `
     <form [formGroup]="form" (ngSubmit)="review()">
       <h2>{{ t()(point() ? 'kanbanEdit' : 'kanbanNew') }}</h2>
@@ -85,10 +86,12 @@ export interface PointReview {
       </fieldset>
       <div class="actions">
         <button type="submit" #reviewTrigger>
+          <erp-action-icon action="review" />
           {{ t()('kanbanReviewPoint') }}
         </button>
         @if (point()) {
           <button type="button" class="secondary" (click)="dismissed.emit()">
+            <erp-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
         }

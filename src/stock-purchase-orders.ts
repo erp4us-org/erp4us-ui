@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -25,7 +26,7 @@ import { statuses, Values } from './values';
 // the explicit Issue command. Every figure is Procurement's answer.
 @Component({
   selector: 'erp-stock-purchase-orders',
-  imports: [HlmButtonImports, Feedback, RecordMail, StatusLabel],
+  imports: [ActionIcon, HlmButtonImports, Feedback, RecordMail, StatusLabel],
   template: `
     <ul class="orders">
       @for (order of orders(); track order.id) {
@@ -87,6 +88,7 @@ import { statuses, Values } from './values';
               [disabled]="busy()"
               (click)="issue(order)"
             >
+              <erp-action-icon action="publish" />
               {{ t()('orderPurchasingIssue') }}
             </button>
           }

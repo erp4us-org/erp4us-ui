@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   afterNextRender,
   Component,
@@ -78,6 +79,7 @@ const partialNotices: Record<
 
 @Component({
   imports: [
+    ActionIcon,
     Feedback,
     HlmButtonImports,
     HlmInputImports,

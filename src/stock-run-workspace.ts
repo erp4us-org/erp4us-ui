@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import { Component, computed, inject } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -27,6 +28,7 @@ type View =
 
 @Component({
   imports: [
+    ActionIcon,
     Feedback,
     PageHeading,
     Section,
@@ -85,6 +87,7 @@ type View =
                   autocomplete="off"
                 />
                 <button type="submit" [disabled]="runId.invalid">
+                  <erp-action-icon action="open" />
                   {{ t()('stockRunOpen') }}
                 </button>
               </form>

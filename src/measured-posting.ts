@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -23,7 +24,7 @@ import {
 } from './measured-posting-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { Feedback } from './ui';
 
 const failures = {
@@ -39,7 +40,7 @@ const failures = {
 // the committed posting and the exact KG balances it affects.
 @Component({
   selector: 'erp-measured-posting',
-  imports: [Feedback, TableScroll],
+  imports: [ActionIcon, Feedback, RecordList, RecordCell],
   template: `
     @if (canRead()) {
       <section class="posting" aria-labelledby="measured-posting-title">
@@ -51,41 +52,47 @@ const failures = {
               time(posted.postedAt)
             }}</time>
           </p>
-          <erp-table-scroll labelledBy="measured-posting-movements">
-            <table class="workspace-table posting-table">
-              <caption id="measured-posting-movements">
-                {{
-                  t()('measuredPostingMovements')
-                }}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('measuredMaterial') }}</th>
-                  <th scope="col">{{ t()('measuredDirection') }}</th>
-                  <th scope="col" class="number">
-                    {{ t()('measuredRunQuantity') }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (movement of posted.movements; track movement.movementId) {
-                  <tr>
-                    <th scope="row" class="technical">{{ movement.sku }}</th>
-                    <td>
-                      {{
-                        t()(
-                          debits().has(movement.sku)
-                            ? 'measuredDebit'
-                            : 'measuredCredit'
-                        )
-                      }}
-                    </td>
-                    <td class="number">{{ movement.quantity }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+
+          <erp-record-list
+            key="movementId"
+            [caption]="t()('measuredPostingMovements')"
+            [rows]="posted.movements"
+          >
+            <ng-template
+              [erpCellOf]="posted.movements"
+              [sortValue]="(movement) => movement.sku"
+              erpCell="measuredMaterial"
+              [label]="t()('measuredMaterial')"
+              let-movement
+            >
+              {{ movement.sku }}
+            </ng-template>
+            <ng-template
+              [erpCellOf]="posted.movements"
+              [sortValue]="(movement) => +debits().has(movement.sku)"
+              erpCell="measuredDirection"
+              [label]="t()('measuredDirection')"
+              let-movement
+            >
+              {{
+                t()(
+                  debits().has(movement.sku)
+                    ? 'measuredDebit'
+                    : 'measuredCredit'
+                )
+              }}
+            </ng-template>
+            <ng-template
+              [erpCellOf]="posted.movements"
+              [sortValue]="(movement) => +movement.quantity"
+              erpCell="measuredRunQuantity"
+              [label]="t()('measuredRunQuantity')"
+              let-movement
+              numeric
+            >
+              {{ movement.quantity }}
+            </ng-template>
+          </erp-record-list>
         } @else if (canPost() && message() === 'measuredPostingNone') {
           <p id="measured-posting-meaning">
             {{ t()('measuredPostingMeaning') }}
@@ -97,6 +104,7 @@ const failures = {
             [disabled]="busy()"
             (click)="post()"
           >
+            <erp-action-icon action="save" />
             {{ t()('measuredPostingPost') }}
           </button>
         }
@@ -106,53 +114,64 @@ const failures = {
         />
         @if (!posting() && message() === 'measuredPostingUnknown') {
           <button type="button" [disabled]="busy()" (click)="refresh()">
+            <erp-action-icon action="retry" />
             {{ t()('measuredPostingRefresh') }}
           </button>
         }
         @if (balances().length) {
-          <erp-table-scroll labelledBy="measured-balances">
-            <table class="workspace-table posting-table">
-              <caption id="measured-balances">
-                {{
-                  t()('measuredBalances')
-                }}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('measuredMaterial') }}</th>
-                  <th scope="col" class="number">
-                    {{ t()('measuredOnHand') }}
-                  </th>
-                  <th scope="col" class="number">
-                    {{ t()('measuredAvailable') }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of balances(); track row.sku) {
-                  <tr>
-                    <th scope="row" class="technical">{{ row.sku }}</th>
-                    @if (row.result.kind === 'ok') {
-                      <td class="number">{{ row.result.value.onHand }} kg</td>
-                      <td class="number">
-                        {{ row.result.value.available }} kg
-                      </td>
-                    } @else {
-                      <td colspan="2">
-                        {{
-                          t()(
-                            row.result.kind === 'absent'
-                              ? 'measuredBalanceAbsent'
-                              : 'measuredBalanceUnavailable'
-                          )
-                        }}
-                      </td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+          <erp-record-list
+            key="sku"
+            [caption]="t()('measuredBalances')"
+            [rows]="balances()"
+          >
+            <ng-template
+              [erpCellOf]="balances()"
+              [sortValue]="(row) => row.sku"
+              erpCell="measuredMaterial"
+              [label]="t()('measuredMaterial')"
+              let-row
+            >
+              {{ row.sku }}
+            </ng-template>
+            <ng-template
+              [erpCellOf]="balances()"
+              [sortValue]="
+                (row) =>
+                  row.result.kind === 'ok' ? +row.result.value.onHand : null
+              "
+              erpCell="measuredOnHand"
+              [label]="t()('measuredOnHand')"
+              let-row
+              numeric
+            >
+              @if (row.result.kind === 'ok') {
+                {{ row.result.value.onHand }} kg
+              } @else {
+                <span class="whitespace-normal">{{
+                  t()(
+                    row.result.kind === 'absent'
+                      ? 'measuredBalanceAbsent'
+                      : 'measuredBalanceUnavailable'
+                  )
+                }}</span>
+              }
+            </ng-template>
+            <ng-template
+              [erpCellOf]="balances()"
+              [sortValue]="
+                (row) =>
+                  row.result.kind === 'ok' ? +row.result.value.available : null
+              "
+              erpCell="measuredAvailable"
+              [label]="t()('measuredAvailable')"
+              let-row
+              numeric
+            >
+              @if (row.result.kind === 'ok') {
+                {{ row.result.value.available }} kg
+              }
+            </ng-template>
+          </erp-record-list>
         }
       </section>
     }
@@ -163,12 +182,6 @@ const failures = {
       gap: var(--space-2);
       justify-items: start;
       margin-block-start: var(--space-3);
-    }
-    .posting-table {
-      overflow-wrap: normal;
-    }
-    .posting-table :is(th, td) {
-      white-space: nowrap;
     }
   `,
 })

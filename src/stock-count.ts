@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -31,7 +32,7 @@ import {
   type RecordCount,
   type StockCount,
 } from './stock-count-api';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { Feedback } from './ui';
 import {
   warehouseGrants,
@@ -70,7 +71,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
 
 @Component({
   selector: 'erp-stock-count',
-  imports: [Feedback, ReactiveFormsModule, TableScroll],
+  imports: [ActionIcon, Feedback, ReactiveFormsModule, RecordList, RecordCell],
   template: `
     <p>{{ t()('stockCountsIntro') }}</p>
     @if (page(); as result) {
@@ -78,68 +79,89 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
         <p role="status">{{ t()('stockCountsLoading') }}</p>
       } @else if (result.kind === 'ok') {
         @if (result.value.rows.length) {
-          <erp-table-scroll labelledBy="stock-count-caption">
-            <table class="record-table stock-counts">
-              <caption id="stock-count-caption">
-                {{
-                  t()('stockCountsCaption')
-                }}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('stockCountRecordedAt') }}</th>
-                  <th scope="col">{{ t()('stockCountBin') }}</th>
-                  <th scope="col">{{ t()('stockCountItem') }}</th>
-                  <th scope="col" class="number">
-                    {{ t()('stockCountExpected') }}
-                  </th>
-                  <th scope="col" class="number">
-                    {{ t()('stockCountObserved') }}
-                  </th>
-                  <th scope="col" class="number">
-                    {{ t()('stockCountVariance') }}
-                  </th>
-                  <th scope="col">{{ t()('stockCountStatus') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of result.value.rows; track row.count_id) {
-                  <tr>
-                    <td>
-                      <time [attr.datetime]="row.recorded_at">{{
-                        time(row.recorded_at)
-                      }}</time>
-                    </td>
-                    <td>{{ binName(row.location_id) }}</td>
-                    <td>
-                      <bdi>{{ row.sku }}</bdi>
-                      · {{ row.revision ?? t()('stockNoRevision') }}
-                    </td>
-                    <td class="number">{{ row.expected_physical }}</td>
-                    <td class="number">{{ row.observed_physical }}</td>
-                    <td class="number">{{ signed(row.variance) }}</td>
-                    <td>
-                      {{ t()(statusLabel[row.status]) }}
-                      @if (
-                        row.status === 'discrepancy' &&
-                        canReconcile() &&
-                        !adjusting()
-                      ) {
-                        <button
-                          type="button"
-                          class="secondary"
-                          [disabled]="busy()"
-                          (click)="startAdjustment(row)"
-                        >
-                          {{ t()('stockCountAdjust') }}
-                        </button>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+          <erp-record-list
+            listId="stock-counts"
+            [pageOnly]="!!after() || !!result.value.next_after"
+            [caption]="t()('stockCountsCaption')"
+            [rows]="result.value.rows"
+            key="count_id"
+          >
+            <ng-template
+              [erpCellOf]="result.value.rows"
+              [sortValue]="(row) => row.recorded_at"
+              erpCell="stockCountRecordedAt"
+              [label]="t()('stockCountRecordedAt')"
+              let-row
+              ><time [attr.datetime]="row.recorded_at">{{
+                time(row.recorded_at)
+              }}</time></ng-template
+            >
+            <ng-template
+              [erpCellOf]="result.value.rows"
+              [sortValue]="(row) => binName(row.location_id)"
+              erpCell="stockCountBin"
+              [label]="t()('stockCountBin')"
+              let-row
+              >{{ binName(row.location_id) }}</ng-template
+            >
+            <ng-template
+              [erpCellOf]="result.value.rows"
+              [sortValue]="(row) => row.sku"
+              erpCell="stockCountItem"
+              [label]="t()('stockCountItem')"
+              let-row
+              ><bdi>{{ row.sku }}</bdi> ·
+              {{ row.revision ?? t()('stockNoRevision') }}</ng-template
+            >
+            <ng-template
+              [erpCellOf]="result.value.rows"
+              [sortValue]="(row) => +row.expected_physical"
+              erpCell="stockCountExpected"
+              [label]="t()('stockCountExpected')"
+              let-row
+              numeric
+              >{{ row.expected_physical }}</ng-template
+            >
+            <ng-template
+              [erpCellOf]="result.value.rows"
+              [sortValue]="(row) => +row.observed_physical"
+              erpCell="stockCountObserved"
+              [label]="t()('stockCountObserved')"
+              let-row
+              numeric
+              >{{ row.observed_physical }}</ng-template
+            >
+            <ng-template
+              [erpCellOf]="result.value.rows"
+              [sortValue]="(row) => +row.variance"
+              erpCell="stockCountVariance"
+              [label]="t()('stockCountVariance')"
+              let-row
+              numeric
+              >{{ signed(row.variance) }}</ng-template
+            >
+            <ng-template
+              [erpCellOf]="result.value.rows"
+              [sortValue]="(row) => t()(statusLabel[row.status])"
+              erpCell="stockCountStatus"
+              [label]="t()('stockCountStatus')"
+              let-row
+              >{{ t()(statusLabel[row.status]) }}
+              @if (
+                row.status === 'discrepancy' && canReconcile() && !adjusting()
+              ) {
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="busy()"
+                  (click)="startAdjustment(row)"
+                >
+                  <erp-action-icon action="edit" />
+                  {{ t()('stockCountAdjust') }}
+                </button>
+              }
+            </ng-template>
+          </erp-record-list>
         } @else {
           <p>{{ t()('stockCountsEmpty') }}</p>
         }
@@ -151,6 +173,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               [disabled]="busy()"
               (click)="readPage(null)"
             >
+              <erp-action-icon action="back" />
               {{ t()('stockCountsFirst') }}
             </button>
           }
@@ -161,6 +184,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               [disabled]="busy()"
               (click)="readPage(next)"
             >
+              <erp-action-icon action="next" />
               {{ t()('stockCountsNext') }}
             </button>
           }
@@ -170,6 +194,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
             [disabled]="busy()"
             (click)="readPage(after())"
           >
+            <erp-action-icon action="retry" />
             {{ t()('warehouseRefresh') }}
           </button>
         </div>
@@ -212,6 +237,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
           </dl>
           <div class="warehouse-toolbar">
             <button type="button" (click)="closeAdjustment()">
+              <erp-action-icon action="cancel" />
               {{ t()('close') }}
             </button>
           </div>
@@ -236,6 +262,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               [disabled]="busy()"
               (click)="postAdjustment()"
             >
+              <erp-action-icon action="confirm" />
               {{
                 t()(
                   adjust.body
@@ -249,6 +276,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
               [disabled]="busy()"
               (click)="closeAdjustment()"
             >
+              <erp-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
           </div>
@@ -290,10 +318,12 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                 [disabled]="busy() || !!adjusting()"
                 (click)="startAdjustment(recorded)"
               >
+                <erp-action-icon action="edit" />
                 {{ t()('stockCountAdjust') }}
               </button>
             }
             <button type="button" [disabled]="busy()" (click)="newCount()">
+              <erp-action-icon action="create" />
               {{ t()('stockCountStart') }}
             </button>
           </div>
@@ -326,9 +356,11 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                 [disabled]="busy()"
                 (click)="recordCount()"
               >
+                <erp-action-icon action="save" />
                 {{ t()(uncertain() ? 'stockCountRetry' : 'stockCountRecord') }}
               </button>
               <button type="button" [disabled]="busy()" (click)="editCount()">
+                <erp-action-icon action="cancel" />
                 {{ t()('cancel') }}
               </button>
             </div>
@@ -367,6 +399,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                 [placeholder]="t()('stockNoRevision')"
             /></label>
             <button type="submit" [disabled]="busy()">
+              <erp-action-icon action="open" />
               {{ t()('stockCountReadExpected') }}
             </button>
           </form>
@@ -413,6 +446,7 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
                   }}</small>
                 </label>
                 <button type="submit" class="primary" [disabled]="busy()">
+                  <erp-action-icon action="review" />
                   {{ t()('stockCountReview') }}
                 </button>
               </form>
@@ -428,21 +462,6 @@ type Notice = { message: Message; tone: 'neutral' | 'success' | 'error' };
     }
   `,
   styleUrl: './warehouse-workspace.css',
-  styles: `
-    /* Scroll the count table inside its card instead of breaking words. */
-    .stock-counts {
-      overflow-wrap: normal;
-    }
-    .stock-counts :is(th, td) {
-      white-space: nowrap;
-    }
-    .stock-counts td:last-child {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--space-2);
-    }
-  `,
 })
 export class StockCountPanel {
   private readonly api = inject(ArticleApi);

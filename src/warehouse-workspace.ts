@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import { StockCountPanel } from './stock-count';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -34,7 +35,7 @@ import {
   stockThresholdPermission,
   stockThresholdRoute,
 } from './stock-threshold-api';
-import { TableScroll } from './table-scroll';
+import { PageStepper, type PageSize } from './page-stepper';
 import { type Crumb, Feedback, ListPanel, PageHeading } from './ui';
 import {
   decodeJournal,
@@ -154,6 +155,7 @@ interface MoveCommand {
 
 @Component({
   imports: [
+    ActionIcon,
     FilterBar,
     NgTemplateOutlet,
     ReactiveFormsModule,
@@ -162,7 +164,7 @@ interface MoveCommand {
     ListPanel,
     PageHeading,
     PageTabs,
-    TableScroll,
+    PageStepper,
     WarehouseReservation,
     RecordList,
     RecordCell,
@@ -291,6 +293,20 @@ export class WarehouseWorkspace {
   protected readonly catalog = signal<Read<Page<Warehouse>> | null>(null);
   protected readonly layout = signal<Read<Layout> | null>(null);
   protected readonly stock = signal<Read<Stock> | null>(null);
+  protected readonly balances = computed(() => {
+    const result = this.stock();
+    if (result?.kind !== 'ok') return [];
+    const { total, buckets, location_id } = result.value;
+    return [
+      ...(total && !location_id
+        ? [{ ...total, name: this.t()('warehouseTotal') }]
+        : []),
+      ...buckets.map((row) => ({
+        ...row,
+        name: this.locationName(row.location_id),
+      })),
+    ];
+  });
   protected readonly journal = signal<Read<Page<Movement>> | null>(null);
   protected readonly busy = signal(false);
   protected readonly notice = signal<Message | null>(null);
@@ -325,12 +341,36 @@ export class WarehouseWorkspace {
       ? saved
       : undefined;
   });
-  private readonly catalogStarts = signal<(string | null)[]>([]);
+  protected readonly catalogStarts = signal<(string | null)[]>([]);
+  protected readonly catalogSize = signal<PageSize>(25);
   private catalogAfter: string | null = null;
   protected readonly journalStarts = signal<(string | null)[]>([]);
   private journalAfter: string | null = null;
-  protected readonly catalogPrevious = computed(
-    () => this.catalogStarts().length > 0,
+  protected readonly warehouseColumns = computed<RecordColumn<Warehouse>[]>(
+    () => {
+      const t = this.t();
+      return [
+        {
+          key: 'name',
+          label: t('warehouseWorkspace'),
+          header: true,
+          summary: 'reference',
+          value: (row) =>
+            row.code === row.name ? row.name : `${row.name} · ${row.code}`,
+          link: (row) => ({
+            route: [this.warehouseRoute, row.id],
+            queryParams: this.scopeQuery(),
+          }),
+        },
+        {
+          key: 'status',
+          label: t('warehouseStatus'),
+          summary: 'status',
+          value: (row) =>
+            t(row.active ? 'warehouseActive' : 'warehouseInactive'),
+        },
+      ];
+    },
   );
   protected readonly rows = computed(() => {
     const result = this.catalog();
@@ -391,12 +431,14 @@ export class WarehouseWorkspace {
           label: t('stockPhysical'),
           numeric: true,
           value: (row) => row.physical ?? t('stockNotEvidenced'),
+          sort: (row) => (row.physical == null ? null : Number(row.physical)),
         },
         {
           key: 'reserved',
           label: t('stockHeld'),
           numeric: true,
           value: (row) => row.reserved ?? t('stockNotEvidenced'),
+          sort: (row) => (row.reserved == null ? null : Number(row.reserved)),
         },
         {
           key: 'available',
@@ -656,8 +698,16 @@ export class WarehouseWorkspace {
     });
   }
 
+  protected resizeCatalog(size: PageSize) {
+    void this.run(async (signal) => {
+      this.catalogSize.set(size);
+      this.catalogStarts.set([]);
+      await this.loadCatalog(signal, null);
+    });
+  }
+
   private async loadCatalog(signal: AbortSignal, after: string | null) {
-    const params = new URLSearchParams({ limit: '25' });
+    const params = new URLSearchParams({ limit: String(this.catalogSize()) });
     const prefix = this.catalogPrefix();
     if (prefix) params.set('prefix', prefix);
     if (after) params.set('after', after);
