@@ -36,7 +36,7 @@ export interface ListPage<Row> {
     <div
       class="mb-(--section-gap) flex min-h-(--control) flex-wrap items-center justify-between gap-(--section-gap)"
     >
-      <div class="min-w-0">
+      <div class="min-w-0" [class.sr-only]="!showTitle() && !subtitle()">
         <h1 class="m-0 text-xl font-semibold tracking-tight text-foreground">
           {{ title() }}
         </h1>
@@ -46,7 +46,12 @@ export interface ListPage<Row> {
           </p>
         }
       </div>
-      <div class="flex flex-wrap items-center gap-2"><ng-content /></div>
+      <div
+        class="flex flex-wrap items-center gap-2"
+        [class.grow]="!showTitle()"
+      >
+        <ng-content />
+      </div>
     </div>
   `,
 })
@@ -57,6 +62,7 @@ export interface ListPage<Row> {
  * below the shell header, which adds the module and its nav entries.
  */
 export class PageHeading implements OnInit {
+  readonly showTitle = input(true);
   readonly title = input.required<string>();
   readonly subtitle = input<string>();
   readonly description = input<string>();

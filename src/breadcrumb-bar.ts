@@ -78,7 +78,7 @@ export class PageCrumbs {
       display: block;
       background: var(--surface);
       border-block-end: 1px solid var(--edge);
-      font-size: 0.8rem;
+      font-size: 0.9rem;
       line-height: 1.2;
     }
     nav {

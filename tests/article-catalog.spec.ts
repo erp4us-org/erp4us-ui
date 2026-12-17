@@ -120,7 +120,8 @@ for (const viewport of [
       }
       expect(scoped).toBe(organization);
       if (url.pathname === '/v1/articles:catalog') {
-        const { query, after, filters } = request.postDataJSON();
+        const { query, after, filters, limit } = request.postDataJSON();
+        expect([20, 50]).toContain(limit);
         expect(request.method()).toBe('POST');
         expect(request.postDataJSON()).toEqual({
           ...(query ? { query } : {}),
@@ -130,7 +131,7 @@ for (const viewport of [
             ...(filters.lifecycle ? { lifecycle: ['active'] } : {}),
             ...(filters.preferred === false ? { preferred: false } : {}),
           },
-          limit: 20,
+          limit,
           sort: query ? 'relevance' : expect.stringMatching(/^(?:sku|name)$/),
         });
         const { sort } = request.postDataJSON();
@@ -144,21 +145,21 @@ for (const viewport of [
         // The cursor is the last row of the first page in the chosen order.
         if (after)
           expect(after).toEqual({
-            sku: matches[19].sku,
-            name: matches[19].name,
+            sku: matches[limit - 1].sku,
+            name: matches[limit - 1].name,
           });
-        const items = (after ? matches.slice(20) : matches.slice(0, 20)).map(
-          (article) => ({
-            ...article,
-            management: { lifecycle: 'active', preferred: false },
-          }),
-        );
+        const items = (
+          after ? matches.slice(limit) : matches.slice(0, limit)
+        ).map((article) => ({
+          ...article,
+          management: { lifecycle: 'active', preferred: false },
+        }));
         return route.fulfill({
           json: {
             items,
             next_after:
-              !after && matches.length > 20
-                ? { sku: matches[19].sku, name: matches[19].name }
+              !after && matches.length > limit
+                ? { sku: matches[limit - 1].sku, name: matches[limit - 1].name }
                 : null,
             truncated: false,
           },
@@ -276,6 +277,22 @@ for (const viewport of [
     await expect(main.getByLabel('SKU starts with')).toHaveCount(0);
 
     await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
+    const size = main.getByRole('combobox', { name: 'Per page' });
+    await expect(size).toHaveValue('50');
+    await expect(main.getByText('Page 1 of 1')).toBeVisible();
+    const columns = main.getByRole('button', { name: 'Columns', exact: true });
+    await columns.press('Enter');
+    const traits = main.getByRole('checkbox', { name: 'Characteristics' });
+    await traits.uncheck();
+    await expect(
+      main.getByRole('columnheader', { name: 'Characteristics' }),
+    ).toHaveCount(0);
+    await main.getByRole('button', { name: 'Default view' }).click();
+    await expect(traits).toBeChecked();
+    await traits.press('Escape');
+    await expect(columns).toBeFocused();
+    await size.selectOption('20');
+    await expect(main.getByText('Page 1 of 2')).toBeVisible();
     // The catalog lends its order and filters to the central search.
     await (
       await openPageFilters(page)
@@ -284,8 +301,13 @@ for (const viewport of [
       .selectOption('name');
     await closeWorkspaceSearch(page);
     await expect(main.getByRole('row').nth(1)).toContainText('Bracket 02');
+    await expect(main.locator('erp-page-stepper')).not.toContainText('of');
     await main.getByRole('button', { name: 'Next page' }).click();
     await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
+    await expect(main.getByText('Page 2 of 2')).toBeVisible();
+    await size.selectOption('50');
+    await expect(main.getByText('Page 1 of 1')).toBeVisible();
+    await size.selectOption('20');
     await (
       await openPageFilters(page)
     )

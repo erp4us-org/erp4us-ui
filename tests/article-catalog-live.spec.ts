@@ -117,7 +117,7 @@ print(json.dumps({
     exact: true,
   });
   const rows = table.getByRole('link');
-  const pageSize = 20;
+  const pageSize = 50;
   const showArticles = async () => {
     await allResults.click();
     await articleType.click();
@@ -187,20 +187,17 @@ print(json.dumps({
   const previous = articleResults.getByRole('button', {
     name: 'Previous page',
   });
-  for (let start = 0; start < comparisonCount; start += pageSize) {
-    await expect(rows).toHaveText(
-      nameSortedSkus.slice(start, start + pageSize),
-    );
-    await next.press('Enter');
+  const sorted = [...nameSortedSkus, sku];
+  for (let start = 0; start < sorted.length; start += pageSize) {
+    await expect(rows).toHaveText(sorted.slice(start, start + pageSize));
+    if (start + pageSize < sorted.length) await next.press('Enter');
   }
-  await expect(rows).toHaveText([sku]);
+  const lastStart = Math.floor(comparisonCount / pageSize) * pageSize;
   await expect(next).toBeDisabled();
   await previous.click();
-  await expect(rows).toHaveText(
-    nameSortedSkus.slice(comparisonCount - pageSize),
-  );
+  await expect(rows).toHaveText(sorted.slice(lastStart - pageSize, lastStart));
   await next.click();
-  await expect(rows).toHaveText([sku]);
+  await expect(rows).toHaveText(sorted.slice(lastStart));
   await result.scrollIntoViewIfNeeded();
   await expect(result).toBeInViewport();
   await page.screenshot({ path: testInfo.outputPath('catalog-desktop.png') });
