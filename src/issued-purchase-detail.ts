@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -20,7 +21,13 @@ import { Feedback, PageHeading } from './ui';
 type ReadResult = Awaited<ReturnType<typeof readPurchaseBatch>>;
 
 @Component({
-  imports: [HlmButtonImports, Feedback, PageHeading, PurchaseBatchEvidence],
+  imports: [
+    ActionIcon,
+    HlmButtonImports,
+    Feedback,
+    PageHeading,
+    PurchaseBatchEvidence,
+  ],
   template: `
     <erp-page-heading
       [title]="t()('purchaseIssued')"
@@ -33,6 +40,7 @@ type ReadResult = Awaited<ReturnType<typeof readPurchaseBatch>>;
       }
       @if (status === 'purchaseReviewUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="retryRead()">
+          <erp-action-icon action="review" />
           {{ t()('purchaseCheckBatch') }}
         </button>
       }

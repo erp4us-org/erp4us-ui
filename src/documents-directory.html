@@ -40,6 +40,8 @@
             }
           }
         </select>
+      </div>
+      <div [formGroup]="form">
         <label for="documents-filter-type">{{
           t()('documentsFileType')
         }}</label>
@@ -49,6 +51,8 @@
             <option [value]="format.mediaType">{{ t()(format.label) }}</option>
           }
         </select>
+      </div>
+      <div [formGroup]="form">
         <label for="documents-filter-sort">{{ t()('documentsSort') }}</label>
         <select id="documents-filter-sort" formControlName="sort">
           @for (sort of sorts; track sort) {
@@ -59,6 +63,8 @@
     </ng-template>
     <erp-filter-bar
       [chipsOnly]="true"
+      [facets]="facets()"
+      (chosen)="choose($event)"
       [active]="activeFilters()"
       (cleared)="clear()"
       (removed)="removeFilter($event)"
@@ -77,13 +83,14 @@
       @case ('error') {
         <erp-feedback tone="error" [message]="t()(current.message)" />
         <button type="button" (click)="retry()">
+          <erp-action-icon action="retry" />
           {{ t()('documentsRefresh') }}
         </button>
       }
       @case ('ready') {
         @if (current.page.items.length) {
           <erp-document-table
-            labelledBy="documents-directory-results"
+            [pageOnly]="!!current.page.nextCursor || cursors().length > 1"
             [rows]="current.page.items"
             [link]="link"
             [showLinks]="true"
@@ -104,23 +111,23 @@
             }}
           </p>
         }
-        @if (cursors().length > 1 || current.page.nextCursor) {
-          <div class="actions">
-            <button
-              type="button"
-              (click)="previous()"
-              [disabled]="cursors().length < 2"
-            >
-              {{ t()('documentsPrevious') }}
-            </button>
-            @if (current.page.nextCursor; as cursor) {
-              <button type="button" (click)="next(cursor)">
-                {{ t()('documentsNext') }}
-              </button>
-            }
-          </div>
-        }
       }
+    }
+    @if (current.kind !== 'error') {
+      <erp-page-stepper
+        [page]="cursors().length"
+        [pageSize]="pageSize()"
+        (pageSizeChange)="pageSize.set($event)"
+        [busy]="current.kind === 'loading'"
+        [complete]="current.kind === 'ready'"
+        [hasNext]="current.kind === 'ready' && !!current.page.nextCursor"
+        (previous)="previous()"
+        (next)="
+          current.kind === 'ready' &&
+            current.page.nextCursor &&
+            next(current.page.nextCursor)
+        "
+      />
     }
   </section>
 }

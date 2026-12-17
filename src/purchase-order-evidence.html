@@ -72,98 +72,113 @@
     headingId="purchase-directory-lines"
     [title]="t()('purchaseDirectoryLines')"
   >
-    <erp-table-scroll labelledBy="purchase-directory-lines">
-      <table
-        hlmTable
-        class="min-w-[40rem]"
-        aria-labelledby="purchase-directory-lines"
+    <erp-record-list
+      listId="purchase-orders.lines"
+      [caption]="t()('purchaseDirectoryLines')"
+      [hideCaption]="true"
+      [rows]="order.lines"
+      key="purchase_line_id"
+    >
+      <ng-template
+        [erpCellOf]="order.lines"
+        [sortValue]="(line) => articles().get(line.sku)?.name ?? line.sku"
+        erpCell="purchaseDirectoryArticle"
+        [label]="t()('purchaseDirectoryArticle')"
+        let-line
       >
-        <thead hlmTHead>
-          <tr hlmTr>
-            <th hlmTh scope="col">{{ t()('purchaseDirectoryArticle') }}</th>
-            <th hlmTh scope="col">{{ t()('purchaseOrderedQuantity') }}</th>
-            <th hlmTh scope="col">{{ t()('orderPurchasingUnitPrice') }}</th>
-            <th hlmTh scope="col">{{ t()('purchaseTermsLineTotal') }}</th>
-            <th hlmTh scope="col">{{ t()('purchaseDirectoryReceived') }}</th>
-          </tr>
-        </thead>
-        <tbody hlmTBody>
-          @for (line of order.lines; track line.purchase_line_id) {
-            @let receipt = saved.evidence.get(line.purchase_line_id);
-            @let article = articles().get(line.sku);
-            <tr hlmTr>
-              <th scope="row" class="p-2 text-start align-top font-normal">
-                @if (article) {
-                  <a
-                    class="block font-medium"
-                    [routerLink]="['/products', article.id]"
-                    [queryParams]="scopeQuery()"
-                    ><bdi>{{ article.name }}</bdi></a
-                  >
-                }
-                <span class="block font-mono text-xs text-muted-foreground"
-                  ><bdi>{{ line.sku }}</bdi>
-                  @if (line.revision) {
-                    · <bdi>{{ line.revision }}</bdi>
-                  }
-                </span>
-              </th>
-              <td hlmTd class="align-top">
-                {{ format().quantity(line.pieces, line.unit) }}
-              </td>
-              <td hlmTd class="align-top">
-                {{ format().money(line.unit_price, saved.currency) }}
-              </td>
-              <td hlmTd class="align-top">
-                {{ format().money(line.line_total, saved.currency) }}
-              </td>
-              <td hlmTd class="align-top">
-                @if (receipt?.state === 'observed') {
-                  <span class="block font-semibold">{{
-                    t()('purchaseDirectoryReceivedOf')
-                      .replace(
-                        '{received}',
-                        format().decimal(receipt.receivedPieces)
-                      )
-                      .replace(
-                        '{ordered}',
-                        format().quantity(line.pieces, line.unit)
-                      )
-                  }}</span>
-                  <small class="block text-muted-foreground">{{
-                    t()('purchaseDirectoryLastReceipt').replace(
-                      '{date}',
-                      date(receipt.projectedAt)
-                    )
-                  }}</small>
-                } @else {
-                  <span class="block text-muted-foreground">{{
-                    t()('purchaseDirectoryNothingReceived')
-                  }}</span>
-                }
-                <a
-                  hlmBtn
-                  variant="ghost"
-                  size="sm"
-                  class="-ms-2 mt-1"
-                  [routerLink]="confirmationRoute"
-                  [queryParams]="{
-                    plan: saved.planId,
-                    order: order.purchase_order_id,
-                    line: line.purchase_line_id,
-                  }"
-                  [attr.aria-label]="
-                    t()('supplierConfirmationLineEntry') + ': ' + line.sku
-                  "
-                >
-                  {{ t()('supplierConfirmationLineEntry') }}
-                </a>
-              </td>
-            </tr>
+        @if (articles().get(line.sku); as article) {
+          <a
+            class="block font-medium"
+            [routerLink]="['/products', article.id]"
+            [queryParams]="scopeQuery()"
+            ><bdi>{{ article.name }}</bdi></a
+          >
+        }
+        <span class="block font-mono text-xs text-muted-foreground"
+          ><bdi>{{ line.sku }}</bdi>
+          @if (line.revision) {
+            · <bdi>{{ line.revision }}</bdi>
           }
-        </tbody>
-      </table>
-    </erp-table-scroll>
+        </span>
+      </ng-template>
+      <ng-template
+        [erpCellOf]="order.lines"
+        [sortValue]="(line) => +line.pieces"
+        erpCell="purchaseOrderedQuantity"
+        [label]="t()('purchaseOrderedQuantity')"
+        let-line
+        numeric
+      >
+        {{ format().quantity(line.pieces, line.unit) }}
+      </ng-template>
+      <ng-template
+        [erpCellOf]="order.lines"
+        [sortValue]="(line) => +line.unit_price"
+        erpCell="orderPurchasingUnitPrice"
+        [label]="t()('orderPurchasingUnitPrice')"
+        let-line
+        numeric
+      >
+        {{ format().money(line.unit_price, saved.currency) }}
+      </ng-template>
+      <ng-template
+        [erpCellOf]="order.lines"
+        [sortValue]="(line) => +line.line_total"
+        erpCell="purchaseTermsLineTotal"
+        [label]="t()('purchaseTermsLineTotal')"
+        let-line
+        numeric
+      >
+        {{ format().money(line.line_total, saved.currency) }}
+      </ng-template>
+      <ng-template
+        [erpCellOf]="order.lines"
+        [sortValue]="(line) => received(line.purchase_line_id)"
+        erpCell="purchaseDirectoryReceived"
+        [label]="t()('purchaseDirectoryReceived')"
+        let-line
+        numeric
+      >
+        <div class="whitespace-normal">
+          @let receipt = saved.evidence.get(line.purchase_line_id);
+
+          @if (receipt?.state === 'observed') {
+            <span class="block font-semibold">{{
+              t()('purchaseDirectoryReceivedOf')
+                .replace('{received}', format().decimal(receipt.receivedPieces))
+                .replace('{ordered}', format().quantity(line.pieces, line.unit))
+            }}</span>
+            <small class="block text-muted-foreground">{{
+              t()('purchaseDirectoryLastReceipt').replace(
+                '{date}',
+                date(receipt.projectedAt)
+              )
+            }}</small>
+          } @else {
+            <span class="block text-muted-foreground">{{
+              t()('purchaseDirectoryNothingReceived')
+            }}</span>
+          }
+          <a
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            class="-ms-2 mt-1"
+            [routerLink]="confirmationRoute"
+            [queryParams]="{
+              plan: saved.planId,
+              order: order.purchase_order_id,
+              line: line.purchase_line_id,
+            }"
+            [attr.aria-label]="
+              t()('supplierConfirmationLineEntry') + ': ' + line.sku
+            "
+            ><erp-action-icon action="open" />
+            {{ t()('supplierConfirmationLineEntry') }}
+          </a>
+        </div>
+      </ng-template>
+    </erp-record-list>
   </section>
 
   <details class="text-sm [overflow-wrap:anywhere]">
@@ -185,7 +200,7 @@
       variant="outline"
       [routerLink]="[batchRoute, saved.planId, saved.batchId]"
       [queryParams]="scopeQuery()"
-    >
+      ><erp-action-icon action="open" />
       {{ t()('purchaseDirectoryOpenBatch') }}
     </a>
   </details>

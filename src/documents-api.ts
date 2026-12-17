@@ -497,6 +497,7 @@ export function listDocuments(
   headers: Headers,
   signal: AbortSignal,
   cursor?: string,
+  limit = documentPageSize,
 ) {
   const params = new URLSearchParams();
   if (filters.subject) {
@@ -507,7 +508,7 @@ export function listDocuments(
   if (filters.category) params.set('category', filters.category);
   if (filters.mediaType) params.set('media_type', filters.mediaType);
   if (filters.sort) params.set('sort', filters.sort);
-  params.set('limit', String(documentPageSize));
+  params.set('limit', String(limit));
   if (cursor) params.set('cursor', cursor);
   return json(
     `${documentsRoot}?${params}`,
@@ -515,7 +516,7 @@ export function listDocuments(
     [200],
     (body): DocumentPage => {
       const { items, next_cursor } = object(body);
-      if (!Array.isArray(items) || items.length > documentPageSize)
+      if (!Array.isArray(items) || items.length > limit)
         throw new Error('Invalid Documents page');
       const rows = items.map((item: unknown) =>
         documentRecord(item, filters.subject),

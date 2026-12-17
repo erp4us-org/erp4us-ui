@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -33,6 +34,7 @@ import { documentFailure, DocumentsContext } from './documents-context';
 import { FilterBar, type ActiveFilter } from './filter-bar';
 import type { Message } from './messages';
 import { PageSearch } from './page-search';
+import { PageStepper, type PageSize } from './page-stepper';
 import { Preferences } from './preferences';
 import {
   recordLinkScope,
@@ -52,12 +54,14 @@ type Result =
 // filters Documents supports (text, category, file type, order).
 @Component({
   imports: [
+    ActionIcon,
     DocumentDetail,
     DocumentTable,
     Feedback,
     FilterBar,
     ListPanel,
     PageHeading,
+    PageStepper,
     ReactiveFormsModule,
   ],
   templateUrl: './documents-directory.html',
@@ -76,6 +80,72 @@ export class DocumentsDirectory {
   protected readonly t = inject(Preferences).t;
   protected readonly formats = documentFormats;
   protected readonly sorts = documentSorts;
+  protected readonly pageSize = signal<PageSize>(25);
+  protected readonly facets = computed(() => {
+    const categories = this.documents.categories();
+    const t = this.t();
+    const result = this.result();
+    const filters = this.filters();
+    const complete =
+      result.kind === 'ready' &&
+      this.cursors().length === 1 &&
+      !result.page.nextCursor;
+    const rows = complete ? result.page.items : undefined;
+    return [
+      ...(categories.kind === 'ready' && categories.items.length
+        ? [
+            {
+              key: 'category',
+              label: t('documentsCategory'),
+              options: categories.items.map((item) => ({
+                value: item.code,
+                label: item.name,
+                count: filters?.category
+                  ? undefined
+                  : rows?.filter((row) => row.category === item.code).length,
+              })),
+            },
+          ]
+        : []),
+      {
+        key: 'type',
+        label: t('documentsFileType'),
+        options: this.formats.map((format) => ({
+          value: format.mediaType,
+          label: t(format.label),
+          count: filters?.mediaType
+            ? undefined
+            : rows?.filter((row) => row.current.media_type === format.mediaType)
+                .length,
+        })),
+      },
+      {
+        key: 'sort',
+        label: t('documentsSort'),
+        options: this.sorts.map((value) => ({
+          value,
+          label: t(this.sortLabel(value)),
+        })),
+      },
+    ]
+      .map((facet) => ({
+        ...facet,
+        options: facet.options.filter(
+          (item) => !('count' in item) || item.count !== 0,
+        ),
+      }))
+      .filter((facet) => facet.options.length);
+  });
+  protected choose({ key, value }: { key: string; value: string }) {
+    if (key === 'category' || key === 'type')
+      this.form.controls[key].setValue(value);
+    else {
+      const sort = this.sorts.find((option) => option === value);
+      if (!sort) return;
+      this.form.controls.sort.setValue(sort);
+    }
+    this.apply();
+  }
   private readonly path = toSignal(this.route.url, { requireSync: true });
   private readonly params = toSignal(this.route.queryParamMap, {
     requireSync: true,
@@ -160,6 +230,7 @@ export class DocumentsDirectory {
     return active;
   });
   private readonly request = computed(() => ({
+    limit: this.pageSize(),
     filters: this.filters(),
     access: this.access(),
     listing: !this.documentId(),
@@ -232,6 +303,7 @@ export class DocumentsDirectory {
           this.documents.headers(),
           controller.signal,
           cursor,
+          request.limit,
         ).then((result) => {
           if (
             this.request() !== request ||

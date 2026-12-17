@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   Injectable,
@@ -64,7 +65,13 @@ class IssuanceCommands {
 
 @Component({
   selector: 'erp-purchase-issuance',
-  imports: [HlmButtonImports, Feedback, RouterLink, PurchaseBatchEvidence],
+  imports: [
+    ActionIcon,
+    HlmButtonImports,
+    Feedback,
+    RouterLink,
+    PurchaseBatchEvidence,
+  ],
   template: ` <section
     class="purchase-issuance"
     [attr.aria-labelledby]="'purchase-issuance-' + planId()"
@@ -82,7 +89,7 @@ class IssuanceCommands {
           variant="outline"
           [routerLink]="[issuedRoute, issued.plan_id, issued.batch_id]"
           [queryParams]="issuedScope()"
-        >
+          ><erp-action-icon action="open" />
           {{ t()('purchaseOpenIssued') }}
         </a>
         <a
@@ -90,7 +97,7 @@ class IssuanceCommands {
           variant="outline"
           [routerLink]="confirmationRoute"
           [queryParams]="{ plan: issued.plan_id }"
-        >
+          ><erp-action-icon action="open" />
           {{ t()('supplierConfirmationEntry') }}
         </a>
       </div>
@@ -115,6 +122,7 @@ class IssuanceCommands {
             <p>{{ t()('purchaseConfirmHelp') }}</p>
             <div class="mt-3 flex flex-wrap items-center gap-2">
               <button hlmBtn type="button" (click)="confirm()">
+                <erp-action-icon action="confirm" />
                 {{ t()(isRetry() ? 'purchaseRetry' : 'purchaseConfirm') }}
               </button>
               <button
@@ -123,6 +131,7 @@ class IssuanceCommands {
                 type="button"
                 (click)="reviewing.set(false)"
               >
+                <erp-action-icon action="cancel" />
                 {{ t()('purchaseCancelReview') }}
               </button>
             </div>
@@ -134,6 +143,7 @@ class IssuanceCommands {
             type="button"
             (click)="reviewing.set(true)"
           >
+            <erp-action-icon action="review" />
             {{ t()(isRetry() ? 'purchaseReviewRetry' : 'purchaseReview') }}
           </button>
         }
@@ -145,6 +155,7 @@ class IssuanceCommands {
         (click)="refresh()"
         [disabled]="busy() || !api.freshCredential()"
       >
+        <erp-action-icon action="review" />
         {{ t()('purchaseCheckBatch') }}
       </button>
     }

@@ -1,3 +1,5 @@
+import { ActionIcon } from './action-icon';
+import { RecordList, RecordCell } from './record-list';
 import {
   Component,
   computed,
@@ -70,6 +72,9 @@ const newLine = () =>
 @Component({
   selector: 'erp-partial-order-draft',
   imports: [
+    ActionIcon,
+    RecordList,
+    RecordCell,
     HlmInputImports,
     HlmButtonImports,
     Feedback,
@@ -145,6 +150,7 @@ const newLine = () =>
                   [disabled]="busy()"
                   (click)="removeLine(i)"
                 >
+                  <erp-action-icon action="remove" />
                   {{ t()('partialOrderRemoveLine') }} {{ i + 1 }}
                 </button>
               }
@@ -159,6 +165,7 @@ const newLine = () =>
                 [disabled]="busy()"
                 (click)="addLine()"
               >
+                <erp-action-icon action="create" />
                 {{ t()('partialOrderAddLine') }}
               </button>
             }
@@ -167,6 +174,7 @@ const newLine = () =>
               type="submit"
               [disabled]="busy() || !customer() || !products().length"
             >
+              <erp-action-icon action="save" />
               {{ t()('salesSaveDraft') }}
             </button>
             <button
@@ -176,6 +184,7 @@ const newLine = () =>
               [disabled]="busy()"
               (click)="closed.emit()"
             >
+              <erp-action-icon action="cancel" />
               {{ t()('partialOrderClose') }}
             </button>
           </div>
@@ -185,30 +194,33 @@ const newLine = () =>
           {{ t()('customer') }}:
           <strong>{{ order.customer.code }} · {{ order.customer.name }}</strong>
         </p>
-        <table class="workspace-table partial-lines">
-          <caption>
-            {{
-              t()('partialOrderSavedLines')
-            }}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">{{ t()('planningProduct') }}</th>
-              <th scope="col">{{ t()('partialOrderPieces') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (line of order.lines; track line.id) {
-              <tr>
-                <th scope="row">
-                  <span class="technical">{{ line.sku }}</span> ·
-                  {{ line.name }} ({{ line.product_revision }})
-                </th>
-                <td>{{ line.pieces }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <erp-record-list
+          key="id"
+          [caption]="t()('partialOrderSavedLines')"
+          [rows]="order.lines"
+        >
+          <ng-template
+            [erpCellOf]="order.lines"
+            [sortValue]="(line) => line.sku"
+            erpCell="planningProduct"
+            [label]="t()('planningProduct')"
+            let-line
+          >
+            <span class="technical">{{ line.sku }}</span> · {{ line.name }} ({{
+              line.product_revision
+            }})
+          </ng-template>
+          <ng-template
+            [erpCellOf]="order.lines"
+            [sortValue]="(line) => +line.pieces"
+            erpCell="partialOrderPieces"
+            [label]="t()('partialOrderPieces')"
+            let-line
+            numeric
+          >
+            {{ line.pieces }}
+          </ng-template>
+        </erp-record-list>
         @if (order.status === 'confirmed') {
           <p role="status">
             {{ t()('partialOrderConfirmed') }}:
@@ -227,6 +239,7 @@ const newLine = () =>
               [disabled]="busy()"
               (click)="confirm(order)"
             >
+              <erp-action-icon action="confirm" />
               {{ t()('partialOrderConfirm') }}
             </button>
           } @else {
@@ -248,6 +261,7 @@ const newLine = () =>
             [disabled]="busy()"
             (click)="restart()"
           >
+            <erp-action-icon action="create" />
             {{ t()('partialOrderNew') }}
           </button>
           <button
@@ -257,6 +271,7 @@ const newLine = () =>
             [disabled]="busy()"
             (click)="closed.emit()"
           >
+            <erp-action-icon action="cancel" />
             {{ t()('partialOrderClose') }}
           </button>
         </div>

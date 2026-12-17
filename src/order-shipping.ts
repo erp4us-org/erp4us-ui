@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -68,6 +69,7 @@ const maxSerials = 200;
 @Component({
   selector: 'erp-order-shipping',
   imports: [
+    ActionIcon,
     HlmInputImports,
     HlmButtonImports,
     Feedback,
@@ -136,6 +138,7 @@ const maxSerials = 200;
                   [disabled]="noteBusy() === shipment.id"
                   (click)="openNote(shipment)"
                 >
+                  <erp-action-icon action="file" />
                   {{
                     t()('orderShippingOpenNote').replace(
                       '{note}',
@@ -167,6 +170,7 @@ const maxSerials = 200;
             aria-controls="order-shipping-panel"
             (click)="toggle()"
           >
+            <erp-action-icon action="dispatch" />
             {{ t()('orderShippingStart') }}
           </button>
         </div>
@@ -258,6 +262,7 @@ const maxSerials = 200;
                   [disabled]="busy()"
                   (click)="ship()"
                 >
+                  <erp-action-icon action="dispatch" />
                   {{
                     t()('orderShippingConfirm').replace(
                       '{count}',
@@ -272,6 +277,7 @@ const maxSerials = 200;
                   [disabled]="busy()"
                   (click)="toggle()"
                 >
+                  <erp-action-icon action="cancel" />
                   {{ t()('orderShippingCancel') }}
                 </button>
               </div>
@@ -304,6 +310,7 @@ const maxSerials = 200;
           }
           @if (readFailed()) {
             <button hlmBtn variant="outline" type="button" (click)="load()">
+              <erp-action-icon action="retry" />
               {{ t()('orderShippingRetry') }}
             </button>
           }
@@ -353,12 +360,18 @@ export class OrderShipping {
   protected readonly String = String;
   protected readonly format = inject(Values).format;
   protected readonly lineKey = (line: { lineId: string }) => line.lineId;
-  private figure<T>(key: string, label: Message, value: (row: T) => string) {
-    return { key, label: this.t()(label), numeric: true, value };
+  private figure<T>(key: string, label: Message, amount: (row: T) => string) {
+    const { quantity } = this.format();
+    return {
+      key,
+      label: this.t()(label),
+      numeric: true,
+      value: (row: T) => quantity(amount(row)),
+      sort: (row: T) => Number(amount(row)),
+    };
   }
   protected readonly lineColumns = computed(
     (): RecordColumn<Fulfillment['lines'][number]>[] => {
-      const { quantity } = this.format();
       return [
         {
           key: 'line',
@@ -366,17 +379,14 @@ export class OrderShipping {
           header: true,
           value: (line) => this.lineName(line.lineId),
         },
-        this.figure('ordered', 'orderShippingOrdered', (l) =>
-          quantity(l.ordered),
-        ),
-        this.figure('shipped', 'orderShippingDone', (l) => quantity(l.shipped)),
-        this.figure('open', 'orderShippingOpen', (l) => quantity(l.open)),
+        this.figure('ordered', 'orderShippingOrdered', (l) => l.ordered),
+        this.figure('shipped', 'orderShippingDone', (l) => l.shipped),
+        this.figure('open', 'orderShippingOpen', (l) => l.open),
       ];
     },
   );
   protected readonly shipColumns = computed(
     (): RecordColumn<ShippableLine>[] => {
-      const { quantity } = this.format();
       return [
         {
           key: 'line',
@@ -384,11 +394,17 @@ export class OrderShipping {
           header: true,
           value: (line) => this.lineName(line.lineId),
         },
-        this.figure('ready', 'orderShippingReady', (l) => quantity(l.ready)),
-        this.figure('waiting', 'orderShippingWaiting', (l) =>
-          quantity(l.outstanding),
-        ),
-        { key: 'now', label: this.t()('orderShippingNow'), numeric: true },
+        this.figure('ready', 'orderShippingReady', (l) => l.ready),
+        this.figure('waiting', 'orderShippingWaiting', (l) => l.outstanding),
+        {
+          key: 'now',
+          label: this.t()('orderShippingNow'),
+          numeric: true,
+          sort: (_, index) => {
+            const value = this.quantities.at(index)?.value;
+            return value ? Number(value) : null;
+          },
+        },
       ];
     },
   );

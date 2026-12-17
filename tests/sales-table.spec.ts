@@ -394,7 +394,7 @@ test('fixture: combined Sales rows keep their kind, filter and owner page throug
     }),
   ).toBeVisible();
   await expect(partialLink).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Next page' })).toBeDisabled();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
   expect(

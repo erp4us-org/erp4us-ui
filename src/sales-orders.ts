@@ -1,3 +1,5 @@
+import { ActionIcon, RowAction } from './action-icon';
+import { ActionGroup } from './action-group';
 import {
   afterNextRender,
   Component,
@@ -52,6 +54,7 @@ import { SalesDispatch } from './sales-dispatch';
 import { recordScopeQuery } from './record-links';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
+import { PageStepper, type PageSize } from './page-stepper';
 
 interface Customer {
   id: string;
@@ -82,7 +85,8 @@ class SalesDirectoryHistory {
     scope: ReturnType<ArticleApi['scopedContext']>;
     filter: SalesFilter | null;
     customer: string | null;
-    cursor?: SalesDirectoryCursor;
+    cursors: readonly SalesDirectoryCursor[];
+    size: PageSize;
   };
 
   constructor() {
@@ -95,7 +99,8 @@ class SalesDirectoryHistory {
   remember(
     filter: SalesFilter | null,
     customer: string | null,
-    cursor?: SalesDirectoryCursor,
+    cursors: readonly SalesDirectoryCursor[],
+    size: PageSize,
   ) {
     const key = crypto.randomUUID();
     this.entry = {
@@ -103,7 +108,8 @@ class SalesDirectoryHistory {
       scope: this.api.scopedContext(),
       filter,
       customer,
-      cursor,
+      cursors,
+      size,
     };
     const state = this.location.getState();
     this.location.replaceState(this.router.url, '', {
@@ -125,6 +131,9 @@ class SalesDirectoryHistory {
 
 @Component({
   imports: [
+    ActionIcon,
+    RowAction,
+    ActionGroup,
     HlmInputImports,
     HlmButtonImports,
     FormsModule,
@@ -135,6 +144,7 @@ class SalesDirectoryHistory {
     FilterBar,
     ListPanel,
     PageHeading,
+    PageStepper,
     StatusLabel,
     ProductionExecution,
     SalesDispatch,
@@ -148,20 +158,32 @@ class SalesDirectoryHistory {
       [title]="t()('salesOrderList')"
       [description]="t()('salesIntro')"
     >
-      @if (canReadOrders() && api.canCreateSalesDraft() && !draftOpen()) {
-        <button hlmBtn type="button" (click)="openDraft()">
-          {{ t()('salesNewDraft') }}
-        </button>
-      }
-      @if (canReadOrders() && api.canCreateSalesDraft() && !partialOpen()) {
-        <button
-          hlmBtn
-          variant="outline"
-          type="button"
-          (click)="partialOpen.set(true)"
-        >
-          {{ t()('partialOrderNew') }}
-        </button>
+      @if (
+        canReadOrders() &&
+        api.canCreateSalesDraft() &&
+        !(draftOpen() && partialOpen())
+      ) {
+        <erp-action-group>
+          @if (!draftOpen()) {
+            <button hlmBtn type="button" (click)="openDraft()">
+              <erp-action-icon action="create" />
+              {{ t()('salesNewDraft') }}
+            </button>
+          }
+          @if (!partialOpen()) {
+            <ng-template #secondary>
+              <button
+                hlmBtn
+                variant="outline"
+                type="button"
+                (click)="partialOpen.set(true)"
+              >
+                <erp-action-icon action="create" />
+                {{ t()('partialOrderNew') }}
+              </button>
+            </ng-template>
+          }
+        </erp-action-group>
       }
     </erp-page-heading>
     @if (goals.savedOffersGoal()) {
@@ -213,6 +235,7 @@ class SalesDirectoryHistory {
               (click)="moreCustomers(cursor)"
               [disabled]="saving() || !!saved()"
             >
+              <erp-action-icon action="next" />
               {{ t()('salesNextCustomers') }}
             </button>
           }
@@ -277,6 +300,7 @@ class SalesDirectoryHistory {
                 type="button"
                 (click)="newDraft()"
               >
+                <erp-action-icon action="create" />
                 {{ t()('salesNewDraft') }}
               </button>
             } @else {
@@ -285,6 +309,7 @@ class SalesDirectoryHistory {
                 type="submit"
                 [disabled]="saving() || !draftCustomer() || !products().length"
               >
+                <erp-action-icon action="save" />
                 {{ t()('salesSaveDraft') }}
               </button>
             }
@@ -337,6 +362,7 @@ class SalesDirectoryHistory {
         />
         <erp-sales-customer-search
           #customerSearch
+          class="contents"
           fieldId="sales-directory-customer-query"
           [external]="true"
           [disabled]="confirmationPending()"
@@ -351,7 +377,7 @@ class SalesDirectoryHistory {
         @let message = listMessage();
         @let retryable =
           message === 'unavailable' || message === 'salesSearchUnavailable';
-        <div>
+        <div class="contents">
           @if (message !== 'busy') {
             <erp-feedback
               [tone]="retryable ? 'error' : 'neutral'"
@@ -366,12 +392,15 @@ class SalesDirectoryHistory {
               (click)="retryOrders()"
               [disabled]="confirmationPending()"
             >
+              <erp-action-icon action="retry" />
               {{ t()('salesRetryList') }}
             </button>
           }
         </div>
         @if (message === 'busy' || orders().items.length) {
           <erp-record-list
+            listId="sales-orders"
+            [pageOnly]="!!orders().next || cursors().length > 0"
             [caption]="t()('salesSavedOrders')"
             [hideCaption]="true"
             [columns]="columns()"
@@ -426,6 +455,7 @@ class SalesDirectoryHistory {
                     (click)="review(order)"
                     [disabled]="confirmationPending()"
                   >
+                    <erp-action-icon action="review" />
                     {{ t()('salesReviewConfirmation') }}
                   </button>
                 }
@@ -435,6 +465,8 @@ class SalesDirectoryHistory {
                   api.canReadReservation()
                 ) {
                   <a
+                    erpRowAction="reservation"
+                    [label]="t()('reservationLink')"
                     [routerLink]="[
                       salesOrdersRoute,
                       order.id,
@@ -442,8 +474,7 @@ class SalesDirectoryHistory {
                       order.line.id,
                     ]"
                     [queryParams]="orderScope()"
-                    >{{ t()('reservationLink') }}</a
-                  >
+                  ></a>
                 }
                 @if (canOpenExecution(order)) {
                   <button
@@ -459,6 +490,7 @@ class SalesDirectoryHistory {
                     "
                     (click)="toggleExecution(order)"
                   >
+                    <erp-action-icon action="open" />
                     {{ preview.texts().details }}
                   </button>
                 }
@@ -466,18 +498,18 @@ class SalesDirectoryHistory {
             </ng-template>
           </erp-record-list>
         }
-        @if (orders().next; as cursor) {
-          <div class="mt-3 flex flex-wrap items-center gap-2">
-            <button
-              hlmBtn
-              variant="outline"
-              type="button"
-              (click)="moreOrders(cursor)"
-              [disabled]="confirmationPending()"
-            >
-              {{ t()('nextPage') }}
-            </button>
-          </div>
+        @if (directorySource() || message === 'busy') {
+          <erp-page-stepper
+            [page]="cursors().length + 1"
+            [pageSize]="size()"
+            [resizable]="!legacyList()"
+            [busy]="confirmationPending() || message === 'busy'"
+            [complete]="!!directorySource()"
+            [hasNext]="!!orders().next"
+            (next)="forward()"
+            (previous)="backward()"
+            (pageSizeChange)="size.set($event); moreOrders()"
+          />
         }
       </section>
       @if (executionOrder(); as order) {
@@ -590,6 +622,7 @@ class SalesDirectoryHistory {
               (click)="confirm()"
               [disabled]="confirmationPending()"
             >
+              <erp-action-icon action="confirm" />
               {{ t()('salesConfirm') }}
             </button>
             <button
@@ -599,6 +632,7 @@ class SalesDirectoryHistory {
               (click)="cancelReview()"
               [disabled]="confirmationPending()"
             >
+              <erp-action-icon action="cancel" />
               {{ t()('salesCancelReview') }}
             </button>
           </div>
@@ -656,9 +690,16 @@ export class SalesOrders {
       const t = this.t();
       const format = this.format();
       return [
-        { key: 'order', label: t('salesOrderNumber'), header: true },
+        {
+          key: 'order',
+          label: t('salesOrderNumber'),
+          header: true,
+          summary: 'reference',
+          sort: (row) => this.orderReference(row.order),
+        },
         {
           key: 'customer',
+          summary: 'title',
           label: t('customer'),
           value: ({ order }) =>
             `${order.customer.code} · ${order.customer.name}`,
@@ -681,7 +722,14 @@ export class SalesOrders {
         },
         {
           key: 'total',
+          summary: 'figure',
           label: t('salesOrderTotal'),
+          sort: (row) =>
+            row.kind === 'legacy'
+              ? Number(row.order.total)
+              : row.total == null
+                ? null
+                : Number(row.total),
           numeric: true,
           value: (row) =>
             row.kind === 'legacy'
@@ -690,9 +738,15 @@ export class SalesOrders {
                 ? format.money(row.total)
                 : t('salesTotalUnavailable'),
         },
-        { key: 'status', label: t('salesOrderStatus') },
+        {
+          key: 'status',
+          label: t('salesOrderStatus'),
+          summary: 'status',
+          sort: (row) =>
+            t(this.salesStatus('salesOrder', row.order.status).label),
+        },
         ...(this.showActions()
-          ? [{ key: 'actions', label: t('salesActions') }]
+          ? [{ key: 'actions', label: t('salesActions'), hiddenLabel: true }]
           : []),
       ];
     },
@@ -817,7 +871,8 @@ export class SalesOrders {
   private customerLoad?: AbortController;
   private command?: { identity: string; id: string };
   private confirmationId?: string;
-  private after?: SalesDirectoryCursor;
+  protected readonly cursors = signal<readonly SalesDirectoryCursor[]>([]);
+  protected readonly size = signal<PageSize>(25);
 
   protected readonly draftOpen = signal(false);
   protected readonly partialOpen = signal(false);
@@ -864,7 +919,7 @@ export class SalesOrders {
       this.filterField.reset();
       this.filterValue.reset();
       this.directorySource.set(null);
-      this.after = undefined;
+      this.cursors.set([]);
       this.productIndex = 0;
       this.customerIndex = 0;
       this.saving.set(false);
@@ -875,14 +930,15 @@ export class SalesOrders {
       untracked(() => {
         if (pendingGoal?.scope === scope) this.openGoal(pendingGoal.number);
         else if (restored?.scope === scope) {
-          const { filter, customer, cursor } = restored;
+          const { filter, customer, cursors, size } = restored;
+          this.size.set(size);
           if (filter) {
             this.filterField.setValue(filter.field);
             this.filterValue.setValue(filter.value);
           }
           this.appliedFilter.set(filter);
           this.appliedCustomer.set(customer);
-          void this.moreOrders(cursor);
+          void this.moreOrders(cursors);
         } else void this.moreOrders();
         restored = undefined;
         pendingGoal = undefined;
@@ -927,7 +983,8 @@ export class SalesOrders {
       this.history.remember(
         this.appliedFilter(),
         this.appliedCustomer(),
-        this.after,
+        this.cursors(),
+        this.size(),
       );
   }
 
@@ -989,17 +1046,25 @@ export class SalesOrders {
   }
 
   protected retryOrders() {
-    void this.moreOrders(this.after);
+    void this.moreOrders(this.cursors());
   }
 
-  async moreOrders(cursor?: SalesDirectoryCursor) {
+  protected forward() {
+    const next = this.orders().next;
+    if (next) void this.moreOrders([...this.cursors(), next]);
+  }
+  protected backward() {
+    void this.moreOrders(this.cursors().slice(0, -1));
+  }
+
+  async moreOrders(cursors: readonly SalesDirectoryCursor[] = []) {
     const access = this.currentAccess();
     if (!access) return;
     this.orderLoad?.abort();
     this.orderLoad = new AbortController();
     const signal = AbortSignal.any([access.signal, this.orderLoad.signal]);
     const filter = this.appliedFilter();
-    this.after = cursor;
+    this.cursors.set(cursors);
     this.cancelReview();
     this.executionSelection.set(null);
     this.orders.set({ items: [], next: null });
@@ -1009,7 +1074,8 @@ export class SalesOrders {
       access.headers,
       signal,
       filter,
-      cursor,
+      cursors.at(-1),
+      this.size(),
     );
     if (signal.aborted || this.currentAccess() !== access) return;
     if (result.kind !== 'ready') {

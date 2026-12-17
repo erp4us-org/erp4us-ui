@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   ElementRef,
@@ -85,7 +86,14 @@ type Snapshot = {
 };
 
 @Component({
-  imports: [DatePipe, Feedback, PageHeading, ReactiveFormsModule, RouterLink],
+  imports: [
+    ActionIcon,
+    DatePipe,
+    Feedback,
+    PageHeading,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   templateUrl: './order-admission-workspace.html',
   styles: `
     section {

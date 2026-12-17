@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -95,6 +96,7 @@ const maxReason = 500;
 @Component({
   selector: 'erp-sales-order-actions',
   imports: [
+    ActionIcon,
     HlmTextareaImports,
     HlmInputImports,
     HlmButtonImports,
@@ -102,34 +104,6 @@ const maxReason = 500;
     ReactiveFormsModule,
   ],
   template: `
-    <div class="mt-3 flex flex-wrap items-center gap-2">
-      @if (canChange()) {
-        <button
-          hlmBtn
-          variant="outline"
-          type="button"
-          [attr.aria-expanded]="mode() === 'change'"
-          aria-controls="sales-order-change"
-          [disabled]="busy()"
-          (click)="open('change')"
-        >
-          {{ t()('salesOrderChange') }}
-        </button>
-      }
-      @if (canCancel()) {
-        <button
-          hlmBtn
-          variant="outline"
-          type="button"
-          [attr.aria-expanded]="mode() === 'cancel'"
-          aria-controls="sales-order-cancel"
-          [disabled]="busy()"
-          (click)="open('cancel')"
-        >
-          {{ t()('salesOrderCancel') }}
-        </button>
-      }
-    </div>
     @if (mode() === 'change') {
       <form
         id="sales-order-change"
@@ -245,6 +219,7 @@ const maxReason = 500;
                   (i + 1)
                 "
               >
+                <erp-action-icon action="remove" />
                 {{ t()('quotationRemoveLine') }}
               </button>
             </fieldset>
@@ -262,6 +237,7 @@ const maxReason = 500;
               "
               (click)="addNew()"
             >
+              <erp-action-icon action="create" />
               {{ t()('quotationAddLine') }}
             </button>
           }
@@ -272,6 +248,7 @@ const maxReason = 500;
           aria-describedby="sales-order-change-help"
           [disabled]="busy()"
         >
+          <erp-action-icon action="save" />
           {{ t()('salesOrderSaveChange') }}
         </button>
       </form>
@@ -301,7 +278,17 @@ const maxReason = 500;
           aria-describedby="sales-order-cancel-help"
           [disabled]="busy()"
         >
+          <erp-action-icon action="stop" />
           {{ t()('salesOrderConfirmCancel') }}
+        </button>
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="busy()"
+          (click)="open('cancel')"
+        >
+          <erp-action-icon action="back" /> {{ t()('salesKeepOrder') }}
         </button>
       </form>
     }
@@ -311,6 +298,7 @@ const maxReason = 500;
     />
     @if (message() === 'salesOrderCommandStale') {
       <button hlmBtn variant="outline" type="button" (click)="saved.emit()">
+        <erp-action-icon action="retry" />
         {{ t()('salesRetryOrder') }}
       </button>
     }
@@ -365,15 +353,15 @@ export class SalesOrderActions {
   private readonly permissions = computed(
     () => this.api.grant()?.permissions ?? [],
   );
-  protected readonly canChange = computed(() =>
+  readonly canChange = computed(() =>
     this.permissions().includes(salesOrderChangeGrant),
   );
-  protected readonly canCancel = computed(() =>
+  readonly canCancel = computed(() =>
     this.permissions().includes(salesOrderCancelGrant),
   );
-  protected readonly mode = signal<'change' | 'cancel' | null>(null);
+  readonly mode = signal<'change' | 'cancel' | null>(null);
   protected readonly message = signal<Message | null>(null);
-  protected readonly busy = computed(() => this.message() === 'busy');
+  readonly busy = computed(() => this.message() === 'busy');
   protected readonly deliveryDate = new FormControl('', { nonNullable: true });
   protected readonly quantities = new FormRecord<FormControl<string>>({});
   protected readonly removed = new FormRecord<FormControl<boolean>>({});
@@ -493,7 +481,7 @@ export class SalesOrderActions {
     return lines;
   }
 
-  protected open(mode: 'change' | 'cancel') {
+  open(mode: 'change' | 'cancel') {
     this.mode.update((current) => (current === mode ? null : mode));
     this.message.set(null);
   }

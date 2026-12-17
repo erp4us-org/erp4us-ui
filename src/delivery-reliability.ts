@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -32,7 +33,7 @@ const notices: Record<Exclude<ReadState['kind'], 'verified'>, Message> = {
 
 @Component({
   selector: 'erp-delivery-reliability',
-  imports: [HlmButtonImports, Feedback],
+  imports: [ActionIcon, HlmButtonImports, Feedback],
   templateUrl: './delivery-reliability.html',
   styleUrl: './procurement-review.css',
   styles: `

@@ -56,13 +56,13 @@ type Definition = {
   readonly icon: ProcessStage['icon'];
 };
 
-const salesDefinitions: Record<SalesStep, Definition> = {
+export const salesDefinitions: Record<SalesStep, Definition> = {
   quotation: { label: 'stageQuotation', icon: LucideFileText },
   order: { label: 'stageOrder', icon: LucideClipboardList },
   reservation: { label: 'stageReservation', icon: LucidePackageCheck },
   shipment: { label: 'stageShipment', icon: LucideTruck },
 };
-const purchaseDefinitions: Record<PurchaseStep, Definition> = {
+export const purchaseDefinitions: Record<PurchaseStep, Definition> = {
   need: { label: 'stageNeed', icon: LucideListChecks },
   'purchase-order': { label: 'stagePurchaseOrder', icon: LucideShoppingCart },
   confirmation: { label: 'stageConfirmation', icon: LucideClipboardCheck },

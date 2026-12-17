@@ -35,9 +35,11 @@
     <p>{{ t()('quoteIntro') }}</p>
     <div class="actions">
       <button type="button" (click)="load(samplePack)">
+        <erp-action-icon action="file" />
         {{ t()('quotePackExample') }}
       </button>
       <button type="button" (click)="load(sampleService)">
+        <erp-action-icon action="file" />
         {{ t()('quoteServiceExample') }}
       </button>
     </div>
@@ -273,6 +275,7 @@
                 review(reviewedSave ? 'half-up-save' : 'policy-versioned')
               "
             >
+              <erp-action-icon action="preview" />
               {{
                 t()(
                   reviewedSave
@@ -288,10 +291,12 @@
             primary !== 'configured-units'
           ) {
             <button type="button" (click)="review('configured-units')">
+              <erp-action-icon action="preview" />
               {{ t()('supplierQuoteConfiguredPreview') }}
             </button>
           }
           <button type="submit" class="primary">
+            <erp-action-icon action="save" />
             {{
               t()(
                 primary === 'configured-units'
@@ -332,6 +337,7 @@
       <p>{{ t()('supplierQuotePendingId') }}: {{ pending.id }}</p>
       @if (owner.canRetry()) {
         <button type="button" [disabled]="owner.busy()" (click)="owner.save()">
+          <erp-action-icon action="retry" />
           {{ t()('supplierQuoteRetry') }}
         </button>
       }
@@ -341,6 +347,7 @@
           [disabled]="owner.busy()"
           (click)="read(pending.id, pending.view)"
         >
+          <erp-action-icon action="review" />
           {{ t()('supplierQuoteCheckPending') }}
         </button>
       }
@@ -394,6 +401,7 @@
             [disabled]="owner.busy()"
             (click)="save()"
           >
+            <erp-action-icon action="confirm" />
             {{
               t()(
                 review.view === 'configured-units'
@@ -428,6 +436,7 @@
         }
         <div class="actions">
           <button type="submit" [disabled]="owner.busy()">
+            <erp-action-icon action="open" />
             {{ t()('supplierQuoteRead') }}
           </button>
           <button
@@ -435,6 +444,7 @@
             [disabled]="owner.busy()"
             (click)="read(draftId.value.trim(), 'policy-versioned')"
           >
+            <erp-action-icon action="open" />
             {{ t()('supplierQuotePolicyRead') }}
           </button>
           @if (owner.configuredUnitsEnabled()) {
@@ -443,6 +453,7 @@
               [disabled]="owner.busy()"
               (click)="read(draftId.value.trim(), 'configured-units')"
             >
+              <erp-action-icon action="open" />
               {{ t()('supplierQuoteConfiguredRead') }}
             </button>
           }

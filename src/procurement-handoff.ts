@@ -1,3 +1,5 @@
+import { ActionIcon } from './action-icon';
+import { RecordList, RecordCell } from './record-list';
 import {
   Component,
   effect,
@@ -38,6 +40,9 @@ interface Access {
 @Component({
   selector: 'erp-procurement-handoff',
   imports: [
+    ActionIcon,
+    RecordList,
+    RecordCell,
     Feedback,
     ProcurementTermsPanel,
     PurchaseIssuancePanel,
@@ -65,30 +70,34 @@ interface Access {
           </p>
           @if (draft(); as proposal) {
             <p>{{ t()('procurementDraftId') }}: {{ proposal.proposal_id }}</p>
-            <table [attr.aria-label]="t()('procurementDraft')">
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('sku') }}</th>
-                  <th scope="col">{{ t()('materialToBuy') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (
-                  line of proposal.lines;
-                  track line.sku + '/' + (line.revision ?? '')
-                ) {
-                  <tr>
-                    <th scope="row">
-                      {{ line.sku }}
-                      @if (line.revision) {
-                        · {{ line.revision }}
-                      }
-                    </th>
-                    <td>{{ line.pieces }} {{ line.unit }}</td>
-                  </tr>
+            <erp-record-list
+              [caption]="t()('procurementDraft')"
+              [hideCaption]="true"
+              [rows]="proposal.lines"
+            >
+              <ng-template
+                [erpCellOf]="proposal.lines"
+                [sortValue]="(line) => line.sku"
+                erpCell="sku"
+                [label]="t()('sku')"
+                let-line
+              >
+                {{ line.sku }}
+                @if (line.revision) {
+                  · {{ line.revision }}
                 }
-              </tbody>
-            </table>
+              </ng-template>
+              <ng-template
+                [erpCellOf]="proposal.lines"
+                [sortValue]="(line) => +line.pieces"
+                erpCell="materialToBuy"
+                [label]="t()('materialToBuy')"
+                let-line
+                numeric
+              >
+                {{ line.pieces }} {{ line.unit }}
+              </ng-template>
+            </erp-record-list>
             <erp-procurement-terms
               [draft]="proposal"
               [locked]="
@@ -104,11 +113,13 @@ interface Access {
               (click)="refresh.update((n) => n + 1)"
               [disabled]="busy()"
             >
+              <erp-action-icon action="retry" />
               {{ t()('procurementRefresh') }}
             </button>
           }
         } @else if (hasShortages() && api.canSendMaterialPlan()) {
           <button type="button" (click)="send()" [disabled]="busy()">
+            <erp-action-icon action="send" />
             {{ t()('procurementSend') }}
           </button>
         } @else if (!hasShortages()) {
@@ -134,19 +145,7 @@ interface Access {
       }
     </section>
   `,
-  styles: [
-    `
-      .procurement table {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      .procurement th,
-      .procurement td {
-        padding: 0.4rem;
-        text-align: left;
-      }
-    `,
-  ],
+  styles: [``],
 })
 export class ProcurementHandoffPanel {
   readonly api = inject(ArticleApi);

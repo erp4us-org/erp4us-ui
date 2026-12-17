@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -49,7 +50,13 @@ type Receipt = NonNullable<ReturnType<typeof decodeReplenishment>>;
 
 @Component({
   selector: 'erp-partial-replenishment',
-  imports: [Feedback, PartialWarehousePicker, ReactiveFormsModule, RouterLink],
+  imports: [
+    ActionIcon,
+    Feedback,
+    PartialWarehousePicker,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   templateUrl: './partial-replenishment.html',
   styleUrl: './partial-fulfillment.css',
 })

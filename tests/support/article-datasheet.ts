@@ -56,6 +56,7 @@ export async function uploadDatasheet(
       .getByRole('button', { name: 'Upload and publish', exact: true })
       .press('Enter');
   } else {
+    await page.getByRole('button', { name: 'More actions' }).press('Enter');
     await page.getByRole('button', { name: 'Add new version' }).press('Enter');
     await page.locator('#document-upload-files').setInputFiles(file);
     await page

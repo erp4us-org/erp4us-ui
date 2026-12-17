@@ -1,9 +1,9 @@
+import { ActionIcon } from './action-icon';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideCalendarCheck, LucidePackageOpen } from '@lucide/angular';
+import { LucideCalendarCheck } from '@lucide/angular';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
-import { HlmTableImports } from '@spartan-ng/helm/table';
 import { stepBy } from './actor-name';
 import { ArticleApi, salesOrderRead } from './article-api';
 import type { Message } from './messages';
@@ -17,14 +17,13 @@ import {
 } from './order-purchasing-api';
 import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
 import { Preferences } from './preferences';
-import { purchaseProcess } from './process-stages';
+import { purchaseDefinitions, purchaseProcess } from './process-stages';
 import { ProcessStrip } from './process-strip';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { RecordLayout } from './record-layout';
 import { recordScopeQuery } from './record-links';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { salesOrdersRoute } from './sales-api';
-import { TableScroll } from './table-scroll';
 import { TaskNavigator, type WorkTask } from './task-navigator';
 import {
   Feedback,
@@ -57,9 +56,9 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
  */
 @Component({
   imports: [
+    ActionIcon,
     Feedback,
     HlmButtonImports,
-    HlmTableImports,
     ListPanel,
     PageHeading,
     ProcessStrip,
@@ -68,7 +67,6 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
     RecordList,
     RouterLink,
     StatusLabel,
-    TableScroll,
     TaskNavigator,
   ],
   host: { class: 'grid min-w-0 gap-(--section-gap)' },
@@ -93,6 +91,7 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
         <erp-feedback tone="error" [message]="t()(notice)" />
         @if (notice === 'goodsReceiptUnavailable') {
           <button hlmBtn variant="outline" type="button" (click)="retry()">
+            <erp-action-icon action="retry" />
             {{ t()('goodsReceiptRetry') }}
           </button>
         }
@@ -176,68 +175,75 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
           headingId="goods-receipt-lines-heading"
           [title]="t()('goodsReceiptLines')"
         >
-          <erp-table-scroll labelledBy="goods-receipt-lines-heading">
-            <table
-              hlmTable
-              class="min-w-[36rem]"
-              aria-labelledby="goods-receipt-lines-heading"
+          <erp-record-list
+            listId="goods-receipt.lines"
+            [caption]="t()('goodsReceiptLines')"
+            [hideCaption]="true"
+            [rows]="lines()"
+            key="lineId"
+          >
+            <ng-template
+              [erpCellOf]="lines()"
+              [sortValue]="(line) => line.name"
+              erpCell="goodsReceiptArticle"
+              [label]="t()('goodsReceiptArticle')"
+              let-line
             >
-              <thead hlmTHead>
-                <tr hlmTr>
-                  <th hlmTh scope="col">{{ t()('goodsReceiptArticle') }}</th>
-                  <th hlmTh scope="col" class="text-end">
-                    {{ t()('goodsReceiptOrdered') }}
-                  </th>
-                  @if (selected(); as receipt) {
-                    <th hlmTh scope="col" class="text-end">
-                      {{ t()('goodsReceiptThisReceipt') }}
-                    </th>
-                  }
-                  <th hlmTh scope="col" class="text-end">
-                    {{ t()('goodsReceiptReceived') }}
-                  </th>
-                  <th hlmTh scope="col" class="text-end">
-                    {{ t()('goodsReceiptOpen') }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody hlmTBody>
-                @for (line of lines(); track line.lineId) {
-                  <tr hlmTr>
-                    <th
-                      scope="row"
-                      class="p-2 text-start align-top font-normal"
-                    >
-                      <bdi class="block font-medium">{{ line.name }}</bdi>
-                      <span
-                        class="block font-mono text-xs text-muted-foreground"
-                        ><bdi>{{ line.sku }}</bdi>
-                        @if (line.version) {
-                          · <bdi>{{ line.version }}</bdi>
-                        } @else if (line.revision) {
-                          · <bdi>{{ line.revision }}</bdi>
-                        }
-                      </span>
-                    </th>
-                    <td hlmTd class="text-end align-top">
-                      {{ format().quantity(line.ordered, 'EA') }}
-                    </td>
-                    @if (selected()) {
-                      <td hlmTd class="text-end align-top font-semibold">
-                        {{ format().quantity(line.now, 'EA') }}
-                      </td>
-                    }
-                    <td hlmTd class="text-end align-top">
-                      {{ format().quantity(line.received, 'EA') }}
-                    </td>
-                    <td hlmTd class="text-end align-top">
-                      {{ format().quantity(line.open, 'EA') }}
-                    </td>
-                  </tr>
+              <bdi class="block font-medium">{{ line.name }}</bdi>
+              <span class="block font-mono text-xs text-muted-foreground"
+                ><bdi>{{ line.sku }}</bdi>
+                @if (line.version) {
+                  · <bdi>{{ line.version }}</bdi>
+                } @else if (line.revision) {
+                  · <bdi>{{ line.revision }}</bdi>
                 }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+              </span>
+            </ng-template>
+            <ng-template
+              [erpCellOf]="lines()"
+              [sortValue]="(line) => +line.ordered"
+              erpCell="goodsReceiptOrdered"
+              [label]="t()('goodsReceiptOrdered')"
+              let-line
+              numeric
+            >
+              {{ format().quantity(line.ordered, 'EA') }}
+            </ng-template>
+            @if (selected()) {
+              <ng-template
+                [erpCellOf]="lines()"
+                [sortValue]="(line) => +line.now"
+                erpCell="goodsReceiptThisReceipt"
+                [label]="t()('goodsReceiptThisReceipt')"
+                let-line
+                numeric
+              >
+                <strong>
+                  {{ format().quantity(line.now, 'EA') }}
+                </strong>
+              </ng-template>
+            }
+            <ng-template
+              [erpCellOf]="lines()"
+              [sortValue]="(line) => +line.received"
+              erpCell="goodsReceiptReceived"
+              [label]="t()('goodsReceiptReceived')"
+              let-line
+              numeric
+            >
+              {{ format().quantity(line.received, 'EA') }}
+            </ng-template>
+            <ng-template
+              [erpCellOf]="lines()"
+              [sortValue]="(line) => +line.open"
+              erpCell="goodsReceiptOpen"
+              [label]="t()('goodsReceiptOpen')"
+              let-line
+              numeric
+            >
+              {{ format().quantity(line.open, 'EA') }}
+            </ng-template>
+          </erp-record-list>
         </section>
 
         <section
@@ -289,7 +295,9 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
                     class="-ms-2 mt-1"
                     [routerLink]="[route, order.id, receipt.id]"
                     [queryParams]="scopeQuery()"
-                    >{{ t()('goodsReceiptOpenBooking') }}</a
+                    ><erp-action-icon action="open" />{{
+                      t()('goodsReceiptOpenBooking')
+                    }}</a
                   >
                 }
               </li>
@@ -305,6 +313,7 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
         [title]="t()('goodsReceiptsExpectedAndReceived')"
       >
         <erp-record-list
+          listId="goods-receipt"
           [caption]="t()('goodsReceipts')"
           [hideCaption]="true"
           [columns]="columns()"
@@ -481,7 +490,7 @@ export class GoodsReceipt {
                 .replace('{n}', String(index + 1))
                 .replace('{total}', String(booked.length))
             : t('goodsReceiptStepReceived'),
-        icon: LucidePackageOpen,
+        icon: purchaseDefinitions.receipt.icon,
         fragment: `goods-receipt-${receipt.id}`,
         state: 'done',
         done: { at: receipt.recordedAt, by: this.by(receipt) },
@@ -494,7 +503,7 @@ export class GoodsReceipt {
         label: booked.length
           ? t('goodsReceiptStepRemaining')
           : t('goodsReceiptStepReceived'),
-        icon: LucidePackageOpen,
+        icon: purchaseDefinitions.receipt.icon,
         fragment: 'goods-receipt-lines',
         state: 'open',
       });
@@ -529,7 +538,11 @@ export class GoodsReceipt {
           value: (order) => order.supplier.name,
           sort: (order) => order.supplier.name,
         },
-        { key: 'state', label: t('salesOrderStatus') },
+        {
+          key: 'state',
+          label: t('salesOrderStatus'),
+          sort: (row) => t(this.stateOf(row.state).label),
+        },
         {
           key: 'expected',
           label: t('goodsReceiptExpected'),

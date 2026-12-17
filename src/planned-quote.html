@@ -25,6 +25,7 @@
       />
       @if (!current.isLoading()) {
         <button type="button" (click)="current.reload()">
+          <erp-action-icon action="retry" />
           {{ t()('plannedQuoteEvidenceRetry') }}
         </button>
       }
@@ -88,86 +89,120 @@
             (click)="findSaved()"
             [attr.aria-disabled]="discovery.isLoading() || null"
           >
+            <erp-action-icon action="search" />
             {{ t()('plannedQuoteDiscoverySearch') }}
           </button>
         }
         @let status = discoveryMessage();
         <erp-feedback [message]="status ? t()(status) : ''" />
         @if (discoveredOffers(); as offers) {
-          <erp-table-scroll
-            [labelledBy]="'planned-quote-discovery-' + draft().plan_id"
+          <erp-record-list
+            key="draft_id"
+            listId="planned-quotes"
+            [caption]="
+              t()('plannedQuoteDiscoveryTitle') + ': ' + label(context.line)
+            "
+            [hideCaption]="true"
+            [rows]="offers"
           >
-            <table
-              [attr.aria-labelledby]="
-                'planned-quote-discovery-' + draft().plan_id
-              "
+            <ng-template
+              [erpCellOf]="offers"
+              [sortValue]="(quote) => quote.quote_reference"
+              erpCell="supplierQuoteReference"
+              [label]="t()('supplierQuoteReference')"
+              let-quote
             >
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('supplierQuoteReference') }}</th>
-                  <th scope="col">{{ t()('supplier') }}</th>
-                  <th scope="col">{{ t()('quoteQuantityTerms') }}</th>
-                  <th scope="col">{{ t()('supplierQuoteStockQuantity') }}</th>
-                  <th scope="col">{{ t()('quoteOriginalPrice') }}</th>
-                  <th scope="col">{{ t()('plannedQuoteDiscoveryNet') }}</th>
-                  @if (canReviewOffers()) {
-                    <th scope="col">
-                      {{ t()('plannedQuoteDiscoveryReview') }}
-                    </th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (quote of offers; track quote.draft_id) {
-                  <tr>
-                    <th scope="row">{{ quote.quote_reference }}</th>
-                    <td>
-                      {{
-                        supplierLabel(
-                          quote.supplier_id,
-                          supplierLookup()?.selectedReference()
-                        )
-                      }}
-                    </td>
-                    <td>
-                      {{ decimal(quote.quantity.value) }}
-                      {{ quote.quantity.unit }}
-                    </td>
-                    <td>
-                      {{ decimal(quote.stock_quantity.value) }}
-                      {{ quote.stock_quantity.unit }}
-                    </td>
-                    <td>
-                      {{ quote.unit_price.currency }}
-                      {{ decimal(quote.unit_price.amount) }} /
-                      {{ decimal(quote.unit_price.per.value) }}
-                      {{ quote.unit_price.per.unit }}
-                    </td>
-                    <td>
-                      {{ quote.rounded_net.currency }}
-                      {{ decimal(quote.rounded_net.amount) }}
-                    </td>
-                    @if (canReviewOffers()) {
-                      <td>
-                        <button
-                          type="button"
-                          [attr.aria-label]="
-                            t()('plannedQuoteDiscoveryReview') +
-                            ': ' +
-                            quote.quote_reference
-                          "
-                          [attr.aria-disabled]="!canStart() || null"
-                          (click)="reviewCandidate(quote.draft_id)"
-                        >
-                          {{ t()('plannedQuoteDiscoveryReview') }}
-                        </button>
-                      </td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+              {{ quote.quote_reference }}
+            </ng-template>
+            <ng-template
+              [erpCellOf]="offers"
+              [sortValue]="
+                (quote) =>
+                  supplierLabel(
+                    quote.supplier_id,
+                    supplierLookup()?.selectedReference()
+                  )
+              "
+              erpCell="supplier"
+              [label]="t()('supplier')"
+              let-quote
+            >
+              {{
+                supplierLabel(
+                  quote.supplier_id,
+                  supplierLookup()?.selectedReference()
+                )
+              }}
+            </ng-template>
+            <ng-template
+              [erpCellOf]="offers"
+              [sortValue]="(quote) => +quote.quantity.value"
+              erpCell="quoteQuantityTerms"
+              [label]="t()('quoteQuantityTerms')"
+              let-quote
+            >
+              {{ decimal(quote.quantity.value) }}
+              {{ quote.quantity.unit }}
+            </ng-template>
+            <ng-template
+              [erpCellOf]="offers"
+              [sortValue]="(quote) => +quote.stock_quantity.value"
+              erpCell="supplierQuoteStockQuantity"
+              [label]="t()('supplierQuoteStockQuantity')"
+              let-quote
+              numeric
+            >
+              {{ decimal(quote.stock_quantity.value) }}
+              {{ quote.stock_quantity.unit }}
+            </ng-template>
+            <ng-template
+              [erpCellOf]="offers"
+              [sortValue]="(quote) => +quote.unit_price.amount"
+              erpCell="quoteOriginalPrice"
+              [label]="t()('quoteOriginalPrice')"
+              let-quote
+              numeric
+            >
+              {{ quote.unit_price.currency }}
+              {{ decimal(quote.unit_price.amount) }} /
+              {{ decimal(quote.unit_price.per.value) }}
+              {{ quote.unit_price.per.unit }}
+            </ng-template>
+            <ng-template
+              [erpCellOf]="offers"
+              [sortValue]="(quote) => +quote.rounded_net.amount"
+              erpCell="plannedQuoteDiscoveryNet"
+              [label]="t()('plannedQuoteDiscoveryNet')"
+              let-quote
+              numeric
+            >
+              {{ quote.rounded_net.currency }}
+              {{ decimal(quote.rounded_net.amount) }}
+            </ng-template>
+            @if (canReviewOffers()) {
+              <ng-template
+                [erpCellOf]="offers"
+                erpCell="plannedQuoteDiscoveryReview"
+                [label]="t()('plannedQuoteDiscoveryReview')"
+                let-quote
+                hiddenLabel
+              >
+                <button
+                  type="button"
+                  [attr.aria-label]="
+                    t()('plannedQuoteDiscoveryReview') +
+                    ': ' +
+                    quote.quote_reference
+                  "
+                  [attr.aria-disabled]="!canStart() || null"
+                  (click)="reviewCandidate(quote.draft_id)"
+                >
+                  <erp-action-icon action="review" />
+                  {{ t()('plannedQuoteDiscoveryReview') }}
+                </button>
+              </ng-template>
+            }
+          </erp-record-list>
         }
       }
     </div>
@@ -181,6 +216,7 @@
           {{ selection.command.quote_draft_id }}
         </p>
         <button type="button" (click)="retry()" [disabled]="busy()">
+          <erp-action-icon action="confirm" />
           {{
             t()(
               selection.acknowledgement
@@ -191,6 +227,7 @@
         </button>
       } @else if (needsRefresh()) {
         <button type="button" (click)="reloadTerms.emit(null)">
+          <erp-action-icon action="retry" />
           {{ t()('reloadPurchaseTerms') }}
         </button>
       } @else if (currentQuotes()) {
@@ -219,6 +256,7 @@
               type="submit"
               [disabled]="!chosenLine() || !validId() || busy()"
             >
+              <erp-action-icon action="open" />
               {{ t()('plannedQuoteRead') }}
             </button>
           </form>
@@ -244,6 +282,7 @@
               (click)="confirm()"
               [disabled]="busy()"
             >
+              <erp-action-icon action="choose" />
               {{ t()('plannedQuoteSelect') }}
             </button>
           }
@@ -270,6 +309,7 @@
           type="submit"
           [disabled]="!historyRevision() || historyMessage() === 'busy'"
         >
+          <erp-action-icon action="history" />
           {{ t()('plannedQuoteHistory') }}
         </button>
       </form>

@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -50,6 +51,7 @@ interface Access {
 
 @Component({
   imports: [
+    ActionIcon,
     HlmButtonImports,
     RouterLink,
     Feedback,
@@ -137,6 +139,7 @@ interface Access {
             (click)="refresh.update((n) => n + 1)"
             [disabled]="message() === 'busy'"
           >
+            <erp-action-icon action="retry" />
             {{ t()('reservationRefresh') }}
           </button>
         </section>
@@ -162,7 +165,7 @@ interface Access {
                 variant="outline"
                 [routerLink]="link.path"
                 [queryParams]="link.scope"
-              >
+                ><erp-action-icon action="open" />
                 {{ t()('materialPlanOpen') }}
               </a>
             }
@@ -176,7 +179,7 @@ interface Access {
                   selection.line,
                   selection.plan,
                 ]"
-              >
+                ><erp-action-icon action="review" />
                 {{ t()('materialShortages') }}
               </a>
             }
@@ -216,6 +219,7 @@ interface Access {
               (click)="planMaterials()"
               [disabled]="planBusy()"
             >
+              <erp-action-icon action="create" />
               {{ t()('materialPlanCreate') }}
             </button>
           }

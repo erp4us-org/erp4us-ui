@@ -1,10 +1,11 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
+import { LucideDownload } from '@lucide/angular';
 import { RouterLink, type Params } from '@angular/router';
 import { documentFormat, subjectLabel } from './document-types';
 import type { DocumentRecord } from './documents-api';
 import { DocumentsContext } from './documents-context';
 import { Preferences } from './preferences';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell, type RecordColumn } from './record-list';
 
 export interface DocumentLink {
   readonly route: readonly string[];
@@ -16,143 +17,76 @@ export interface DocumentLink {
 // each title opens the document's own bookmarkable detail.
 @Component({
   selector: 'erp-document-table',
-  imports: [RouterLink, TableScroll],
+  imports: [RouterLink, RecordList, RecordCell, LucideDownload],
   template: `
-    <erp-table-scroll [labelledBy]="labelledBy()">
-      <table class="workspace-table" [attr.aria-labelledby]="labelledBy()">
-        <thead>
-          <tr>
-            <th scope="col">{{ t()('documentsTitle') }}</th>
-            <th scope="col">{{ t()('documentsFileType') }}</th>
-            <th scope="col">{{ t()('documentsCategory') }}</th>
-            @if (showLinks()) {
-              <th scope="col">{{ t()('documentsLinkedTo') }}</th>
-            }
-            <th scope="col" class="numeric minor">
-              {{ t()('documentsSize') }}
-            </th>
-            <th scope="col" class="numeric minor">
-              {{ t()('documentsVersion') }}
-            </th>
-            <th scope="col">{{ t()('documentsUpdated') }}</th>
-            @if (canDownload()) {
-              <th scope="col">
-                <span class="sr-only">{{ t()('documentsActions') }}</span>
-              </th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (document of rows(); track document.document_id) {
-            @let format = formatOf(document);
-            @let target = link()(document);
-            <tr>
-              <th scope="row">
-                <a
-                  class="document-title"
-                  [routerLink]="target.route"
-                  [queryParams]="target.queryParams"
-                  [fragment]="target.fragment"
-                >
-                  <span>{{ document.title }}</span>
-                </a>
-                <small>{{ document.current.file_name }}</small>
-              </th>
-              <td class="word">{{ t()(format.label) }}</td>
-              <td class="word">
-                {{ documents.categoryName(document.category) }}
-              </td>
-              @if (showLinks()) {
-                <td>{{ linkedKinds(document) }}</td>
-              }
-              <td class="numeric minor">
-                {{ documents.size(document.current.size_bytes) }}
-              </td>
-              <td class="numeric minor">{{ document.current.version }}</td>
-              <td class="word">
-                <time [attr.datetime]="document.updated_at">{{
-                  documents.date(document.updated_at)
-                }}</time>
-              </td>
-              @if (canDownload()) {
-                <td class="action">
-                  <button
-                    type="button"
-                    [attr.aria-disabled]="busy() !== null"
-                    [attr.aria-label]="
-                      t()('documentsDownloadLatest') + ' · ' + document.title
-                    "
-                    (click)="busy() === null && download.emit(document)"
-                  >
-                    {{ t()('documentsDownload') }}
-                  </button>
-                </td>
-              }
-            </tr>
-          }
-        </tbody>
-      </table>
-    </erp-table-scroll>
+    <erp-record-list
+      listId="documents"
+      [pageOnly]="pageOnly()"
+      [columns]="columns()"
+      [rows]="rows()"
+      [key]="key"
+      [caption]="t()('documentsDirectoryResults')"
+      [hideCaption]="true"
+    >
+      <ng-template [erpCellOf]="rows()" erpCell="title" let-document>
+        @let target = link()(document);
+        <a
+          class="document-title"
+          [routerLink]="target.route"
+          [queryParams]="target.queryParams"
+          [fragment]="target.fragment"
+        >
+          <span>{{ document.title }}</span>
+        </a>
+        <small>{{ document.current.file_name }}</small>
+      </ng-template>
+      <ng-template [erpCellOf]="rows()" erpCell="updated" let-document>
+        <time [attr.datetime]="document.updated_at">{{
+          documents.date(document.updated_at)
+        }}</time>
+      </ng-template>
+      <ng-template [erpCellOf]="rows()" erpCell="download" let-document>
+        <button
+          type="button"
+          [title]="t()('documentsDownload')"
+          [attr.aria-disabled]="busy() !== null"
+          [attr.aria-label]="
+            t()('documentsDownloadLatest') + ' · ' + document.title
+          "
+          (click)="busy() === null && download.emit(document)"
+        >
+          <svg lucideDownload aria-hidden="true"></svg>
+        </button>
+      </ng-template>
+    </erp-record-list>
   `,
   styles: `
     /* As a grid item the table must not widen its card; it scrolls instead. */
     :host {
       display: block;
       min-inline-size: 0;
-      container: document-table / inline-size;
-    }
-
-    tbody th {
-      min-inline-size: 12rem;
-    }
-
-    /* Beside a task list, size and version give way to the title. */
-    @container document-table (inline-size < 60rem) {
-      .minor {
-        display: none;
-      }
-    }
-    .workspace-table {
-      min-inline-size: 40rem;
     }
 
     .document-title {
+      white-space: normal;
       display: inline-flex;
       align-items: center;
       gap: var(--space-1);
       overflow-wrap: anywhere;
     }
 
-    th small {
+    small {
+      white-space: normal;
       display: block;
       font-weight: normal;
       color: var(--muted);
       overflow-wrap: anywhere;
     }
-
-    .numeric {
-      text-align: end;
-      white-space: nowrap;
-    }
-
-    /* Short labels and dates keep whole words; the table scrolls instead. */
-    .word {
-      white-space: nowrap;
-      overflow-wrap: normal;
-    }
-
-    .action {
-      text-align: end;
-    }
-
-    .action button {
-      white-space: nowrap;
-    }
   `,
 })
 export class DocumentTable {
   readonly rows = input.required<readonly DocumentRecord[]>();
-  readonly labelledBy = input.required<string>();
+  readonly pageOnly = input(false);
   readonly link = input.required<(document: DocumentRecord) => DocumentLink>();
   readonly showLinks = input(false);
   readonly canDownload = input(false);
@@ -161,9 +95,65 @@ export class DocumentTable {
   protected readonly documents = inject(DocumentsContext);
   protected readonly t = inject(Preferences).t;
 
-  protected formatOf(document: DocumentRecord) {
-    return documentFormat(document.current.media_type);
-  }
+  protected readonly key = (row: DocumentRecord) => row.document_id;
+  protected readonly columns = computed((): RecordColumn<DocumentRecord>[] => {
+    const t = this.t();
+    const columns: RecordColumn<DocumentRecord>[] = [
+      {
+        key: 'title',
+        label: t('documentsTitle'),
+        header: true,
+        summary: 'reference',
+        sort: (item) => item.title,
+      },
+      {
+        key: 'type',
+        summary: 'status',
+        label: t('documentsFileType'),
+        value: (row) => t(documentFormat(row.current.media_type).label),
+      },
+      {
+        key: 'category',
+        summary: 'title',
+        label: t('documentsCategory'),
+        value: (row) => this.documents.categoryName(row.category),
+      },
+    ];
+    if (this.showLinks())
+      columns.push({
+        key: 'linked',
+        label: t('documentsLinkedTo'),
+        value: (row) => this.linkedKinds(row),
+      });
+    columns.push(
+      {
+        key: 'size',
+        sort: (item) => item.current.size_bytes,
+        summary: 'figure',
+        label: t('documentsSize'),
+        numeric: true,
+        value: (row) => this.documents.size(row.current.size_bytes),
+      },
+      {
+        key: 'version',
+        label: t('documentsVersion'),
+        numeric: true,
+        value: (row) => String(row.current.version),
+      },
+      {
+        key: 'updated',
+        label: t('documentsUpdated'),
+        sort: (item) => item.updated_at,
+      },
+    );
+    if (this.canDownload())
+      columns.push({
+        key: 'download',
+        label: t('documentsActions'),
+        hiddenLabel: true,
+      });
+    return columns;
+  });
 
   protected linkedKinds(document: DocumentRecord) {
     const t = this.t();

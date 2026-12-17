@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -6,6 +7,7 @@ import {
   input,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -26,7 +28,7 @@ import {
   type Terms,
 } from './procurement-terms-api';
 import { calendarDate } from './supplier-confirmation-api';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { Feedback } from './ui';
 
 interface Edit {
@@ -51,11 +53,13 @@ const empty = { supplier_id: '', unit_price: '' };
 @Component({
   selector: 'erp-procurement-terms',
   imports: [
+    ActionIcon,
     Feedback,
     BudgetApprovalPanel,
     PlannedQuotePanel,
     ReactiveFormsModule,
-    TableScroll,
+    RecordList,
+    RecordCell,
   ],
   template: ` <section class="terms">
     @let blocksApproval = quoteBlocksApproval();
@@ -71,46 +75,74 @@ const empty = { supplier_id: '', unit_price: '' };
         {{ t()('purchaseTermsRevision') }}: {{ terms.revision }} ·
         {{ t()('purchaseTermsTotal') }}: {{ terms.currency }} {{ terms.total }}
       </p>
-      <erp-table-scroll labelledBy="draft-purchase-terms">
-        <table [attr.aria-label]="t()('savedPurchaseTerms')">
-          <thead>
-            <tr>
-              <th scope="col">{{ t()('sku') }}</th>
-              <th scope="col">{{ t()('supplier') }}</th>
-              <th scope="col">{{ t()('purchaseTermsUnitPrice') }}</th>
-              <th scope="col">{{ t()('purchaseTermsLineTotal') }}</th>
-              <th scope="col">{{ t()('purchaseTermsRequestedDate') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (line of terms.lines; track key(line)) {
-              <tr>
-                <th scope="row">{{ label(line) }}</th>
-                <td>{{ line.supplier.code }} · {{ line.supplier.name }}</td>
-                <td>EUR {{ line.unit_price }}</td>
-                <td>EUR {{ line.line_total }}</td>
-                <td>
-                  @if (line.requested_delivery; as request) {
-                    <time [attr.datetime]="request.date">{{
-                      displayDate(request.date)
-                    }}</time>
-                    <div>
-                      {{ t()('purchaseTermsDateActor') }}:
-                      {{ recordedBy(request.actor_id) }}
-                    </div>
-                    <div>
-                      {{ t()('purchaseTermsDateSourceRevision') }}:
-                      {{ request.terms_revision }}
-                    </div>
-                  } @else {
-                    {{ t()('purchaseTermsDateNotRecorded') }}
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </erp-table-scroll>
+
+      <erp-record-list
+        [caption]="t()('savedPurchaseTerms')"
+        [hideCaption]="true"
+        [rows]="terms.lines"
+      >
+        <ng-template
+          [erpCellOf]="terms.lines"
+          [sortValue]="(line) => line.sku"
+          erpCell="sku"
+          [label]="t()('sku')"
+          let-line
+        >
+          {{ label(line) }}
+        </ng-template>
+        <ng-template
+          [erpCellOf]="terms.lines"
+          [sortValue]="(line) => line.supplier.name"
+          erpCell="supplier"
+          [label]="t()('supplier')"
+          let-line
+        >
+          {{ line.supplier.code }} · {{ line.supplier.name }}
+        </ng-template>
+        <ng-template
+          [erpCellOf]="terms.lines"
+          [sortValue]="(line) => +line.unit_price"
+          erpCell="purchaseTermsUnitPrice"
+          [label]="t()('purchaseTermsUnitPrice')"
+          let-line
+          numeric
+        >
+          EUR {{ line.unit_price }}
+        </ng-template>
+        <ng-template
+          [erpCellOf]="terms.lines"
+          [sortValue]="(line) => +line.line_total"
+          erpCell="purchaseTermsLineTotal"
+          [label]="t()('purchaseTermsLineTotal')"
+          let-line
+          numeric
+        >
+          EUR {{ line.line_total }}
+        </ng-template>
+        <ng-template
+          [erpCellOf]="terms.lines"
+          [sortValue]="(line) => line.requested_delivery?.date"
+          erpCell="purchaseTermsRequestedDate"
+          [label]="t()('purchaseTermsRequestedDate')"
+          let-line
+        >
+          @if (line.requested_delivery; as request) {
+            <time [attr.datetime]="request.date">{{
+              displayDate(request.date)
+            }}</time>
+            <div>
+              {{ t()('purchaseTermsDateActor') }}:
+              {{ recordedBy(request.actor_id) }}
+            </div>
+            <div>
+              {{ t()('purchaseTermsDateSourceRevision') }}:
+              {{ request.terms_revision }}
+            </div>
+          } @else {
+            {{ t()('purchaseTermsDateNotRecorded') }}
+          }
+        </ng-template>
+      </erp-record-list>
     }
     @if (quoteFeature()) {
       <erp-planned-quote
@@ -144,86 +176,110 @@ const empty = { supplier_id: '', unit_price: '' };
           @if (stored()) {
             <p id="requested-date-hint">{{ t()('purchaseTermsDateHint') }}</p>
           }
-          <erp-table-scroll labelledBy="edit-draft-purchase-terms">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('sku') }}</th>
-                  <th scope="col">{{ t()('materialToBuy') }}</th>
-                  <th scope="col">{{ t()('supplier') }}</th>
-                  <th scope="col">{{ t()('purchaseTermsUnitPrice') }}</th>
-                  @if (stored()) {
-                    <th scope="col">{{ t()('purchaseTermsProposedDate') }}</th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (line of draft().lines; track key(line)) {
-                  <tr>
-                    <th scope="row">{{ label(line) }}</th>
-                    <td>{{ line.pieces }} {{ line.unit }}</td>
-                    <td>
-                      <select
-                        required
-                        #supplier
-                        [value]="edit(line).supplier_id"
-                        [attr.aria-label]="t()('supplier') + ' ' + label(line)"
-                        (change)="change(line, { supplier_id: supplier.value })"
-                      >
-                        <option value="">
-                          {{ t()('selectPurchaseSupplier') }}
-                        </option>
-                        @for (option of suppliers(); track option.id) {
-                          <option
-                            [value]="option.id"
-                            [selected]="option.id === edit(line).supplier_id"
-                          >
-                            {{ option.code }} · {{ option.name }}
-                          </option>
-                        }
-                      </select>
-                    </td>
-                    <td>
-                      <input
-                        type="text"
-                        inputmode="decimal"
-                        maxlength="10"
-                        required
-                        placeholder="0.00"
-                        #price
-                        [attr.aria-label]="
-                          t()('purchaseTermsUnitPrice') + ' ' + label(line)
-                        "
-                        aria-describedby="planned-purchase-price-hint"
-                        [value]="edit(line).unit_price"
-                        (input)="change(line, { unit_price: price.value })"
-                      />
-                    </td>
-                    @if (dateForm.controls[key(line)]; as date) {
-                      <td>
-                        <input
-                          type="date"
-                          min="0001-01-01"
-                          max="9999-12-31"
-                          [formControl]="date"
-                          [attr.aria-label]="
-                            t()('purchaseTermsProposedDate') + ' ' + label(line)
-                          "
-                          aria-describedby="requested-date-hint"
-                        />
-                      </td>
-                    }
-                  </tr>
+
+          <erp-record-list
+            [caption]="t()('editPurchaseTerms')"
+            [hideCaption]="true"
+            [rows]="draft().lines"
+          >
+            <ng-template
+              [erpCellOf]="draft().lines"
+              [sortValue]="(line) => line.sku"
+              erpCell="sku"
+              [label]="t()('sku')"
+              let-line
+            >
+              {{ label(line) }}
+            </ng-template>
+            <ng-template
+              [erpCellOf]="draft().lines"
+              [sortValue]="(line) => +line.pieces"
+              erpCell="materialToBuy"
+              [label]="t()('materialToBuy')"
+              let-line
+              numeric
+            >
+              {{ line.pieces }} {{ line.unit }}
+            </ng-template>
+            <ng-template
+              [erpCellOf]="draft().lines"
+              erpCell="supplier"
+              [sortValue]="(line) => supplierName(line)"
+              [label]="t()('supplier')"
+              let-line
+            >
+              <select
+                required
+                #supplier
+                [value]="edit(line).supplier_id"
+                [attr.aria-label]="t()('supplier') + ' ' + label(line)"
+                (change)="change(line, { supplier_id: supplier.value })"
+              >
+                <option value="">
+                  {{ t()('selectPurchaseSupplier') }}
+                </option>
+                @for (option of suppliers(); track option.id) {
+                  <option
+                    [value]="option.id"
+                    [selected]="option.id === edit(line).supplier_id"
+                  >
+                    {{ option.code }} · {{ option.name }}
+                  </option>
                 }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+              </select>
+            </ng-template>
+            <ng-template
+              [erpCellOf]="draft().lines"
+              erpCell="purchaseTermsUnitPrice"
+              [sortValue]="(line) => editedPrice(line)"
+              [label]="t()('purchaseTermsUnitPrice')"
+              let-line
+            >
+              <input
+                type="text"
+                inputmode="decimal"
+                maxlength="10"
+                required
+                placeholder="0.00"
+                #price
+                [attr.aria-label]="
+                  t()('purchaseTermsUnitPrice') + ' ' + label(line)
+                "
+                aria-describedby="planned-purchase-price-hint"
+                [value]="edit(line).unit_price"
+                (input)="change(line, { unit_price: price.value })"
+              />
+            </ng-template>
+            @if (stored()) {
+              <ng-template
+                [erpCellOf]="draft().lines"
+                erpCell="purchaseTermsProposedDate"
+                [sortValue]="(line) => dateForm.controls[key(line)]?.value"
+                [label]="t()('purchaseTermsProposedDate')"
+                let-line
+              >
+                @if (dateForm.controls[key(line)]; as date) {
+                  <input
+                    type="date"
+                    min="0001-01-01"
+                    max="9999-12-31"
+                    [formControl]="date"
+                    [attr.aria-label]="
+                      t()('purchaseTermsProposedDate') + ' ' + label(line)
+                    "
+                    aria-describedby="requested-date-hint"
+                  />
+                }
+              </ng-template>
+            }
+          </erp-record-list>
           @if (next(); as cursor) {
             <button
               type="button"
               (click)="more(cursor)"
               [disabled]="loadingSuppliers()"
             >
+              <erp-action-icon action="next" />
               {{ t()('morePurchaseSuppliers') }}
             </button>
           }
@@ -232,6 +288,7 @@ const empty = { supplier_id: '', unit_price: '' };
             (click)="save(termsForm)"
             [disabled]="!complete() || !dirty()"
           >
+            <erp-action-icon action="save" />
             {{ t()('savePurchaseTerms') }}
           </button>
         </fieldset>
@@ -240,6 +297,7 @@ const empty = { supplier_id: '', unit_price: '' };
     @if (pending(); as save) {
       @if (!busy() && !locked()) {
         <button type="button" (click)="retry()">
+          <erp-action-icon action="save" />
           {{
             t()(
               save.acknowledged
@@ -260,21 +318,13 @@ const empty = { supplier_id: '', unit_price: '' };
         (click)="reload.update((n) => n + 1)"
         [disabled]="busy() || blocksEdits"
       >
+        <erp-action-icon action="retry" />
         {{ t()('reloadPurchaseTerms') }}
       </button>
     }
   </section>`,
   styles: [
     `
-      .terms table {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      .terms td,
-      .terms th {
-        text-align: left;
-        padding: 0.4rem;
-      }
       .terms input {
         width: 9em;
       }
@@ -451,6 +501,17 @@ export class ProcurementTermsPanel {
   }
   edit(line: Shortage) {
     return this.edits()[this.key(line)] ?? empty;
+  }
+
+  protected supplierName(line: Shortage) {
+    const id = this.edit(line).supplier_id;
+    return this.suppliers().find((supplier) => supplier.id === id)?.name;
+  }
+
+  protected editedPrice(line: Shortage) {
+    // Keep the focused line in place while the operator types.
+    const price = untracked(() => this.edit(line).unit_price);
+    return unitPrice.test(price) ? Number(price) : null;
   }
   change(line: Shortage, update: Partial<Edit>) {
     this.edits.update((edits) => ({

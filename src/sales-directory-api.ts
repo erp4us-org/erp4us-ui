@@ -89,9 +89,10 @@ async function readCombinedDirectory(
   signal: AbortSignal,
   filter: SalesFilter | null,
   after?: string,
+  limit = salesDirectoryPageSize,
 ): Promise<DirectoryResult> {
   const source = 'combined';
-  const query = new URLSearchParams({ limit: String(salesDirectoryPageSize) });
+  const query = new URLSearchParams({ limit: String(limit) });
   if (filter) query.set(filter.field, filter.value);
   if (after) query.set('after', after);
   try {
@@ -116,7 +117,7 @@ async function readCombinedDirectory(
     if (
       !object(body) ||
       !Array.isArray(body.items) ||
-      body.items.length > salesDirectoryPageSize ||
+      body.items.length > limit ||
       (exactNumber && (body.items.length > 1 || body.next_after !== null))
     )
       return { kind: 'unavailable' };
@@ -152,6 +153,7 @@ export async function readSalesDirectory(
   signal: AbortSignal,
   filter: SalesFilter | null,
   cursor?: SalesDirectoryCursor,
+  limit = salesDirectoryPageSize,
 ): Promise<DirectoryResult> {
   if (!cursor || cursor.source === 'combined') {
     const result = await readCombinedDirectory(
@@ -159,6 +161,7 @@ export async function readSalesDirectory(
       signal,
       filter,
       cursor?.after,
+      limit,
     );
     // Never switch owners/representations partway through pagination or on a failed read.
     if (result.kind !== 'unsupported' || cursor || signal.aborted)
@@ -170,6 +173,7 @@ export async function readSalesDirectory(
       signal,
       filter,
       cursor?.after,
+      limit,
     );
     if (result.kind === 'ready') {
       if (

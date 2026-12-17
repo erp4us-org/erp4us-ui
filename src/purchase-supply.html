@@ -5,7 +5,8 @@
   [attr.aria-disabled]="busy() || null"
   (click)="read()"
 >
-  {{ t()('purchaseSupplyRead') }} · {{ sku() }}
+  <erp-action-icon action="open" /> {{ t()('purchaseSupplyRead') }} ·
+  {{ sku() }}
 </button>
 @if (notice(); as message) {
   <erp-feedback [message]="t()(message)" />
@@ -62,6 +63,7 @@
                 [attr.aria-disabled]="receipt?.kind === 'busy' || null"
                 (click)="readCheckpoint(line)"
               >
+                <erp-action-icon action="open" />
                 {{ t()('purchaseReceiptCheckpointRead') }} · {{ sku() }} ·
                 {{ $index + 1 }}
               </button>
@@ -135,6 +137,7 @@
                 [attr.aria-disabled]="dates?.kind === 'busy' || null"
                 (click)="readLineDates(line)"
               >
+                <erp-action-icon action="open" />
                 {{ t()('purchaseSupplyReadDates') }}
               </button>
               <a
@@ -146,7 +149,7 @@
                   order: line.purchase_order_id,
                   line: line.purchase_line_id,
                 }"
-              >
+                ><erp-action-icon action="open" />
                 {{ t()('supplierConfirmationLineEntry') }}
               </a>
             </div>

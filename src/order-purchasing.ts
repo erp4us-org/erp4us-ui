@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -76,6 +77,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 @Component({
   selector: 'erp-order-purchasing',
   imports: [
+    ActionIcon,
     HlmInputImports,
     HlmButtonImports,
     Feedback,
@@ -135,6 +137,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
               [disabled]="busy()"
               (click)="propose()"
             >
+              <erp-action-icon action="review" />
               {{ t()('orderPurchasingPropose') }}
             </button>
           </div>
@@ -238,6 +241,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                   [disabled]="busy()"
                   (click)="create()"
                 >
+                  <erp-action-icon action="create" />
                   {{ t()('orderPurchasingCreate') }}
                 </button>
               </div>
@@ -342,6 +346,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="toggle(order, 'confirm')"
                     >
+                      <erp-action-icon action="confirm" />
                       {{ t()('orderPurchasingConfirm') }}
                     </button>
                   }
@@ -353,6 +358,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="toggle(order, 'receive')"
                     >
+                      <erp-action-icon action="receive" />
                       {{ t()('orderPurchasingReceive') }}
                     </button>
                   }
@@ -372,6 +378,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="toggle(order, 'issue')"
                     >
+                      <erp-action-icon action="publish" />
                       {{ t()('orderPurchasingIssue') }}
                     </button>
                   }
@@ -382,6 +389,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     [disabled]="busy()"
                     (click)="toggle(order, 'cancel')"
                   >
+                    <erp-action-icon action="stop" />
                     {{ t()('orderPurchasingCancel') }}
                   </button>
                 </span>
@@ -415,6 +423,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="confirm(order)"
                     >
+                      <erp-action-icon action="save" />
                       {{ t()('orderPurchasingConfirmSave') }}
                     </button>
                   </div>
@@ -452,6 +461,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                           [disabled]="busy()"
                           (click)="receive(order)"
                         >
+                          <erp-action-icon action="save" />
                           {{ t()('orderPurchasingReceiveSave') }}
                         </button>
                       } @else {
@@ -471,6 +481,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="issue(order)"
                     >
+                      <erp-action-icon action="confirm" />
                       {{ t()('orderPurchasingIssueConfirm') }}
                     </button>
                   </div>
@@ -491,6 +502,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       [disabled]="busy()"
                       (click)="cancel(order)"
                     >
+                      <erp-action-icon action="stop" />
                       {{ t()('orderPurchasingCancelConfirm') }}
                     </button>
                   </div>
@@ -636,7 +648,14 @@ export class OrderPurchasing {
         key: keyof AvailabilityPart & string,
         label: Message,
         value: (part: AvailabilityPart) => string,
-      ) => ({ key, label: t(label), numeric: true, value });
+      ) => ({
+        key,
+        label: t(label),
+        numeric: true,
+        value,
+        sort: (part: AvailabilityPart) =>
+          part[key] == null ? null : Number(part[key]),
+      });
       return [
         {
           key: 'part',

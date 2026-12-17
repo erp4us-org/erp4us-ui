@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -71,7 +72,7 @@ const checkpointNotices: Record<
 
 @Component({
   selector: 'erp-purchase-supply',
-  imports: [HlmButtonImports, Feedback, RouterLink],
+  imports: [ActionIcon, HlmButtonImports, Feedback, RouterLink],
   templateUrl: './purchase-supply.html',
   styles: `
     .issued-lines {

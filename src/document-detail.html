@@ -15,6 +15,7 @@
 @if (shown.kind === 'error') {
   <div class="actions">
     <button type="button" (click)="refresh()">
+      <erp-action-icon action="retry" />
       {{ t()('documentsRefresh') }}
     </button>
   </div>
@@ -74,9 +75,11 @@
       ></textarea>
       <div class="actions">
         <button type="submit" class="primary" [disabled]="working()">
+          <erp-action-icon action="save" />
           {{ t()('save') }}
         </button>
         <button type="button" [disabled]="working()" (click)="mode.set('view')">
+          <erp-action-icon action="cancel" />
           {{ t()('cancel') }}
         </button>
       </div>
@@ -121,7 +124,7 @@
       <p>{{ t()('documentsNoPreview') }}</p>
     }
     @if (mode() === 'view') {
-      <div class="actions">
+      <erp-action-group>
         @if (canDownload()) {
           <button
             type="button"
@@ -129,32 +132,43 @@
             [attr.aria-disabled]="downloading() !== null"
             (click)="download(shown.versions[0])"
           >
+            <erp-action-icon action="download" />
             {{ t()('documentsDownloadLatest') }}
           </button>
         }
-        @if (previewable(document)) {
-          <button type="button" (click)="showPreview(shown.versions[0])">
-            {{ t()('documentsPreview') }}
-          </button>
+        @if (previewable(document) || canEdit()) {
+          <ng-template #secondary>
+            @if (previewable(document)) {
+              <button type="button" (click)="showPreview(shown.versions[0])">
+                <erp-action-icon action="preview" />
+                {{ t()('documentsPreview') }}
+              </button>
+            }
+            @if (canEdit()) {
+              <button type="button" (click)="startEdit(document)">
+                <erp-action-icon action="edit" />
+                {{ t()('documentsEdit') }}
+              </button>
+            }
+          </ng-template>
         }
-        @if (canEdit()) {
-          <button type="button" (click)="startEdit(document)">
-            {{ t()('documentsEdit') }}
+        <ng-template #more>
+          @if (canAddVersion()) {
+            <button type="button" (click)="mode.set('version')">
+              <erp-action-icon action="create" />
+              {{ t()('documentsNewVersion') }}
+            </button>
+          }
+          <button
+            type="button"
+            [disabled]="working() || downloading() !== null"
+            (click)="refresh()"
+          >
+            <erp-action-icon action="retry" />
+            {{ t()('documentsRefresh') }}
           </button>
-        }
-        @if (canAddVersion()) {
-          <button type="button" (click)="mode.set('version')">
-            {{ t()('documentsNewVersion') }}
-          </button>
-        }
-        <button
-          type="button"
-          [disabled]="working() || downloading() !== null"
-          (click)="refresh()"
-        >
-          {{ t()('documentsRefresh') }}
-        </button>
-      </div>
+        </ng-template>
+      </erp-action-group>
     }
   }
   @if (preview(); as current) {
@@ -177,6 +191,7 @@
         }
       }
       <button type="button" (click)="closePreview()">
+        <erp-action-icon action="cancel" />
         {{ t()('documentsClosePreview') }}
       </button>
     </section>
@@ -232,6 +247,7 @@
               version.file_name
             "
           >
+            <erp-action-icon action="download" />
             {{ t()('documentsDownload') }}
           </button>
           <erp-document-evidence
@@ -273,9 +289,11 @@
                 [disabled]="working()"
                 (click)="unlink(document, entry)"
               >
+                <erp-action-icon action="unlink" />
                 {{ t()('documentsConfirmUnlink') }}
               </button>
               <button type="button" (click)="confirmUnlink.set(null)">
+                <erp-action-icon action="cancel" />
                 {{ t()('cancel') }}
               </button>
             </div>
@@ -288,6 +306,7 @@
               "
               (click)="confirmUnlink.set(entry)"
             >
+              <erp-action-icon action="unlink" />
               {{ t()('documentsUnlink') }}
             </button>
           }
@@ -314,7 +333,8 @@
               [disabled]="working()"
               (click)="link(document, article)"
             >
-              {{ t()('documentsLinkTo') }} {{ article.sku }}
+              <erp-action-icon action="link" /> {{ t()('documentsLinkTo') }}
+              {{ article.sku }}
             </button>
           }
           <button
@@ -322,6 +342,7 @@
             [disabled]="working()"
             (click)="mode.set('view')"
           >
+            <erp-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
         </div>
@@ -329,6 +350,7 @@
     } @else if (mode() === 'view') {
       <div class="actions">
         <button type="button" (click)="mode.set('link')">
+          <erp-action-icon action="link" />
           {{ t()('documentsLinkArticle') }}
         </button>
       </div>
@@ -341,6 +363,7 @@
     @switch (log.kind) {
       @case ('closed') {
         <button type="button" (click)="openActivity()">
+          <erp-action-icon action="open" />
           {{ t()('documentsShowActivity') }}
         </button>
       }
@@ -353,6 +376,7 @@
           [message]="t()('documentsActivityUnavailable')"
         />
         <button type="button" (click)="openActivity()">
+          <erp-action-icon action="open" />
           {{ t()('documentsShowActivity') }}
         </button>
       }
@@ -388,6 +412,7 @@
         }
         @if (log.page.nextCursor; as cursor) {
           <button type="button" (click)="openActivity(cursor)">
+            <erp-action-icon action="next" />
             {{ t()('documentsMoreActivity') }}
           </button>
         }

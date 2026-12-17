@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -19,7 +20,7 @@ import {
 
 @Component({
   selector: 'erp-partial-warehouse-picker',
-  imports: [HlmButtonImports, Feedback],
+  imports: [ActionIcon, HlmButtonImports, Feedback],
   template: `
     @if (page.isLoading()) {
       <erp-feedback [message]="t()('busy')" />
@@ -49,6 +50,7 @@ import {
                 [disabled]="disabled()"
                 (click)="move(null)"
               >
+                <erp-action-icon action="back" />
                 {{ t()('warehousePrevious') }}
               </button>
             }
@@ -60,6 +62,7 @@ import {
                 [disabled]="disabled()"
                 (click)="move(next)"
               >
+                <erp-action-icon action="next" />
                 {{ t()('warehouseNext') }}
               </button>
             }
@@ -77,6 +80,7 @@ import {
           "
         />
         <button hlmBtn variant="outline" type="button" (click)="page.reload()">
+          <erp-action-icon action="retry" />
           {{ t()('partialRefresh') }}
         </button>
       }

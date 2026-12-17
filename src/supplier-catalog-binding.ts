@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -21,7 +22,7 @@ import {
   type ArticleLookup,
   type BindingImport,
 } from './supplier-catalog-api';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { Feedback } from './ui';
 
 const lookupMessages = {
@@ -42,7 +43,7 @@ const importMessages = {
 
 @Component({
   selector: 'erp-supplier-catalog-binding',
-  imports: [Feedback, ReactiveFormsModule, TableScroll],
+  imports: [ActionIcon, Feedback, ReactiveFormsModule, RecordList, RecordCell],
   template: `
     <section class="card" aria-labelledby="supplier-binding-title">
       <h2 id="supplier-binding-title">{{ t()('supplierBinding') }}</h2>
@@ -53,52 +54,56 @@ const importMessages = {
         <p>{{ t()('supplierBindingLimit') }}</p>
       }
       <form (submit)="$event.preventDefault(); check()">
-        <erp-table-scroll labelledBy="supplier-binding-title">
-          <table class="workspace-table bindings">
-            <caption>
-              {{
-                t()('supplierBindingCaption')
-              }}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('supplierBindingItem') }}</th>
-                <th scope="col">{{ t()('supplierBindingSku') }}</th>
-                <th scope="col">{{ t()('supplierBindingArticle') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of shown(); track item; let i = $index) {
-                <tr>
-                  <th scope="row">
-                    <bdi class="technical">{{ item }}</bdi>
-                  </th>
-                  <td>
-                    <input
-                      class="technical"
-                      [formControl]="skus.at(i)"
-                      [attr.aria-label]="t()('supplierBindingSku') + ' ' + item"
-                      maxlength="32"
-                      autocomplete="off"
-                      spellcheck="false"
-                    />
-                  </td>
-                  <td>
-                    @if (lookups()[i]; as lookup) {
-                      @if (lookup.kind === 'found') {
-                        {{ lookup.article.name }}
-                      } @else {
-                        {{ t()(lookupMessages[lookup.kind]) }}
-                      }
-                    }
-                  </td>
-                </tr>
+        <erp-record-list
+          [caption]="t()('supplierBindingCaption')"
+          [rows]="shown()"
+        >
+          <ng-template
+            [erpCellOf]="shown()"
+            [sortValue]="(item) => item"
+            erpCell="supplierBindingItem"
+            [label]="t()('supplierBindingItem')"
+            let-item
+          >
+            <bdi class="technical">{{ item }}</bdi>
+          </ng-template>
+          <ng-template
+            [erpCellOf]="shown()"
+            erpCell="supplierBindingSku"
+            [sortValue]="(_, index) => skus.at(index)?.value"
+            [label]="t()('supplierBindingSku')"
+            let-item
+            let-i="index"
+          >
+            <input
+              class="technical"
+              [formControl]="skus.at(i)"
+              [attr.aria-label]="t()('supplierBindingSku') + ' ' + item"
+              maxlength="32"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </ng-template>
+          <ng-template
+            [erpCellOf]="shown()"
+            erpCell="supplierBindingArticle"
+            [sortValue]="(_, index) => articleName(index)"
+            [label]="t()('supplierBindingArticle')"
+            let-item
+            let-i="index"
+          >
+            @if (lookups()[i]; as lookup) {
+              @if (lookup.kind === 'found') {
+                {{ lookup.article.name }}
+              } @else {
+                {{ t()(lookupMessages[lookup.kind]) }}
               }
-            </tbody>
-          </table>
-        </erp-table-scroll>
+            }
+          </ng-template>
+        </erp-record-list>
         <div class="actions">
           <button type="submit" [disabled]="busy()">
+            <erp-action-icon action="review" />
             {{ t()('supplierBindingCheck') }}
           </button>
           @if (ready().length) {
@@ -109,6 +114,7 @@ const importMessages = {
               [disabled]="busy()"
               (click)="record()"
             >
+              <erp-action-icon action="save" />
               {{ t()('supplierBindingRecord') }} ({{ ready().length }})
             </button>
           }
@@ -118,13 +124,7 @@ const importMessages = {
     </section>
   `,
   styles: `
-    .bindings {
-      overflow-wrap: normal;
-    }
-    .bindings :is(th, td) {
-      white-space: nowrap;
-    }
-    .bindings input {
+    input.technical {
       inline-size: 14ch;
     }
     .actions {
@@ -147,6 +147,10 @@ export class SupplierCatalogBinding {
   protected readonly shown = computed(() => this.items().slice(0, maxBindings));
   protected readonly skus = new FormArray<FormControl<string>>([]);
   protected readonly lookups = signal<(ArticleLookup | null)[]>([]);
+  protected articleName(index: number) {
+    const lookup = this.lookups()[index];
+    return lookup?.kind === 'found' ? lookup.article.name : null;
+  }
   protected readonly busy = signal(false);
   protected readonly message = signal<Message | null>(null);
   protected readonly ready = computed(() =>

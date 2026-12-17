@@ -10,6 +10,7 @@
     [attr.aria-disabled]="busy()"
     (click)="read()"
   >
+    <erp-action-icon action="open" />
     {{
       t()(
         mode() === 'joined'

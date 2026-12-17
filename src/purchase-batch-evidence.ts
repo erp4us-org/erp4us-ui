@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import { Component, computed, inject, input } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { RouterLink } from '@angular/router';
@@ -6,11 +7,18 @@ import { Preferences } from './preferences';
 import type { PurchaseBatch } from './purchase-batch-api';
 import { PurchaseReceiptStatus } from './purchase-receipt-status';
 import { supplierConfirmationRoute } from './supplier-confirmation-api';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 
 @Component({
   selector: 'erp-purchase-batch-evidence',
-  imports: [HlmButtonImports, PurchaseReceiptStatus, RouterLink, TableScroll],
+  imports: [
+    ActionIcon,
+    HlmButtonImports,
+    PurchaseReceiptStatus,
+    RouterLink,
+    RecordList,
+    RecordCell,
+  ],
   template: `
     @let issued = batch();
     <p>
@@ -39,56 +47,79 @@ import { TableScroll } from './table-scroll';
         {{ t()('purchaseOrderId') }}: {{ order.purchase_order_id }} ·
         {{ t()('purchaseOrderTotal') }}: {{ issued.currency }} {{ order.total }}
       </p>
-      <erp-table-scroll [labelledBy]="headingId">
-        <table [attr.aria-labelledby]="headingId">
-          <thead>
-            <tr>
-              <th scope="col">{{ t()('sku') }}</th>
-              <th scope="col">{{ t()('purchaseOrderedQuantity') }}</th>
-              <th scope="col">{{ t()('purchaseTermsUnitPrice') }}</th>
-              <th scope="col">{{ t()('purchaseTermsLineTotal') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (line of order.lines; track line.purchase_line_id) {
-              <tr>
-                <th scope="row">
-                  {{ line.sku }}
-                  @if (line.revision) {
-                    · {{ line.revision }}
-                  }
-                  <small>
-                    {{ t()('purchaseLineId') }}: {{ line.purchase_line_id }}
-                  </small>
-                  @if (confirmationLinks()) {
-                    <a
-                      hlmBtn
-                      variant="outline"
-                      [routerLink]="confirmationRoute"
-                      [queryParams]="{
-                        plan: issued.plan_id,
-                        order: order.purchase_order_id,
-                        line: line.purchase_line_id,
-                      }"
-                      [attr.aria-label]="
-                        t()('supplierConfirmationLineEntry') +
-                        ': ' +
-                        line.sku +
-                        (line.revision ? ' · ' + line.revision : '')
-                      "
-                    >
-                      {{ t()('supplierConfirmationLineEntry') }}
-                    </a>
-                  }
-                </th>
-                <td>{{ line.pieces }} {{ line.unit }}</td>
-                <td>{{ issued.currency }} {{ line.unit_price }}</td>
-                <td>{{ issued.currency }} {{ line.line_total }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </erp-table-scroll>
+
+      <erp-record-list
+        key="purchase_line_id"
+        [caption]="order.supplier.code + ' · ' + order.supplier.name"
+        [hideCaption]="true"
+        [rows]="order.lines"
+      >
+        <ng-template
+          [erpCellOf]="order.lines"
+          [sortValue]="(line) => line.sku"
+          erpCell="sku"
+          [label]="t()('sku')"
+          let-line
+        >
+          {{ line.sku }}
+          @if (line.revision) {
+            · {{ line.revision }}
+          }
+          <small>
+            {{ t()('purchaseLineId') }}: {{ line.purchase_line_id }}
+          </small>
+          @if (confirmationLinks()) {
+            <a
+              hlmBtn
+              variant="outline"
+              [routerLink]="confirmationRoute"
+              [queryParams]="{
+                plan: issued.plan_id,
+                order: order.purchase_order_id,
+                line: line.purchase_line_id,
+              }"
+              [attr.aria-label]="
+                t()('supplierConfirmationLineEntry') +
+                ': ' +
+                line.sku +
+                (line.revision ? ' · ' + line.revision : '')
+              "
+              ><erp-action-icon action="open" />
+              {{ t()('supplierConfirmationLineEntry') }}
+            </a>
+          }
+        </ng-template>
+        <ng-template
+          [erpCellOf]="order.lines"
+          [sortValue]="(line) => +line.pieces"
+          erpCell="purchaseOrderedQuantity"
+          [label]="t()('purchaseOrderedQuantity')"
+          let-line
+          numeric
+        >
+          {{ line.pieces }} {{ line.unit }}
+        </ng-template>
+        <ng-template
+          [erpCellOf]="order.lines"
+          [sortValue]="(line) => +line.unit_price"
+          erpCell="purchaseTermsUnitPrice"
+          [label]="t()('purchaseTermsUnitPrice')"
+          let-line
+          numeric
+        >
+          {{ issued.currency }} {{ line.unit_price }}
+        </ng-template>
+        <ng-template
+          [erpCellOf]="order.lines"
+          [sortValue]="(line) => +line.line_total"
+          erpCell="purchaseTermsLineTotal"
+          [label]="t()('purchaseTermsLineTotal')"
+          let-line
+          numeric
+        >
+          {{ issued.currency }} {{ line.line_total }}
+        </ng-template>
+      </erp-record-list>
       @if (automationScope()) {
         @for (line of order.lines; track line.purchase_line_id) {
           @if (line.sku === automationArticle) {
@@ -107,15 +138,6 @@ import { TableScroll } from './table-scroll';
     :host {
       display: block;
       overflow-wrap: anywhere;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-    th,
-    td {
-      text-align: left;
-      padding: 0.4rem;
     }
     small {
       display: block;

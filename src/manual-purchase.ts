@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   afterNextRender,
   Component,
@@ -48,6 +49,7 @@ type Review = Extract<Preview, { proposal: unknown }>;
 
 @Component({
   imports: [
+    ActionIcon,
     HlmInputImports,
     HlmButtonImports,
     PageHeading,

@@ -67,7 +67,8 @@
         </dl>
       </details>
       @if (savedLink(); as link) {
-        <a class="button" [routerLink]="link.path" [queryParams]="link.query">
+        <a class="button" [routerLink]="link.path" [queryParams]="link.query"
+          ><erp-action-icon action="open" />
           {{ labels.openShipmentReview }}
         </a>
       }
@@ -86,6 +87,7 @@
     />
   }
   <button type="button" (click)="refresh()" [disabled]="!evidence">
+    <erp-action-icon action="retry" />
     {{ labels.shipmentRefresh }}
   </button>
 }

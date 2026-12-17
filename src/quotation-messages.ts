@@ -52,7 +52,7 @@ export const quotationEn = {
     'Sales already holds a different quotation with this ID. Save again to use a new one.',
   quotationAnyStatus: 'Any status',
   quotationSearchLoaded:
-    'The search covers the quotations shown. Load more to include older ones.',
+    'Search and status filters apply to all quotations loaded so far. Use the right arrow to load more when the list is incomplete.',
   quotationsUnavailable: 'Sales quotations could not be read.',
   quotationsEmpty: 'No quotations in this company yet.',
   quotationNoMatches: 'No loaded quotation matches the search or filters.',
@@ -116,7 +116,7 @@ export const quotationEn = {
   quotationGuideLifecycle:
     'A quotation moves from draft to issued. The customer’s answer makes it accepted or declined; without an answer it expires after its validity date. Only an accepted quotation becomes an order draft.',
   quotationGuideSearch:
-    'Sales lists quotations by ID, not by date. The search filters the loaded quotations by number, customer or article.',
+    'Use the central search to find a quotation by number, customer or article. Select a column heading to sort the current page.',
 };
 
 export const quotationDe: Record<keyof typeof quotationEn, string> = {
@@ -176,7 +176,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
     'Sales führt bereits ein anderes Angebot mit dieser ID. Erneut speichern, um eine neue zu verwenden.',
   quotationAnyStatus: 'Alle Status',
   quotationSearchLoaded:
-    'Suche und Filter grenzen die auf dieser Seite geladenen Angebote ein. Weitere laden, um ältere Angebote einzubeziehen.',
+    'Suche und Statusfilter berücksichtigen alle bisher geladenen Angebote. Ist die Liste unvollständig, lädst du mit dem Pfeil nach rechts weitere Angebote.',
   quotationsUnavailable: 'Angebote konnten nicht gelesen werden.',
   quotationsEmpty: 'In dieser Firma gibt es noch keine Angebote.',
   quotationNoMatches: 'Kein geladenes Angebot passt zu Suche oder Filtern.',
@@ -240,5 +240,5 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationGuideLifecycle:
     'Ein Angebot geht vom Entwurf in die Ausgabe. Die Antwort des Kunden macht es angenommen oder abgelehnt; ohne Antwort läuft es nach dem Gültigkeitsdatum ab. Nur ein angenommenes Angebot wird zum Auftragsentwurf.',
   quotationGuideSearch:
-    'Sales listet Angebote nach ID. Die Suche filtert die geladenen Angebote nach Nummer, Kunde oder Artikel.',
+    'Suche oben nach Angebotsnummer, Kunde oder Artikel. Über die Spaltenüberschrift sortierst du die aktuelle Seite.',
 };

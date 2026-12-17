@@ -511,8 +511,9 @@ export async function listSalesOrders(
   signal: AbortSignal,
   filter: SalesFilter | null,
   after?: string,
+  limit = salesDirectoryPageSize,
 ): Promise<SalesDirectoryResult> {
-  const query = new URLSearchParams({ limit: String(salesDirectoryPageSize) });
+  const query = new URLSearchParams({ limit: String(limit) });
   if (filter) query.set(filter.field, filter.value);
   if (after) query.set('after', after);
   try {
@@ -525,7 +526,7 @@ export async function listSalesOrders(
     if (
       !isObject(body) ||
       !Array.isArray(body['items']) ||
-      body['items'].length > salesDirectoryPageSize
+      body['items'].length > limit
     )
       return { kind: 'unavailable' };
     const items: SalesOrder[] = [];
