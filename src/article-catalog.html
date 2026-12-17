@@ -17,34 +17,37 @@
   [title]="t()(search() ? 'searchArticles' : 'articleCatalog')"
   aria-labelledby="catalog-heading"
 >
-  <ng-template #searchFilters>
-    <erp-article-pim-filters field="lifecycle" [form]="form" />
-    <erp-article-pim-filters field="preferred" [form]="form" />
-    <div>
-      <label for="catalog-sort">{{ t()('catalogSort') }}</label>
-      <select
-        id="catalog-sort"
-        #sortSelect
+  <ng-template #catalogOrder>
+    <div class="grid">
+      <label hlmLabel for="catalog-sort">{{ t()('catalogSort') }}</label>
+      <hlm-native-select
+        selectId="catalog-sort"
+        class="min-w-0 max-w-full"
+        selectClass="min-h-(--control) max-[761px]:min-h-[44px]"
+        [value]="page()?.legacy ? 'legacy' : sort()"
         [disabled]="!!page()?.legacy"
-        (change)="changeSort(sortSelect.value)"
+        (valueChange)="changeSort($event)"
       >
         @if (page()?.legacy) {
-          <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
+          <option hlmNativeSelectOption value="legacy">
+            {{ t()('catalogLegacyOrder') }}
+          </option>
         } @else {
           @if (query()) {
-            <option value="relevance" [selected]="sort() === 'relevance'">
+            <option hlmNativeSelectOption value="relevance">
               {{ t()('catalogRelevance') }}
             </option>
           }
-          <option value="sku" [selected]="sort() === 'sku'">
-            {{ t()('sku') }}
-          </option>
-          <option value="name" [selected]="sort() === 'name'">
-            {{ t()('name') }}
-          </option>
+          <option hlmNativeSelectOption value="sku">{{ t()('sku') }}</option>
+          <option hlmNativeSelectOption value="name">{{ t()('name') }}</option>
         }
-      </select>
+      </hlm-native-select>
     </div>
+  </ng-template>
+  <ng-template #searchFilters>
+    <erp-article-pim-filters field="lifecycle" [form]="form" />
+    <erp-article-pim-filters field="preferred" [form]="form" />
+    <ng-container [ngTemplateOutlet]="catalogOrder" />
   </ng-template>
   @if (canRead()) {
     @if (search()) {
@@ -65,31 +68,7 @@
             field="preferred"
             [form]="form"
           />
-          <div list-options>
-            <label for="catalog-sort">{{ t()('catalogSort') }}</label>
-            <select
-              id="catalog-sort"
-              #sortSelect
-              [disabled]="!!page()?.legacy"
-              (change)="changeSort(sortSelect.value)"
-            >
-              @if (page()?.legacy) {
-                <option value="legacy">{{ t()('catalogLegacyOrder') }}</option>
-              } @else {
-                @if (query()) {
-                  <option value="relevance" [selected]="sort() === 'relevance'">
-                    {{ t()('catalogRelevance') }}
-                  </option>
-                }
-                <option value="sku" [selected]="sort() === 'sku'">
-                  {{ t()('sku') }}
-                </option>
-                <option value="name" [selected]="sort() === 'name'">
-                  {{ t()('name') }}
-                </option>
-              }
-            </select>
-          </div>
+          <ng-container list-options [ngTemplateOutlet]="catalogOrder" />
         </erp-filter-bar>
       </form>
     } @else {

@@ -94,6 +94,8 @@ const classifiedProductGlossary = [
     @if (assignment()) {
       <h3>{{ t()('assignmentTitle') }}</h3>
       <p>{{ t()('classificationAssignmentHelp') }}</p>
+      <h3>{{ t()('articleVersionsTab') }}</h3>
+      <p>{{ t()('articleVersionsHelp') }}</p>
     }
     <p>{{ t()('guideLookup') }}</p>
     <p>{{ t()('guideCatalogColumns') }}</p>
@@ -407,7 +409,10 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
         [sections]="sections()"
         [current]="section()"
       />
-      <div class="grid min-w-0 grid-cols-[minmax(0,1fr)]">
+      <!-- Keep the strip in place even while a section is only a loading message. -->
+      <div
+        class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start max-[761px]:min-h-[calc(var(--shell-scroll-height)-var(--control)-2*var(--section-gap))]"
+      >
         <div [id]="'article-' + 'overview'" [hidden]="section() !== 'overview'">
           <erp-section [title]="t()('general')" [divided]="true">
             <dl class="entity-details">
@@ -512,12 +517,16 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
         }
         @if (
           canReadManagement() &&
-          section() === 'versions' &&
+          (section() === 'versions' || versionEditor()?.hasOpenEdit()) &&
           record.id.toLowerCase() === id().toLowerCase()
         ) {
-          <div [id]="'article-' + 'versions'">
+          <div
+            [id]="'article-' + 'versions'"
+            [hidden]="section() !== 'versions'"
+          >
             <erp-article-versions
               [articleId]="record.id"
+              [active]="section() === 'versions'"
               [sku]="record.sku"
               (released)="acceptVersion($event)"
             />
@@ -540,6 +549,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
             >
               <erp-business-documents
                 kind="article"
+                [active]="section() === 'documents'"
                 [entityId]="article.id"
                 [scope]="api.grant()"
                 [files]="true"
@@ -674,6 +684,7 @@ export class ProductDetail {
     const version = record.currentVersion?.label;
     return version ? `${record.sku} · ${version}` : record.sku;
   });
+  protected readonly versionEditor = viewChild(ArticleVersions);
   protected readonly canReadManagement = computed(
     () => this.api.canSearchArticles() && !this.accessError(),
   );

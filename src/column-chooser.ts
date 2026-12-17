@@ -1,23 +1,23 @@
 import { Component, inject, input, output } from '@angular/core';
 import { LucideRotateCcw } from '@lucide/angular';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
+import { HlmLabel } from '@spartan-ng/helm/label';
 import { Preferences } from './preferences';
 import type { Message } from './messages';
 
 @Component({
   selector: 'erp-column-chooser',
-  imports: [HlmButton, LucideRotateCcw],
+  imports: [HlmButton, HlmCheckbox, HlmLabel, LucideRotateCcw],
   template: `
     @for (column of choices(); track column.id) {
-      <label>
-        <input
-          #check
-          type="checkbox"
+      <label hlmLabel>
+        <hlm-checkbox
           [disabled]="loading()"
           [checked]="visible().includes(column.id)"
-          (change)="changed.emit({ id: column.id, visible: check.checked })"
+          (checkedChange)="changed.emit({ id: column.id, visible: $event })"
         />
-        {{ column.label }}
+        <span>{{ column.label }}</span>
       </label>
     }
     <button
@@ -37,22 +37,27 @@ import type { Message } from './messages';
   styles: `
     :host {
       display: grid;
-      gap: var(--space-3);
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-1);
     }
     label {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      margin: 0;
+      min-block-size: var(--action-height);
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--radius-sm);
       font-weight: 400;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
       cursor: pointer;
     }
-    input {
-      flex: none;
-      inline-size: 1rem;
-      block-size: 1rem;
-      min-block-size: 0;
-      margin: 0;
+    label[data-disabled='true'] {
+      cursor: not-allowed;
+      color: var(--muted);
+    }
+    label:not([data-disabled='true']):is(:hover, :focus-within) {
+      background: var(--accent-soft);
+    }
+    button {
+      margin-block-start: var(--space-2);
     }
   `,
 })

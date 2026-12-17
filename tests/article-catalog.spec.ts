@@ -295,7 +295,19 @@ for (const viewport of [
     await columns.press('Enter');
     const panel = page.getByRole('complementary', { name: 'Columns' });
     const traits = panel.getByRole('checkbox', { name: 'Status' });
-    await traits.uncheck();
+    await traits.press('Space');
+    await expect(traits).not.toBeChecked();
+    await expect(traits).toBeFocused();
+    await expect(
+      main.getByRole('columnheader', { name: 'Status' }),
+    ).toHaveCount(0);
+    await panel.getByText('Status', { exact: true }).click();
+    await expect(traits).toBeChecked();
+    await expect(
+      main.getByRole('columnheader', { name: 'Status' }),
+    ).toBeVisible();
+    await traits.click();
+    await expect(traits).not.toBeChecked();
     await expect(
       main.getByRole('columnheader', { name: 'Status' }),
     ).toHaveCount(0);

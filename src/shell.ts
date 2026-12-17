@@ -303,6 +303,7 @@ export class Shell {
     ),
   }));
   private readonly focus = inject(FocusMonitor);
+  private panelReturnTop?: number;
 
   constructor() {
     const currentModule = inject(CurrentModule);
@@ -347,14 +348,22 @@ export class Shell {
           this.router.url.split(/[?#]/u)[0].replace(/\/$/u, '') || '/',
         );
         this.menuOpen.set(false);
+        this.panelReturnTop = undefined;
         const previous =
           this.router.lastSuccessfulNavigation()?.previousNavigation;
+        // A section change keeps the reader on the same record. Scope and
+        // record changes still move focus to main.
+        const sectionChanged =
+          this.narrow() &&
+          data['sectionTabs'] === true &&
+          previous?.finalUrl?.toString().split('#')[0] ===
+            event.urlAfterRedirects.split('#')[0];
         const searchControlsChanged =
           route.routeConfig?.path === extendedSearchRoute.slice(1) &&
           previous?.finalUrl?.root.children['primary']?.segments
             .map(({ path }) => path)
             .join('/') === extendedSearchRoute.slice(1);
-        if (previous && !searchControlsChanged) {
+        if (previous && !sectionChanged && !searchControlsChanged) {
           this.focus.focusVia(this.main().nativeElement, 'program');
           this.main().nativeElement.scrollIntoView({ block: 'start' });
         }
@@ -372,25 +381,34 @@ export class Shell {
 
   toggleTools() {
     if (this.toolsVisible()) {
-      this.settingsOpen.set(false);
-      this.prefs.panel.set('closed');
+      this.closePanel(false);
       this.prefs.tools.set('closed');
     } else this.prefs.tools.set('open');
   }
 
-  closePanel() {
+  closePanel(returnFocus = true) {
     const trigger = this.settingsOpen()
       ? this.settingsButton()
       : this.panelButton();
     this.settingsOpen.set(false);
     this.prefs.panel.set('closed');
-    trigger?.nativeElement.focus();
+    if (returnFocus) trigger?.nativeElement.focus({ preventScroll: true });
+    const top = this.panelReturnTop;
+    this.panelReturnTop = undefined;
+    const scroller = this.scroller().nativeElement;
+    if (top !== undefined && this.narrow() && scroller.scrollTop === 0) {
+      requestAnimationFrame(() => scroller.scrollTo(0, top));
+    }
   }
 
   togglePanel(tool: 'settings' | 'help') {
     if (tool === 'settings' ? this.settingsOpen() : this.helpOpen())
       this.closePanel();
     else {
+      // On phones the panel is above the record. Focusing its title scrolls
+      // the shared viewport away from the row that the reader was comparing.
+      if (this.narrow() && !this.panelOpen())
+        this.panelReturnTop = this.scroller().nativeElement.scrollTop;
       this.settingsOpen.set(tool === 'settings');
       this.prefs.panel.set(tool === 'help' ? 'open' : 'closed');
       requestAnimationFrame(() => this.panelTitle()?.nativeElement.focus());

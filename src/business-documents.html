@@ -64,7 +64,7 @@
           (files)="openUpload($event)"
         />
       }
-      @if (shown.kind === 'list') {
+      @if (shown.kind === 'list' && active()) {
         @if (shown.page.items.length) {
           <h3 id="record-documents" class="sr-only">
             {{ t()('articleDocuments') }}

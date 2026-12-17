@@ -7,6 +7,7 @@ import { selectCompanyScope } from './support/workspace-preferences';
 // on the older version are listed afterwards.
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
+const otherOrganization = '50c1473d-dfcc-4285-9f93-5d4637b06ca5';
 const actor = '2fe61841-322a-452b-8663-88c08a69ce61';
 const articleId = '30c9748a-99e0-4b79-a841-72168b19cc1f';
 const first = '7d0c1f1e-3a52-4f7b-9d1e-2c4b5a6d7e80';
@@ -55,7 +56,14 @@ async function serve(page: Page, grants: string[]) {
     route.fulfill({
       json: {
         actor_id: actor,
-        grants: [{ ...scopeFields, permissions: grants }],
+        grants: [
+          { ...scopeFields, permissions: grants },
+          {
+            tenant_id: tenant,
+            organization_id: otherOrganization,
+            permissions: read,
+          },
+        ],
       },
     }),
   );
@@ -146,6 +154,57 @@ async function serve(page: Page, grants: string[]) {
   return releases;
 }
 
+test.describe('Article sections on a phone', () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true });
+
+  test('a direct link reveals the active section and keeps the reading position through tabs and columns', async ({
+    page,
+  }) => {
+    await serve(page, [...read, write, 'documents.document.read']);
+    const tabs = page.getByRole('navigation', { name: 'Article sections' });
+    const versions = tabs.getByRole('link', { name: 'Versions' });
+    await expect(versions).toHaveAttribute('aria-current', 'location');
+    await expect(versions).toBeInViewport({ ratio: 1 });
+
+    const overview = tabs.getByRole('link', { name: 'Overview' });
+    await overview.tap();
+    await expect(overview).toHaveAttribute('aria-current', 'location');
+    await versions.evaluate((link) =>
+      link.scrollIntoView({ block: 'start', inline: 'nearest' }),
+    );
+    const scroller = page.locator('.shell-scroll');
+    const position = () => scroller.evaluate((el) => el.scrollTop);
+    const before = await position();
+    expect(before).toBeGreaterThan(0);
+    await versions.tap();
+    await expect(versions).toHaveAttribute('aria-current', 'location');
+    await expect(versions).toBeFocused();
+    await expect(versions).toBeInViewport({ ratio: 1 });
+    await expect.poll(position).toBe(before);
+
+    const release = page.getByRole('button', { name: 'Release…' });
+    await release.evaluate((button) =>
+      button.scrollIntoView({ block: 'center' }),
+    );
+    const reading = await position();
+    expect(reading).toBeGreaterThan(0);
+    const columns = page.getByRole('button', { name: 'Columns', exact: true });
+    await columns.tap();
+    const panel = page.getByRole('complementary', { name: 'Columns' });
+    await expect(panel.getByRole('heading', { name: 'Columns' })).toBeFocused();
+    await expect(
+      panel.getByRole('checkbox', { name: 'Drawing' }),
+    ).toBeVisible();
+    await expect(
+      panel.getByRole('checkbox', { name: 'Uploaded by' }),
+    ).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(columns).toBeFocused();
+    await expect.poll(position).toBe(reading);
+    await expect(release).toBeInViewport({ ratio: 1 });
+  });
+});
+
 test('A draft version is released with one question and lists the open orders on the older version', async ({
   page,
 }) => {
@@ -159,7 +218,19 @@ test('A draft version is released with one question and lists the open orders on
     'Plate 2 mm thicker.',
   );
 
-  await versions.getByRole('button', { name: 'Release…' }).click();
+  const columns = page.getByRole('button', { name: 'Columns', exact: true });
+  await columns.click();
+  const drawing = page.getByRole('checkbox', { name: 'Drawing' });
+  await drawing.press('Space');
+  await expect(
+    versions.getByRole('columnheader', { name: 'Drawing' }),
+  ).toHaveCount(0);
+  await drawing.press('Escape');
+  await versions.getByRole('button', { name: 'Version', exact: true }).click();
+  await versions
+    .getByRole('row', { name: /Draft/ })
+    .getByRole('button', { name: 'Release…' })
+    .click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText(
     'Can the new part replace the old one everywhere?',
@@ -186,10 +257,137 @@ test('A draft version is released with one question and lists the open orders on
   await expect(affected).toContainText('Fixture Supplier GmbH');
   await expect(affected).toContainText('v1.0');
   await expect(page.getByText('NM-PLATE-12 · v1.1')).toBeVisible();
+  await versions.getByRole('button', { name: 'New version' }).click();
+  const reason = versions.getByRole('textbox', { name: 'What changed?' });
+  await reason.fill('Moved the mounting holes.');
+  await versions.getByRole('button', { name: 'Version', exact: true }).click();
+  await columns.click();
+  await drawing.press('Space');
+  await drawing.press('Escape');
+  await expect(
+    versions.getByRole('columnheader', { name: 'Drawing' }),
+  ).toBeVisible();
+  await expect(reason).toHaveValue('Moved the mounting holes.');
+  const tabs = page.locator('erp-page-tabs');
+  await tabs.getByRole('link', { name: 'Overview', exact: true }).click();
+  await expect(reason).toBeHidden();
+  await expect(columns).toHaveCount(0);
+  await tabs.getByRole('link', { name: 'Versions', exact: true }).click();
+  await expect(reason).toBeVisible();
+  await expect(reason).toHaveValue('Moved the mounting holes.');
+  await expect(
+    versions.getByRole('combobox', { name: 'Drawing', exact: true }),
+  ).toHaveValue('');
+  expect(releases).toHaveLength(1);
   expect(
     (await new AxeBuilder({ page }).include('erp-article-versions').analyze())
       .violations,
   ).toEqual([]);
+  await tabs.getByRole('link', { name: 'Overview', exact: true }).click();
+  await selectCompanyScope(
+    page.getByLabel('Company and organization'),
+    tenant,
+    otherOrganization,
+  );
+  await expect(versions).toHaveCount(0);
+  await selectCompanyScope(
+    page.getByLabel('Company and organization'),
+    tenant,
+    organization,
+  );
+  await tabs.getByRole('link', { name: 'Versions', exact: true }).click();
+  await expect(
+    versions.getByRole('button', { name: 'New version' }),
+  ).toBeVisible();
+  await expect(reason).toHaveCount(0);
+});
+
+test('A drawing selection stays with its version across sorting and tab changes until explicitly saved', async ({
+  page,
+}) => {
+  const date = '2026-10-01T08:00:00Z';
+  const drawings = [
+    'c3eb20ba-bda8-4737-84f3-f354367beb55',
+    'c3eb20ba-bda8-4737-84f3-f354367beb56',
+  ].map((id, index) => ({
+    document_id: id,
+    title: index ? 'Hole layout' : 'Base plate',
+    references: [{ kind: 'article', id: articleId, linked_at: date }],
+    revision: 3,
+    current: {
+      version: index + 1,
+      file_name: `plate-${index}.pdf`,
+      media_type: 'application/pdf',
+      size_bytes: 4200,
+    },
+    created_at: date,
+    updated_at: date,
+    description: null,
+    category: 'drawing',
+  }));
+  await page.route('**/v1/documents?*', (route) =>
+    route.fulfill({ json: { items: drawings, next_cursor: null } }),
+  );
+  const writes: unknown[] = [];
+  await page.route(`**/v1/articles/${articleId}/versions/*/files`, (route) => {
+    const body = route.request().postDataJSON();
+    writes.push({ path: new URL(route.request().url()).pathname, body });
+    if (writes.length === 1) return route.fulfill({ status: 503 });
+    return route.fulfill({
+      json: version({ revision: 2, files: body.files }),
+    });
+  });
+  await serve(page, [...read, write, 'documents.document.read']);
+  const versions = page.locator('erp-article-versions');
+  const row = versions.getByRole('row', { name: /v1\.0/ });
+  const draft = versions.getByRole('row', { name: /Draft/ });
+  await draft.getByRole('button', { name: 'Link drawing' }).click();
+  await expect(
+    row.getByRole('button', { name: 'Link drawing' }),
+  ).toBeDisabled();
+  await draft.getByRole('button', { name: 'Cancel' }).click();
+  await row.getByRole('button', { name: 'Link drawing' }).click();
+  const choice = row.getByRole('combobox', { name: 'Drawing' });
+  await choice.selectOption({ label: 'Hole layout' });
+  await versions.getByRole('button', { name: 'Version', exact: true }).click();
+  await expect(versions.locator('tbody tr').first()).toContainText('v1.0');
+  await expect(choice).toHaveValue(drawings[1].document_id);
+  const tabs = page.locator('erp-page-tabs');
+  const columns = page.getByRole('button', { name: 'Columns', exact: true });
+  await tabs.getByRole('link', { name: 'Files', exact: true }).click();
+  await expect(choice).toBeHidden();
+  await columns.click();
+  const uploader = page.getByRole('checkbox', { name: 'Uploaded by' });
+  const drawingColumn = page.getByRole('checkbox', { name: 'Drawing' });
+  await expect(uploader).toBeVisible();
+  await expect(drawingColumn).toHaveCount(0);
+  await uploader.press('Escape');
+  await tabs.getByRole('link', { name: 'Versions', exact: true }).click();
+  await columns.click();
+  await expect(drawingColumn).toBeVisible();
+  await expect(uploader).toHaveCount(0);
+  await drawingColumn.press('Escape');
+  await expect(choice).toHaveValue(drawings[1].document_id);
+  expect(writes).toEqual([]);
+  const save = row.getByRole('button', { name: 'Save drawing' });
+  await save.click();
+  const failure = versions.getByText('Master Data did not save it. Try again.');
+  await expect(failure).toBeVisible();
+  await expect(choice).toHaveValue(drawings[1].document_id);
+  const request = {
+    path: `/v1/articles/${articleId}/versions/${first}/files`,
+    body: {
+      expected_revision: 1,
+      files: [{ document_id: drawings[1].document_id, document_version: 2 }],
+    },
+  };
+  expect(writes).toEqual([request]);
+  await save.click();
+  await expect(failure).toHaveCount(0);
+  await expect(
+    row.getByRole('link', { name: /Hole layout, version 2/ }),
+  ).toBeVisible();
+  expect(writes).toEqual([request, request]);
 });
 
 test('Without the lifecycle grant the versions are read only', async ({
