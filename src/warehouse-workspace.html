@@ -420,6 +420,12 @@
                   {{ row.available }}
                 </ng-template>
               </erp-record-list>
+              @if (warehouseId(); as id) {
+                <erp-warehouse-versions
+                  [stock]="result.value"
+                  [warehouse]="id"
+                />
+              }
             } @else {
               <p role="status">{{ t()('warehouseNoBalance') }}</p>
             }

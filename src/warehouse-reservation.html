@@ -1,4 +1,8 @@
-<section class="card warehouse-section" aria-labelledby="located-stock-heading">
+<section
+  class="card warehouse-section"
+  aria-labelledby="located-stock-heading"
+  [hidden]="!reservationId() && !article() && !activeLocations().length"
+>
   <h2 id="located-stock-heading">
     {{ t()(reservationId() ? 'locatedCommitment' : 'locatedStock') }}
   </h2>
