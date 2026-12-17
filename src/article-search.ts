@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -36,7 +37,13 @@ interface Continuation {
 }
 
 @Component({
-  imports: [Feedback, PageHeading, ReactiveFormsModule, ArticleSearchEvidence],
+  imports: [
+    ActionIcon,
+    Feedback,
+    PageHeading,
+    ReactiveFormsModule,
+    ArticleSearchEvidence,
+  ],
   template: `
     <erp-page-heading [title]="t()(searchLabel)" />
     @if (allowed()) {
@@ -77,6 +84,7 @@ interface Continuation {
               }}</small>
               <div class="actions">
                 <button type="submit">
+                  <erp-action-icon action="confirm" />
                   {{ t()('articleFollowUpSubmit') }}
                 </button>
               </div>
@@ -93,9 +101,11 @@ interface Continuation {
               </select>
               <div class="actions">
                 <button type="submit" [disabled]="!selection.value">
+                  <erp-action-icon action="choose" />
                   {{ t()('articleSelectionSubmit') }}
                 </button>
                 <button type="button" (click)="clearContinuation()">
+                  <erp-action-icon action="reset" />
                   {{ t()('articleContinuationClear') }}
                 </button>
               </div>

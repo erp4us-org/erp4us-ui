@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -25,10 +26,16 @@ import {
   type ArticlePosition,
   type ArticleSort,
   type CatalogFilter,
+  type CatalogArticle,
   type PimFilters,
   readArticleCatalog,
 } from './article-catalog-api';
-import { type Lifecycle, lifecycleLabels, standardLabels } from './article-pim';
+import {
+  type Lifecycle,
+  lifecycleLabels,
+  lifecycles,
+  standardLabels,
+} from './article-pim';
 import {
   ArticlePimFilters,
   pimFilterForm,
@@ -45,7 +52,7 @@ import {
   stockDirectoryRead,
 } from './article-insights-api';
 import { ColumnChooser } from './column-chooser';
-import { type ActiveFilter, FilterBar } from './filter-bar';
+import { type ActiveFilter, type ListFacet, FilterBar } from './filter-bar';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import type { Message } from './messages';
 import { PageSearch } from './page-search';
@@ -53,9 +60,15 @@ import { PageStepper, type PageSize } from './page-stepper';
 import { Term } from './master-data-glossary';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
-import { TableScroll } from './table-scroll';
+import {
+  RecordList,
+  RecordCell,
+  RecordHeading,
+  type RecordColumn,
+} from './record-list';
 import { Feedback, ListPanel, StatusLabel } from './ui';
-import { type CatalogColumn, CatalogColumns } from './catalog-columns';
+import { type CatalogColumn, articleColumns } from './catalog-columns';
+import { CatalogTraits } from './catalog-traits';
 import {
   type ArticleSearchSelection,
   catalogSearchTerm,
@@ -68,6 +81,7 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
 @Component({
   selector: 'erp-article-catalog',
   imports: [
+    ActionIcon,
     Term,
     StatusLabel,
     Feedback,
@@ -81,93 +95,32 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
     LucideWarehouse,
     PageStepper,
     RouterLink,
-    TableScroll,
+    RecordList,
+    RecordCell,
+    RecordHeading,
   ],
   templateUrl: './article-catalog.html',
   styles: `
-    .catalog-criteria {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-1) var(--space-4);
-      color: var(--muted);
-      font-size: 0.9rem;
-      overflow-wrap: anywhere;
-    }
-
-    th,
-    td {
-      overflow-wrap: anywhere;
-    }
-
-    .pim-results {
-      min-inline-size: 30rem;
-    }
-
-    .pim-results thead th {
-      overflow-wrap: normal;
-    }
-
-    th[scope='row'] a {
-      white-space: nowrap;
-    }
-
-    .numeric {
-      text-align: end;
-      white-space: nowrap;
-    }
-
-    .article-cell {
-      display: grid;
-      gap: 0.1rem;
-      font-weight: 400;
-    }
-
-    .article-cell a {
-      font-weight: 600;
-    }
-
-    .article-cell bdi {
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    .symbols {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--space-1) var(--space-2);
-    }
-
-    .symbol,
-    .chip {
+    .fact,
+    .reference {
       display: inline-flex;
       align-items: center;
       gap: var(--space-1);
-      font-size: 0.85rem;
-      white-space: nowrap;
-      color: var(--ink);
     }
-
-    .chip {
-      min-inline-size: 4em;
-      font-variant-numeric: tabular-nums;
-    }
-
-    @media (max-width: 480px) {
-      .workspace-table {
-        --table-cell-inline: var(--space-1);
-      }
-    }
-
-    .symbol .label,
-    .chip.empty,
-    .unknown,
-    .zero {
-      color: var(--muted);
-    }
-
-    a.chip {
+    .fact svg,
+    .reference svg {
+      inline-size: 1rem;
+      block-size: 1rem;
       color: var(--accent);
+    }
+    @container (max-width: 52rem) {
+      .fact .caption {
+        position: absolute;
+        clip-path: inset(50%);
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+      }
     }
   `,
 })
@@ -182,7 +135,9 @@ export class ArticleCatalog implements OnInit {
   private readonly api = inject(ArticleApi);
   private readonly prefs = inject(Preferences);
   protected readonly t = this.prefs.t;
-  protected readonly lifecycleLabels = lifecycleLabels;
+  protected lifecycleLabel(value: Lifecycle) {
+    return this.t()(lifecycleLabels[value]);
+  }
   protected readonly canRead = this.api.canSearchArticles;
   protected readonly scope = computed(() => recordScopeQuery(this.api.grant()));
   protected readonly scopeLabel = computed(() => {
@@ -208,7 +163,7 @@ export class ArticleCatalog implements OnInit {
   });
   protected readonly activeFilters = computed(() => {
     const filter = this.applied();
-    const active: ActiveFilter[] = [];
+    const active: ActiveFilter[] = [...this.traits.active()];
     if (filter.kind !== 'browse' && filter.query && !this.search())
       active.push({ key: 'query', label: `“${filter.query}”` });
     if (filter.kind !== 'pim') return active;
@@ -286,14 +241,16 @@ export class ArticleCatalog implements OnInit {
     return { ...data, items: data.items.slice(start, start + this.pageSize()) };
   });
   protected readonly purchaseRoute = purchaseDirectoryRoute;
-  protected readonly columns = inject(CatalogColumns);
-  protected readonly standardLabels = standardLabels;
-  protected readonly columnChoices = computed(() => {
+  protected readonly columns = articleColumns();
+  protected readonly traits = new CatalogTraits(
+    computed(() => !this.search()),
+    this.page,
+  );
+  protected readonly rowKey = (row: CatalogArticle) => row.id;
+  private readonly baseColumns = computed(() => {
     const choices: { id: CatalogColumn; label: Message }[] = [
-      { id: 'traits', label: 'catalogTraits' },
+      { id: 'status', label: 'catalogStatus' },
     ];
-    if (this.showStock() || this.showOrders())
-      choices.push({ id: 'situation', label: 'catalogSituation' });
     if (this.showStock())
       choices.push({ id: 'stock', label: 'insightAvailable' });
     if (this.showOrders())
@@ -301,13 +258,143 @@ export class ArticleCatalog implements OnInit {
         { id: 'ordered', label: 'insightOrdered' },
         { id: 'price', label: 'insightLastPrice' },
       );
+    choices.push(
+      { id: 'standard', label: 'pimStandardKind' },
+      { id: 'images', label: 'catalogImages' },
+    );
     return choices;
   });
-  protected readonly situationColumn = computed(
-    () =>
-      this.columns.visible().includes('situation') &&
-      (this.showStock() || this.showOrders()),
-  );
+  protected readonly columnChoices = computed(() => [
+    ...this.baseColumns().map(({ id, label }) => ({
+      id,
+      label: this.t()(label),
+    })),
+    ...this.traits.attributes().map((attribute) => ({
+      id: attribute.attributeId,
+      label: attribute.name,
+    })),
+  ]);
+  protected readonly visibleColumns = computed(() => [
+    ...this.columns.visible(),
+    ...this.traits.columns.visible(),
+  ]);
+  protected toggleColumn({ id, visible }: { id: string; visible: boolean }) {
+    const base = this.baseColumns().find((column) => column.id === id);
+    if (base) this.columns.toggle(base.id, visible);
+    else this.traits.columns.toggle(id, visible);
+  }
+  protected readonly tableColumns = computed(() => {
+    const t = this.t();
+    const columns: RecordColumn<CatalogArticle>[] = [
+      {
+        key: 'sku',
+        label: t('sku'),
+        header: true,
+        summary: 'reference',
+        sort: (row) => row.sku,
+      },
+      {
+        key: 'name',
+        label: t('name'),
+        value: (row) => row.name,
+        summary: 'title',
+      },
+    ];
+    for (const { id, label } of this.baseColumns()) {
+      if (!this.columns.visible().includes(id)) continue;
+      columns.push({
+        key: id,
+        label: t(label),
+        numeric: ['stock', 'ordered', 'price', 'images'].includes(id),
+        sort: (row) => {
+          if (id === 'status')
+            return row.management
+              ? this.lifecycleLabel(row.management.lifecycle)
+              : null;
+          if (id === 'images') return row.management?.images;
+          if (id === 'standard')
+            return row.management?.standardKind
+              ? t(standardLabels[row.management.standardKind])
+              : null;
+          if (id === 'stock') {
+            const part = this.stock().get(row.sku);
+            return part?.state === 'known' ? part.value.available : null;
+          }
+          const part = this.orders().get(row.sku);
+          if (part?.state !== 'known') return null;
+          if (id === 'ordered') return part.value.pieces;
+          const price = part.value.lastPrice;
+          return price ? Number(price.amount) : null;
+        },
+        value: (row) => {
+          if (id === 'standard' && row.management?.standardKind)
+            return t(standardLabels[row.management.standardKind]);
+          if (id === 'images' && row.management?.images !== undefined)
+            return this.count(row.management.images);
+          return t('svcUnknown');
+        },
+        summary:
+          id === 'status' ? 'status' : id === 'stock' ? 'figure' : undefined,
+      });
+    }
+    for (const attribute of this.traits.suggested()) {
+      columns.push({
+        key: attribute.attributeId,
+        label: attribute.name,
+        numeric: attribute.type === 'decimal' || attribute.type === 'integer',
+        sort: (row) => this.traits.sortValue(row.id, attribute.attributeId),
+        value: (row) => this.traits.value(row.id, attribute.attributeId),
+      });
+    }
+    return columns;
+  });
+  protected readonly facets = computed<ListFacet[]>(() => {
+    const t = this.t();
+    const filter = this.applied();
+    const selected = filter.kind === 'pim' ? filter.filters : {};
+    const facets = this.traits.facets(filter.kind === 'browse');
+    // A cursor page is not a distribution of the whole result.
+    const page = this.loadedPage();
+    const complete =
+      page && this.totalPages() && page.items.every((item) => item.management)
+        ? page.items
+        : null;
+    const counts = (
+      matches: (row: CatalogArticle) => boolean,
+      applied: boolean,
+    ) => (complete && !applied ? complete.filter(matches).length : undefined);
+    facets.push(
+      {
+        key: 'lifecycle',
+        label: t('catalogStatus'),
+        options: lifecycles
+          .map((value) => ({
+            value,
+            label: t(lifecycleLabels[value]),
+            count: counts(
+              (row) => row.management?.lifecycle === value,
+              !!selected.lifecycle,
+            ),
+          }))
+          .filter((item) => item.count !== 0),
+      },
+      {
+        key: 'preferred',
+        label: t('pimPreferred'),
+        options: [true, false]
+          .map((value) => ({
+            value: String(value),
+            label: t(value ? 'classificationTrue' : 'classificationFalse'),
+            count: counts(
+              (row) => row.management?.preferred === value,
+              selected.preferred !== undefined,
+            ),
+          }))
+          .filter((item) => item.count !== 0),
+      },
+    );
+    return facets.filter((facet) => facet.range || facet.options.length);
+  });
   protected lifecycleTone(lifecycle: Lifecycle) {
     return lifecycle === 'active'
       ? ('success' as const)
@@ -374,6 +461,7 @@ export class ArticleCatalog implements OnInit {
         this.api.requestHeaders(),
         controller.signal,
         request.limit,
+        this.traits.classification(),
       ).then((result) => {
         if (
           !controller.signal.aborted &&
@@ -441,7 +529,7 @@ export class ArticleCatalog implements OnInit {
             selectedPimFilters(this.form) ?? {},
             catalogSearchTerm(text) ?? '',
           ),
-        clear: () => this.applyFilters({}, ''),
+        clear: () => this.clear(),
       },
       this.destroyRef,
     );
@@ -460,7 +548,31 @@ export class ArticleCatalog implements OnInit {
   }
 
   protected clear() {
+    this.traits.remove('category');
     this.applyFilters({}, '');
+  }
+
+  protected range({
+    key,
+    min,
+    max,
+  }: {
+    key: string;
+    min: string;
+    max: string;
+  }) {
+    if (!this.traits.range(key, min, max)) return;
+    const current = this.applied();
+    this.applyFilters(current.kind === 'pim' ? current.filters : {});
+  }
+  protected choose({ key, value }: { key: string; value: string }) {
+    const current = this.applied();
+    const filters = current.kind === 'pim' ? { ...current.filters } : {};
+    if (key === 'lifecycle')
+      filters.lifecycle = lifecycles.find((item) => item === value);
+    else if (key === 'preferred') filters.preferred = value === 'true';
+    else if (!this.traits.choose(key, value)) return;
+    this.applyFilters(filters);
   }
 
   protected remove(key: string) {
@@ -469,9 +581,9 @@ export class ArticleCatalog implements OnInit {
       this.applyFilters(filter.kind === 'pim' ? filter.filters : {}, '');
       return;
     }
-    if (filter.kind !== 'pim') return;
-    const filters = { ...filter.filters };
+    const filters = filter.kind === 'pim' ? { ...filter.filters } : {};
     if (key === 'lifecycle' || key === 'preferred') delete filters[key];
+    else this.traits.remove(key);
     this.applyFilters(filters);
   }
 

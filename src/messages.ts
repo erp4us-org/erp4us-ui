@@ -935,7 +935,16 @@ const en = {
   articleHistoryPolicy: 'Standard references changed',
   catalogColumns: 'Columns',
   catalogColumnsReset: 'Default view',
+  columnsLocal: 'Could not sync these columns. Reopen the list to try again.',
+  columnsConflict:
+    'Your columns changed on another device. The latest view is loaded. Please repeat your change.',
   catalogTraits: 'Characteristics',
+  catalogStatus: 'Status',
+  catalogCategory: 'Category',
+  catalogMoreCategories: 'Load more categories…',
+  catalogCategoriesUnavailable:
+    'Could not load all categories. Reload the page to try again.',
+  catalogImages: 'Images',
   catalogSituation: 'Stock and orders',
   catalogHasImages: 'Has images',
   insightOrdered: 'On order',
@@ -1199,7 +1208,13 @@ const en = {
   catalogDenied: 'Access denied for article browsing or search in this scope.',
   catalogUnavailable: 'The service could not return the articles. Try again.',
   catalogSort: 'Sort by',
+  columnSort: 'Column sorting',
   moreActions: 'More actions',
+  salesKeepOrder: 'Keep order',
+  sortPageOnly: 'Sorting applies to this page.',
+  sortAscending: 'Ascending',
+  csvColumn: 'Column',
+  sortDescending: 'Descending',
   catalogRelevance: 'Relevance',
   catalogLegacyOrder: 'Service order',
   catalogLegacySearch:
@@ -1442,6 +1457,8 @@ const en = {
     'The company and organization selected in the header set the scope for these records. If a saved link asks for a different scope, select the named company and organization if you have access.',
   guideLookup:
     'Type an article no. or part of a name into the central search (Ctrl K). On this page it filters the catalog; elsewhere it shows matching articles with a preview.',
+  guideCatalogColumns:
+    'Select a category to filter by its characteristics. In list settings, select the characteristics to show as columns for that category.',
   guideArticleSearchLimit:
     'An exact name search shows up to 5 matches, with no next page. If more matches exist, search by exact article no. to identify the article.',
   guideArticleApproximateSearch:
@@ -2429,7 +2446,17 @@ const de: typeof en = {
   articleHistoryPolicy: 'Normverweise geändert',
   catalogColumns: 'Spalten',
   catalogColumnsReset: 'Standardansicht',
+  columnsLocal:
+    'Spalten konnten nicht synchronisiert werden. Öffne die Liste erneut, um es noch einmal zu versuchen.',
+  columnsConflict:
+    'Die Spalten wurden auf einem anderen Gerät geändert. Die aktuelle Ansicht ist geladen. Bitte wiederhole deine Änderung.',
   catalogTraits: 'Merkmale',
+  catalogStatus: 'Status',
+  catalogCategory: 'Kategorie',
+  catalogMoreCategories: 'Weitere Kategorien laden…',
+  catalogCategoriesUnavailable:
+    'Die Kategorien konnten nicht vollständig geladen werden. Lade die Seite erneut.',
+  catalogImages: 'Bilder',
   catalogSituation: 'Bestand und Bestellungen',
   catalogHasImages: 'Hat Bilder',
   insightOrdered: 'Bestellt',
@@ -2704,7 +2731,13 @@ const de: typeof en = {
   catalogUnavailable:
     'Der Dienst konnte keine Artikeldaten liefern. Versuche es erneut.',
   catalogSort: 'Sortieren nach',
+  columnSort: 'Spaltensortierung',
   moreActions: 'Weitere Aktionen',
+  salesKeepOrder: 'Auftrag behalten',
+  sortPageOnly: 'Sortierung gilt für diese Seite.',
+  sortAscending: 'Aufsteigend',
+  csvColumn: 'Spalte',
+  sortDescending: 'Absteigend',
   catalogRelevance: 'Relevanz',
   catalogLegacyOrder: 'Reihenfolge des Dienstes',
   catalogLegacySearch:
@@ -2964,6 +2997,8 @@ const de: typeof en = {
     'Das in der Kopfzeile ausgewählte Unternehmen und die Organisation bestimmen den Bereich für diese Datensätze. Verlangt ein gespeicherter Link einen anderen Bereich, wähle das genannte Unternehmen und die Organisation aus, sofern du darauf Zugriff hast.',
   guideLookup:
     'Gib eine Artikelnummer oder einen Teil der Bezeichnung in die zentrale Suche ein (Strg K). Auf dieser Seite filtert sie den Katalog, sonst zeigt sie passende Artikel mit Vorschau.',
+  guideCatalogColumns:
+    'Wähle eine Kategorie, um nach ihren Merkmalen zu filtern. In den Listeneinstellungen legst du fest, welche Merkmale für diese Kategorie als Spalten erscheinen.',
   guideArticleSearchLimit:
     'Die Suche nach der genauen Bezeichnung zeigt bis zu 5 Treffer und hat keine Folgeseite. Gibt es weitere Treffer, suche mit der genauen Artikelnummer nach dem Artikel.',
   guideArticleApproximateSearch:

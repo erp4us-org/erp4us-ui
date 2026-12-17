@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   DestroyRef,
@@ -32,7 +33,13 @@ type DraftChange = Parameters<typeof changeDraft>[2];
 
 @Component({
   selector: 'erp-bom-draft-editor',
-  imports: [BomArticlePicker, Feedback, Section, ReactiveFormsModule],
+  imports: [
+    ActionIcon,
+    BomArticlePicker,
+    Feedback,
+    Section,
+    ReactiveFormsModule,
+  ],
   templateUrl: './bom-draft-editor.html',
   styles: `
     :host {

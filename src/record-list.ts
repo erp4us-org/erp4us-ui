@@ -1,19 +1,30 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  booleanAttribute,
   Component,
   computed,
   contentChildren,
   Directive,
+  effect,
   inject,
   input,
-  signal,
   TemplateRef,
+  viewChild,
 } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
 import { HlmTableImports } from '@spartan-ng/helm/table';
+import { HlmSkeleton } from '@spartan-ng/helm/skeleton';
 import { Preferences } from './preferences';
 import { TableScroll } from './table-scroll';
+import { TableSort, type SortValue } from './table-sort';
 import { Feedback } from './ui';
+import { ColumnChooser } from './column-chooser';
+import { DirectoryColumns, listColumns } from './list-columns';
+import {
+  LucideArrowDown,
+  LucideArrowUp,
+  LucideArrowUpDown,
+} from '@lucide/angular';
 
 export interface RecordLink {
   readonly route: readonly string[];
@@ -29,11 +40,13 @@ export interface RecordColumn<T> {
   /** The cell opens this record. */
   readonly link?: (row: T) => RecordLink | null;
   /** Sort by this column; strings compare in reading order, numbers by size. */
-  readonly sort?: (row: T) => string | number;
+  readonly sort?: (row: T, index: number) => SortValue;
   /** The cell names the row (a row header). */
   readonly header?: boolean;
   /** Figures align at the end. */
   readonly numeric?: boolean;
+  /** Position in a phone summary. Other cells with controls follow below. */
+  readonly summary?: 'reference' | 'title' | 'status' | 'figure';
   /** Only shown to screen readers in the header (e.g. an actions column). */
   readonly hiddenLabel?: boolean;
 }
@@ -41,26 +54,62 @@ export interface RecordColumn<T> {
 /** A page's own cell, e.g. a status label or an action:
  * `<ng-template erpCell="status" let-row>…</ng-template>` */
 @Directive({ selector: 'ng-template[erpCell]' })
-export class RecordCell {
+export class RecordCell<T> {
   readonly key = input.required<string>({ alias: 'erpCell' });
+  readonly erpCellOf = input<readonly T[] | null>();
+  static ngTemplateContextGuard<T>(
+    _cell: RecordCell<T>,
+    _context: unknown,
+  ): _context is { $implicit: T; index: number } {
+    return true;
+  }
+  /** Template-only lists can declare columns next to their cell content. */
+  readonly label = input<string>();
+  readonly sortValue = input<(row: T, index: number) => SortValue>();
+  readonly numeric = input(false, { transform: booleanAttribute });
+  readonly hiddenLabel = input(false, { transform: booleanAttribute });
   readonly template = inject(TemplateRef);
 }
 
-type Sort = { key: string; direction: 'ascending' | 'descending' };
+@Directive({ selector: 'ng-template[erpColumnHeading]' })
+export class RecordHeading {
+  readonly key = input.required<string>({ alias: 'erpColumnHeading' });
+  readonly template = inject(TemplateRef);
+}
 
 /** Records as a table on wide screens and as cards on a phone, with
  * loading, empty and error states, sortable columns, a filter slot and
  * arrow-key movement between rows. */
 @Component({
   selector: 'erp-record-list',
+  host: { '[class.with-summary]': 'compactRows()' },
+  styleUrl: './record-list-compact.css',
   imports: [
+    ColumnChooser,
+    LucideArrowDown,
+    LucideArrowUp,
+    LucideArrowUpDown,
     Feedback,
     HlmTableImports,
+    HlmSkeleton,
     NgTemplateOutlet,
     RouterLink,
     TableScroll,
   ],
   template: `
+    <ng-template #settings>
+      @if (rail.settings().length > 1) {
+        <h3>{{ caption() }}</h3>
+      }
+      <erp-column-chooser
+        [choices]="choices()"
+        [loading]="selection.loading()"
+        [notice]="selection.notice()"
+        [visible]="selection.visible()"
+        (changed)="selection.toggle($event.id, $event.visible)"
+        (reset)="selection.reset()"
+      />
+    </ng-template>
     <ng-content select="[recordFilters]" />
     @if (error()) {
       <erp-feedback [message]="error()" tone="error" />
@@ -74,7 +123,7 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
             [style.--columns]="columns().length"
           >
             @for (column of columns(); track column.key) {
-              <span [class.numeric]="column.numeric"></span>
+              <span hlmSkeleton [class.numeric]="column.numeric"></span>
             }
           </div>
         }
@@ -82,8 +131,52 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
     } @else if (!rows()!.length) {
       <p class="state">{{ emptyText() }}</p>
     } @else {
+      @if (sortable().length) {
+        <div class="sort-control" [class.sorted]="!!activeSort()">
+          <svg lucideArrowUpDown aria-hidden="true"></svg>
+          <select
+            class="mobile-sort"
+            #mobileSort
+            [attr.aria-label]="t()('columnSort') + ': ' + caption()"
+            [title]="t()('columnSort')"
+            (change)="chooseSort(mobileSort.value)"
+          >
+            <option value="" [selected]="!activeSort()">
+              {{ t()('columnSort') }}
+            </option>
+            @for (column of sortable(); track column.key) {
+              @for (direction of directions; track direction) {
+                <option
+                  [value]="direction + ':' + column.key"
+                  [selected]="
+                    activeSort()?.key === column.key &&
+                    activeSort()?.direction === direction
+                  "
+                >
+                  {{ column.label }} ·
+                  {{
+                    t()(
+                      direction === 'ascending'
+                        ? 'sortAscending'
+                        : 'sortDescending'
+                    )
+                  }}
+                </option>
+              }
+            }
+          </select>
+        </div>
+      }
+      @if (activeSort() && pageOnly()) {
+        <small role="status" class="state">{{ t()('sortPageOnly') }}</small>
+      }
       <erp-table-scroll [labelledBy]="captionId">
-        <table hlmTable (keydown)="move($event)">
+        <table
+          hlmTable
+          [class.compact-rows]="compactRows()"
+          [class.directory]="!!listId()"
+          (keydown)="move($event)"
+        >
           <caption
             class="mb-2 caption-top text-start text-sm font-medium"
             [id]="captionId"
@@ -93,7 +186,7 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
               caption()
             }}
           </caption>
-          <thead hlmTHead>
+          <thead hlmTHead class="bg-muted">
             <tr hlmTr>
               @for (column of columns(); track column.key) {
                 <th
@@ -102,18 +195,35 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
                   [class.numeric]="column.numeric"
                   [attr.aria-sort]="ariaSort(column)"
                 >
-                  @if (column.sort) {
+                  @if (canSort(column)) {
+                    @let heading = headings().get(column.key);
+                    @if (heading) {
+                      <ng-container [ngTemplateOutlet]="heading" />
+                    } @else {
+                      <span class="card-heading">{{ column.label }}</span>
+                    }
                     <button
                       type="button"
                       class="sort"
-                      (click)="sortBy(column.key)"
+                      [attr.aria-label]="heading ? column.label : null"
+                      [attr.title]="pageOnly() ? t()('sortPageOnly') : null"
+                      (click)="order.toggle(column.key)"
                     >
-                      {{ column.label }}
-                      @if (sort()?.key === column.key) {
-                        @if (sort()!.direction === 'ascending') {
-                        } @else {}
+                      @if (!heading) {
+                        {{ column.label }}
+                      }
+                      @if (activeSort()?.key === column.key) {
+                        @if (activeSort()?.direction === 'ascending') {
+                          <svg lucideArrowUp aria-hidden="true"></svg>
+                        } @else {
+                          <svg lucideArrowDown aria-hidden="true"></svg>
+                        }
+                      } @else {
+                        <svg lucideArrowUpDown aria-hidden="true"></svg>
                       }
                     </button>
+                  } @else if (headings().get(column.key); as heading) {
+                    <ng-container [ngTemplateOutlet]="heading" />
                   } @else if (column.hiddenLabel) {
                     <span class="sr-only">{{ column.label }}</span>
                   } @else {
@@ -124,24 +234,32 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
             </tr>
           </thead>
           <tbody hlmTBody>
-            @for (row of sorted(); track key()(row)) {
+            @for (entry of sorted(); track rowKey(entry.row)) {
+              @let row = entry.row;
+              @let rowIndex = entry.index;
               <tr hlmTr>
                 @for (column of columns(); track column.key) {
                   @if (column.header) {
                     <th
                       hlmTh
                       scope="row"
+                      [attr.data-summary]="column.summary"
                       [attr.data-label]="column.label"
                       [class.numeric]="column.numeric"
                     >
                       <ng-container
                         [ngTemplateOutlet]="cell"
-                        [ngTemplateOutletContext]="{ row, column }"
+                        [ngTemplateOutletContext]="{
+                          row,
+                          column,
+                          index: rowIndex,
+                        }"
                       />
                     </th>
                   } @else {
                     <td
                       hlmTd
+                      [attr.data-summary]="column.summary"
                       [attr.data-label]="
                         column.hiddenLabel ? null : column.label
                       "
@@ -149,31 +267,57 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
                     >
                       <ng-container
                         [ngTemplateOutlet]="cell"
-                        [ngTemplateOutletContext]="{ row, column }"
+                        [ngTemplateOutletContext]="{
+                          row,
+                          column,
+                          index: rowIndex,
+                        }"
                       />
                     </td>
                   }
                 }
               </tr>
+              @if (expandedKey() != null && rowKey(row) === expandedKey()) {
+                <tr hlmTr>
+                  <td hlmTd [attr.colspan]="columns().length">
+                    <ng-container
+                      [ngTemplateOutlet]="templates().get('detail') ?? null"
+                      [ngTemplateOutletContext]="{
+                        $implicit: row,
+                        index: rowIndex,
+                      }"
+                    />
+                  </td>
+                </tr>
+              }
             }
           </tbody>
+          @if (templates().get('footer'); as footer) {
+            <tfoot>
+              <tr>
+                <td [attr.colspan]="columns().length">
+                  <ng-container [ngTemplateOutlet]="footer" />
+                </td>
+              </tr>
+            </tfoot>
+          }
         </table>
       </erp-table-scroll>
     }
-    <ng-template #cell let-row="row" let-column="column">
+    <ng-template #cell let-row="row" let-column="column" let-index="index">
       <span class="value">
         <ng-container
           [ngTemplateOutlet]="content"
-          [ngTemplateOutletContext]="{ row, column }"
+          [ngTemplateOutletContext]="{ row, column, index }"
         />
       </span>
     </ng-template>
-    <ng-template #content let-row="row" let-column="column">
+    <ng-template #content let-row="row" let-column="column" let-index="index">
       @let custom = templates().get(column.key);
       @if (custom) {
         <ng-container
           [ngTemplateOutlet]="custom"
-          [ngTemplateOutletContext]="{ $implicit: row }"
+          [ngTemplateOutletContext]="{ $implicit: row, index }"
         />
       } @else if (column.link?.(row); as target) {
         <a [routerLink]="target.route" [queryParams]="target.queryParams">{{
@@ -187,10 +331,42 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
   styles: `
     :host {
       display: block;
+      min-inline-size: 0;
       container-type: inline-size;
       /* Words wrap whole; a page's overflow-wrap: anywhere must not squeeze
          columns down to single letters. */
       overflow-wrap: break-word;
+    }
+    :host(:not(.with-summary)) {
+      container-name: record-cards;
+    }
+    @media (min-width: 641px) {
+      @container (width > 34rem) {
+        thead th:first-child {
+          border-start-start-radius: var(--radius-lg);
+        }
+        thead th:last-child {
+          border-start-end-radius: var(--radius-lg);
+        }
+        thead th {
+          background: var(--nav);
+          position: var(--list-heading-position, static);
+          inset-block-start: 0;
+        }
+        :is(.compact-rows, .directory) :is(th, td) {
+          block-size: auto;
+          padding: var(--table-cell-block) var(--space-2);
+        }
+        :is(.compact-rows, .directory) th[scope='row'] {
+          font-weight: 600;
+        }
+      }
+      @container (34rem < width <= 46rem) {
+        .compact-rows:has(thead th:nth-child(7)) :is(th, td) {
+          padding-inline: var(--space-1);
+          font-size: 0.8rem;
+        }
+      }
     }
     .state {
       color: var(--muted);
@@ -212,16 +388,6 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
     .placeholder > .numeric {
       justify-self: end;
       inline-size: 45%;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      .placeholder > span {
-        animation: pulse 1.4s ease-in-out infinite alternate;
-      }
-    }
-    @keyframes pulse {
-      to {
-        opacity: 0.4;
-      }
     }
     /* Text wraps whole words; numbers and the row header stay on one line. */
     td {
@@ -247,14 +413,45 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
       font: inherit;
       font-weight: 600;
       color: inherit;
+      min-block-size: 1.5rem;
+      vertical-align: middle;
+      white-space: normal;
+      text-align: inherit;
+      hyphens: none;
+    }
+    th[scope='col']:has(.sort) {
+      position: var(--list-heading-position, relative);
+    }
+    th > .sort::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+    th ::ng-deep erp-term button {
+      position: relative;
+      z-index: 1;
+    }
+    th:not([aria-sort]) .sort svg {
+      color: var(--muted);
+      opacity: 0.65;
+    }
+    th:hover .sort,
+    th[aria-sort] .sort {
+      color: var(--accent);
+    }
+    .card-heading,
+    .sort-control,
+    .sort-control svg {
+      display: none;
     }
     .sort svg {
+      flex: none;
       inline-size: 0.9rem;
       block-size: 0.9rem;
     }
     /* A phone shows each record as a card: the row header first, then one
        labelled line per value. */
-    @container (max-width: 34rem) {
+    @container record-cards (max-width: 34rem) {
       .placeholder {
         grid-template-columns: minmax(0, 1fr);
         gap: var(--space-2);
@@ -274,13 +471,6 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
       :is(td, th) {
         display: block;
       }
-      thead {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-      }
       tr {
         padding: var(--space-3);
         margin-block-end: var(--space-2);
@@ -293,7 +483,9 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
       }
       :is(td, th) {
         display: grid;
-        grid-template-columns: minmax(6rem, 40%) minmax(0, 1fr);
+        grid-template-columns: 40% minmax(0, 1fr);
+        block-size: auto;
+        overflow-wrap: anywhere;
         gap: var(--space-2);
         padding: var(--space-1) 0;
         border: 0;
@@ -311,7 +503,10 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
       th[scope='row'] {
         display: block;
         font-size: 1.05rem;
-        padding-block-end: var(--space-2);
+        font-weight: 600;
+      }
+      td:not([data-label]) {
+        grid-template-columns: minmax(0, 1fr);
       }
       .value {
         display: flex;
@@ -333,10 +528,70 @@ type Sort = { key: string; direction: 'ascending' | 'descending' };
 export class RecordList<T> {
   readonly caption = input.required<string>();
   readonly hideCaption = input(false);
-  readonly columns = input.required<readonly RecordColumn<T>[]>();
+  readonly listId = input<string>();
+  readonly pageOnly = input(false);
+  readonly expandedKey = input<string | null>(null);
+  readonly explicitColumns = input<readonly RecordColumn<T>[] | undefined>(
+    undefined,
+    { alias: 'columns' },
+  );
+  private readonly definitions = computed<readonly RecordColumn<T>[]>(
+    () =>
+      this.explicitColumns() ??
+      this.cells()
+        .filter((cell) => cell.label() !== undefined)
+        .map((cell, index) => ({
+          key: cell.key(),
+          label: cell.label() ?? '',
+          header: index === 0,
+          numeric: cell.numeric(),
+          sort: cell.sortValue(),
+          hiddenLabel: cell.hiddenLabel(),
+        })),
+  );
+  protected readonly rail = inject(DirectoryColumns);
+  private readonly settings =
+    viewChild.required<TemplateRef<unknown>>('settings');
+  protected readonly choices = computed(() =>
+    this.definitions()
+      .filter(
+        (column, index) =>
+          index > 0 && !column.header && !column.hiddenLabel && !column.link,
+      )
+      .map((column) => ({ id: column.key, label: column.label })),
+  );
+  protected readonly selection = listColumns(() => {
+    const available = this.choices().map((choice) => choice.id);
+    return { list: this.listId() ?? null, available, defaults: available };
+  });
+  protected readonly columns = computed(() => {
+    const definitions = this.definitions();
+    if (!this.listId()) return definitions;
+    const hidden = this.choices().filter(
+      (choice) => !this.selection.visible().includes(choice.id),
+    );
+    return definitions.filter(
+      (column) => !hidden.some((choice) => choice.id === column.key),
+    );
+  });
+
+  constructor() {
+    effect((onCleanup) => {
+      if (this.listId() && this.choices().length)
+        onCleanup(this.rail.show(this.settings()));
+    });
+  }
+  protected readonly compactRows = computed(() =>
+    this.columns().some((column) => column.summary === 'reference'),
+  );
   /** `null` while loading. */
   readonly rows = input.required<readonly T[] | null>();
-  readonly key = input.required<(row: T) => string>();
+  /** Immutable snapshots without a record identifier are tracked by identity. */
+  readonly key = input<((row: T) => string) | (keyof T & string)>();
+  protected rowKey(row: T) {
+    const key = this.key();
+    return typeof key === 'function' ? key(row) : key ? row[key] : row;
+  }
   readonly loadingText = input('');
   readonly emptyText = input('');
   readonly error = input('');
@@ -345,54 +600,55 @@ export class RecordList<T> {
   protected readonly placeholders = [1, 2, 3];
   private static lists = 0;
   protected readonly captionId = `record-list-${++RecordList.lists}`;
-  protected readonly sort = signal<Sort | null>(null);
-  private readonly cells = contentChildren(RecordCell);
+  protected readonly directions = ['ascending', 'descending'] as const;
+  protected readonly order = new TableSort();
+  private readonly cells = contentChildren<RecordCell<T>>(RecordCell);
+  private readonly headingSlots = contentChildren(RecordHeading);
+  protected readonly headings = computed(
+    () =>
+      new Map(this.headingSlots().map((slot) => [slot.key(), slot.template])),
+  );
   protected readonly templates = computed(
     () => new Map(this.cells().map((cell) => [cell.key(), cell.template])),
   );
 
+  protected canSort(column: RecordColumn<T>) {
+    return !column.hiddenLabel && !!(column.sort ?? column.value);
+  }
+  protected readonly sortable = computed(() =>
+    this.columns().filter((c) => this.canSort(c)),
+  );
+  protected readonly activeSort = computed(() => {
+    const sort = this.order.selection();
+    return sort && this.sortable().some((c) => c.key === sort.key)
+      ? sort
+      : null;
+  });
   protected readonly sorted = computed(() => {
     const rows = this.rows() ?? [];
-    const sort = this.sort();
-    const by = sort && this.columns().find((c) => c.key === sort.key)?.sort;
-    if (!sort || !by) return rows;
-    const sign = sort.direction === 'ascending' ? 1 : -1;
-    return [...rows].sort((a, b) => {
-      const x = by(a),
-        y = by(b);
-      return (
-        sign *
-        (typeof x === 'number' && typeof y === 'number'
-          ? x - y
-          : String(x).localeCompare(String(y), undefined, { numeric: true }))
-      );
-    });
+    const sort = this.activeSort();
+    const column = this.sortable().find((c) => c.key === sort?.key);
+    const by = column?.sort ?? column?.value;
+    return this.order.entries(rows, by);
   });
 
   protected ariaSort(column: RecordColumn<T>) {
-    const sort = this.sort();
-    return !column.sort
-      ? null
-      : sort?.key === column.key
-        ? sort.direction
-        : 'none';
+    const sort = this.activeSort();
+    return sort?.key === column.key ? sort.direction : null;
   }
 
-  protected sortBy(key: string) {
-    const current = this.sort();
-    this.sort.set({
-      key,
-      direction:
-        current?.key === key && current.direction === 'ascending'
-          ? 'descending'
-          : 'ascending',
-    });
+  protected chooseSort(value: string) {
+    const direction = this.directions.find((d) => value.startsWith(d + ':'));
+    this.order.selection.set(
+      direction ? { direction, key: value.slice(direction.length + 1) } : null,
+    );
   }
 
   /** Up and down move between rows to the same column's control. */
   protected move(event: KeyboardEvent) {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     const target = event.target as HTMLElement;
+    if (!target.matches('a,button') || event.defaultPrevented) return;
     const cell = target.closest('td, th');
     const row = cell?.parentElement;
     if (!cell || !(row instanceof HTMLTableRowElement) || !row.parentElement)

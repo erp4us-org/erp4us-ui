@@ -1,3 +1,6 @@
+import { ActionIcon } from './action-icon';
+import { ActionGroup } from './action-group';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -92,6 +95,7 @@ const classifiedProductGlossary = [
       <p>{{ t()('classificationAssignmentHelp') }}</p>
     }
     <p>{{ t()('guideLookup') }}</p>
+    <p>{{ t()('guideCatalogColumns') }}</p>
     <p>
       {{
         t()(
@@ -126,7 +130,7 @@ export class ProductGuide {
 export class ClassifiedProductGuide {}
 
 @Component({
-  imports: [PageHeading, RouterLink, ArticleCatalog],
+  imports: [ActionIcon, PageHeading, RouterLink, ArticleCatalog],
   template: `
     <erp-page-heading
       [title]="t()('products')"
@@ -136,9 +140,9 @@ export class ClassifiedProductGuide {}
       [description]="t()('productIntro')"
     >
       @if (api.canRegisterArticles()) {
-        <a class="button primary" routerLink="/products/new">{{
-          t()('register')
-        }}</a>
+        <a class="button primary" routerLink="/products/new"
+          ><erp-action-icon action="create" />{{ t()('register') }}</a
+        >
       }
     </erp-page-heading>
     <erp-article-catalog #catalog />
@@ -150,7 +154,7 @@ export class Products {
 }
 
 @Component({
-  imports: [Feedback, PageHeading, ReactiveFormsModule, RouterLink],
+  imports: [ActionIcon, Feedback, PageHeading, ReactiveFormsModule, RouterLink],
   template: `
     <erp-page-heading
       [title]="t()('register')"
@@ -199,9 +203,12 @@ export class Products {
         <small id="product-name-hint">{{ t()('articleNameHint') }}</small>
         <div class="actions">
           <button type="submit" class="primary">
+            <erp-action-icon action="save" />
             {{ t()('save') }}
           </button>
-          <a class="button" routerLink="/products">{{ t()('cancel') }}</a>
+          <a class="button" routerLink="/products"
+            ><erp-action-icon action="cancel" />{{ t()('cancel') }}</a
+          >
         </div>
       </fieldset>
       <erp-feedback
@@ -307,6 +314,9 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
 
 @Component({
   imports: [
+    ActionIcon,
+    ActionGroup,
+    NgTemplateOutlet,
     ArticleCommercialFacts,
     Term,
     Feedback,
@@ -331,29 +341,44 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
       [crumbs]="crumbs"
     >
       @if (resultArticle(); as record) {
-        @if (canRename() && !editing()) {
-          <button type="button" (click)="startRename(record)">
-            {{ t()('articleEdit') }}
-          </button>
-        }
-        @if (bomScope(record.sku); as scope) {
-          <a
-            class="button"
-            [routerLink]="bomExplorer"
-            [queryParams]="{
-              tenant: scope.tenant,
-              organization: scope.organization,
-              sku: record.sku,
-            }"
-            >{{ t()('bomDirectory') }}</a
-          >
-          <a
-            class="button"
-            [routerLink]="[bomExplorer, 'where-used', record.sku]"
-            [queryParams]="scope"
-            >{{ t()('bomWhereUsed') }}</a
-          >
-        }
+        <erp-action-group>
+          @if (canRename() && !editing()) {
+            <button type="button" class="primary" (click)="startRename(record)">
+              <erp-action-icon action="edit" />
+              {{ t()('articleEdit') }}
+            </button>
+          }
+          @if (bomScope(record.sku); as scope) {
+            <ng-template #directory>
+              <a
+                class="button"
+                [class.primary]="!canRename()"
+                [routerLink]="bomExplorer"
+                [queryParams]="{
+                  tenant: scope.tenant,
+                  organization: scope.organization,
+                  sku: record.sku,
+                }"
+                ><erp-action-icon action="open" />{{ t()('bomDirectory') }}</a
+              >
+            </ng-template>
+            @if (canRename()) {
+              <ng-template #secondary
+                ><ng-container [ngTemplateOutlet]="directory"
+              /></ng-template>
+            } @else {
+              <ng-container [ngTemplateOutlet]="directory" />
+            }
+            <ng-template #more>
+              <a
+                class="button"
+                [routerLink]="[bomExplorer, 'where-used', record.sku]"
+                [queryParams]="scope"
+                ><erp-action-icon action="search" />{{ t()('bomWhereUsed') }}</a
+              >
+            </ng-template>
+          }
+        </erp-action-group>
       }
     </erp-page-heading>
     <div #statusArea id="article-status" tabindex="-1">
@@ -408,6 +433,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
                 <div class="actions">
                   @if (renameRequiresRead()) {
                     <button type="button" (click)="reloadRecord()">
+                      <erp-action-icon action="retry" />
                       {{ t()('retryArticle') }}
                     </button>
                   } @else {
@@ -416,6 +442,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
                       class="primary"
                       [disabled]="renameBusy()"
                     >
+                      <erp-action-icon action="save" />
                       {{ t()('save') }}
                     </button>
                     <button
@@ -423,6 +450,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
                       [disabled]="renameBusy()"
                       (click)="editing.set(false)"
                     >
+                      <erp-action-icon action="cancel" />
                       {{ t()('cancel') }}
                     </button>
                   }
@@ -536,6 +564,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           status() === 'unavailable' || status() === 'articleContextChanged'
         ) {
           <button type="button" (click)="retry()">
+            <erp-action-icon action="retry" />
             {{ t()('retryArticle') }}
           </button>
         }
@@ -547,12 +576,14 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
             class="button"
             routerLink="/local-access"
             [queryParams]="accessQuery()"
-            >{{ t()(loopback ? 'access' : 'workspaceAccess') }}</a
+            ><erp-action-icon action="login" />{{
+              t()(loopback ? 'access' : 'workspaceAccess')
+            }}</a
           >
         } @else {
-          <a class="button" routerLink="/products">{{
-            t()('backToProducts')
-          }}</a>
+          <a class="button" routerLink="/products"
+            ><erp-action-icon action="back" />{{ t()('backToProducts') }}</a
+          >
         }
       </div>
     }

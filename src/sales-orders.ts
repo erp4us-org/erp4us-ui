@@ -378,7 +378,11 @@ class SalesDirectoryHistory {
             [rows]="message === 'busy' ? null : orders().items"
             [key]="rowKey"
           >
-            <ng-template erpCell="order" let-row>
+            <ng-template
+              [erpCellOf]="message === 'busy' ? null : orders().items"
+              erpCell="order"
+              let-row
+            >
               @let order = row.order;
               @let scope = directoryOrderScope(row);
               @if (scope) {
@@ -395,13 +399,21 @@ class SalesDirectoryHistory {
                 <small>{{ t()('partialDelivery') }}</small>
               }
             </ng-template>
-            <ng-template erpCell="status" let-row>
+            <ng-template
+              [erpCellOf]="message === 'busy' ? null : orders().items"
+              erpCell="status"
+              let-row
+            >
               @let state = salesStatus('salesOrder', row.order.status);
               <erp-status-label [tone]="state.tone">{{
                 t()(state.label)
               }}</erp-status-label>
             </ng-template>
-            <ng-template erpCell="actions" let-row>
+            <ng-template
+              [erpCellOf]="message === 'busy' ? null : orders().items"
+              erpCell="actions"
+              let-row
+            >
               @if (row.kind === 'legacy') {
                 @let order = row.order;
                 @if (order.status === 'draft' && api.canConfirmSales()) {

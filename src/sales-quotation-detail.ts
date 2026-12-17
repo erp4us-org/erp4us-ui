@@ -337,7 +337,11 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             [rows]="saved.offer.lines"
             [key]="lineKey"
           >
-            <ng-template erpCell="product" let-line>
+            <ng-template
+              [erpCellOf]="saved.offer.lines"
+              erpCell="product"
+              let-line
+            >
               {{ line.name }}
               <span class="block font-mono text-xs text-muted-foreground"
                 >{{ line.sku

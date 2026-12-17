@@ -7,7 +7,13 @@ import {
   platformPermissions,
   simulateAdministration,
 } from './administration.mjs';
+import {
+  classifiedArticles,
+  readMockAssignment,
+  readMockClassification,
+} from './article-classification.mjs';
 import { simulateBom } from './bom.mjs';
+import { listPermissions, listPreference } from './list-preferences.mjs';
 import {
   companyProfilePermission,
   createCompanyProfileScenario,
@@ -120,6 +126,7 @@ const modes = [
   'fresh-install',
 ];
 const articleRead = 'master-data.article.read';
+const classificationRead = 'master-data.classification.read';
 const partnerRead = 'master-data.partner.read';
 const planRead = 'inventory.material-plan.read';
 const notificationPath = '/v1/workspace/notifications';
@@ -130,6 +137,12 @@ const articlePath = new RegExp(
   `^/v1/articles/(${uuid})(/rename|/set-commercial)?$`,
 );
 const articleManagementPath = new RegExp(`^/v1/articles/(${uuid})/management$`);
+const assignmentPath = new RegExp(
+  `^/v1/articles/(${uuid})/classification(?:/revisions/([0-9]+))?$`,
+);
+const classifiedSearchPath = new RegExp(
+  `^/v1/classification/classes/(${uuid})/revisions/([0-9]+)/articles:search$`,
+);
 const stockPath = `/v1/inventory/warehouses/${warehouse}/stock-threshold`;
 
 export function send(response, status, value, headers = {}) {
@@ -143,14 +156,14 @@ export function send(response, status, value, headers = {}) {
   response.end(value === undefined ? undefined : JSON.stringify(value));
 }
 
-async function readBody(request) {
+async function readBody(request, limit = 4096, overflow = '') {
   let length = 0;
   const chunks = [];
   for await (const chunk of request) {
     length += chunk.length;
-    if (length <= 4096) chunks.push(chunk);
+    if (length <= limit) chunks.push(chunk);
   }
-  return length <= 4096 ? Buffer.concat(chunks).toString('utf8') : '';
+  return length <= limit ? Buffer.concat(chunks).toString('utf8') : overflow;
 }
 
 // Partner records with the owner's revision; the customer carries a profile
@@ -319,7 +332,9 @@ function initialScenario(mode) {
           ? withPermissions([articleVersionWrite])
           : mode === 'fresh-install'
             ? unnamedCompany()
-            : session,
+            : mode === 'normal'
+              ? withPermissions([classificationRead])
+              : session,
     mail: createMailScenario(new Date().toISOString().slice(0, 10)),
     orderPurchasing: createOrderPurchasingScenario(
       multiLineOrder,
@@ -336,6 +351,7 @@ function initialScenario(mode) {
     imports: null,
     stockCorrections: null,
     notificationState: 'unread',
+    listPreferences: new Map(),
     modelPolicy: initialModelPolicy(mode),
     documents,
     articleVersions,
@@ -418,6 +434,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         workspaceAssistant: true,
         workspaceArticleSearch: true,
         workspaceNotifications: true,
+        workspacePreferences: true,
         stockThresholdWarehouse: {
           tenant_id: tenant,
           organization_id: organization,
@@ -520,6 +537,37 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         return reject(503, 'simulation_unavailable');
       return action();
     };
+    const preference = /^\/v1\/workspace\/preferences\/([^/]+)$/.exec(path);
+    if (preference) {
+      let key;
+      try {
+        key = decodeURIComponent(preference[1]);
+      } catch {
+        return reject(400, 'invalid_list');
+      }
+      const permissions = listPermissions(key);
+      if (!permissions) return reject(400, 'invalid_list');
+      const company = permissions.filter((p) => !p.startsWith('platform.'));
+      if (
+        permissions.some(
+          (p) => p.startsWith('platform.') && !platformPermissions.includes(p),
+        )
+      )
+        return reject(403, 'simulation_denied');
+      return scoped(company, async () => {
+        const result = listPreference({
+          store: activeScenario.listPreferences,
+          actor: activeScenario.session.actor_id,
+          grant,
+          key,
+          method,
+          conflict: activeMode === 'conflict',
+          contentType: request.headers['content-type'],
+          body: method === 'PUT' ? await readBody(request, 8192, null) : null,
+        });
+        return send(response, result.status, result.json);
+      });
+    }
     const records =
       activeMode === 'empty' || grant.tenant_id !== tenant ? [] : catalog;
     const stockRunAccess =
@@ -778,6 +826,19 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         `${sku} ${name}`.toLowerCase().includes(text.toLowerCase().trim()),
       );
 
+    const assignment = assignmentPath.exec(path);
+    if (get && (assignment || path.startsWith('/v1/classification/'))) {
+      const permissions = [classificationRead];
+      if (path.endsWith('/facets') || path.endsWith('/articles'))
+        permissions.push(articleRead);
+      return scoped(permissions, () => {
+        const result = assignment
+          ? readMockAssignment(records, assignment[1], assignment[2])
+          : readMockClassification(path, query, records);
+        return send(response, result.status, result.json, result.headers);
+      });
+    }
+
     if (get && path === '/v1/articles')
       return scoped([articleRead], () => {
         const items = records.filter(
@@ -792,25 +853,46 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           );
         return reply({ items, next_after: null });
       });
+    const classSearch = classifiedSearchPath.exec(path);
     if (
       method === 'POST' &&
-      [
-        '/v1/articles:search-page',
-        '/v1/articles:search',
-        '/v1/articles:catalog',
-      ].includes(path)
+      (classSearch ||
+        [
+          '/v1/articles:search-page',
+          '/v1/articles:search',
+          '/v1/articles:catalog',
+        ].includes(path))
     )
       return scoped([articleRead], async () => {
         const body = await json(request);
         if (
           !body ||
+          (classSearch && !body.query) ||
           (body.query !== undefined && typeof body.query !== 'string')
         )
           return reject(400, 'invalid_query');
-        if (body.classification) return unsupported();
         const catalog = path === '/v1/articles:catalog';
+        if (!catalog && body.classification) return unsupported();
+        let matches = search(body.query ?? '');
+        if (classSearch || body.classification !== undefined) {
+          if (!allowed(classificationRead))
+            return reject(403, 'simulation_denied');
+          const result = classifiedArticles(
+            matches,
+            classSearch
+              ? {
+                  class_id: classSearch[1],
+                  class_revision: Number(classSearch[2]),
+                  criteria: body.criteria,
+                }
+              : (body.classification ?? {}),
+          );
+          if (result.status)
+            return send(response, result.status, result.json, result.headers);
+          matches = result.articles;
+        }
         const { lifecycle, preferred } = body.filters ?? {};
-        const items = search(body.query ?? '').filter(
+        const items = matches.filter(
           (article) =>
             !catalog ||
             ((!lifecycle || lifecycle.includes(article.management.lifecycle)) &&
@@ -837,6 +919,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               sku,
               name,
               revision,
+              ...(classSearch ? { assignment_revision: 1 } : {}),
             }));
         if (path === '/v1/articles:search')
           return reply({ matches: rows, truncated: false });

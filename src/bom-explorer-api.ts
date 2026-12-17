@@ -250,11 +250,12 @@ export function readBomDirectory(
   owner: BomOwner,
   filters: BomFilters,
   cursor: BomCursor | null,
+  limit = 10,
 ) {
   const query = new URLSearchParams({
     status: filters.status,
     sort: filters.sort,
-    limit: '10',
+    limit: String(limit),
   });
   if (filters.q) query.set('q', filters.q);
   if (filters.sku) query.set('sku', filters.sku);

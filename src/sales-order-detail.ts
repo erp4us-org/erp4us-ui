@@ -356,7 +356,7 @@ type ReadResult =
               [rows]="saved.lines"
               [key]="lineKey()"
             >
-              <ng-template erpCell="product" let-line>
+              <ng-template [erpCellOf]="saved.lines" erpCell="product" let-line>
                 @if (line.name) {
                   {{ line.name }}
                 }
@@ -367,7 +367,7 @@ type ReadResult =
                   }}</span
                 >
               </ng-template>
-              <ng-template erpCell="links" let-line>
+              <ng-template [erpCellOf]="saved.lines" erpCell="links" let-line>
                 @if (line.id && line.unit === 'EA' && lineLinks(); as links) {
                   @if (links.reservation) {
                     <a

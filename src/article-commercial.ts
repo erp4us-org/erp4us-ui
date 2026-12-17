@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -52,6 +53,7 @@ const kindLabels: Record<ArticleKind, Message> = {
 @Component({
   selector: 'erp-article-commercial',
   imports: [
+    ActionIcon,
     Feedback,
     ReactiveFormsModule,
     RouterLink,
@@ -152,6 +154,7 @@ const kindLabels: Record<ArticleKind, Message> = {
         @if (state() !== 'unavailable' && state() !== 'invalid') {
           <div class="actions">
             <button type="button" (click)="startEdit()">
+              <erp-action-icon action="edit" />
               {{ t()('articleCommercialEdit') }}
             </button>
           </div>
@@ -210,6 +213,7 @@ const kindLabels: Record<ArticleKind, Message> = {
             @if (chosen() || keepRecorded()) {
               <div class="actions">
                 <button type="button" (click)="removeSupplier()">
+                  <erp-action-icon action="remove" />
                   {{ t()('articleSupplierRemove') }}
                 </button>
               </div>
@@ -271,9 +275,11 @@ const kindLabels: Record<ArticleKind, Message> = {
           <p>{{ t()('articleCommercialReplaces') }}</p>
           <div class="actions">
             <button type="submit" class="primary" [disabled]="busy()">
+              <erp-action-icon action="save" />
               {{ t()('articleCommercialSave') }}
             </button>
             <button type="button" (click)="cancel()" [disabled]="busy()">
+              <erp-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
           </div>

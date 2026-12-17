@@ -152,10 +152,10 @@ test('A draft version is released with one question and lists the open orders on
   const releases = await serve(page, [...read, write]);
   await expect(page.getByText('NM-PLATE-12 · v1.0')).toBeVisible();
   const versions = page.locator('erp-article-versions');
-  await expect(versions.locator('tr[data-version="v1.0"]')).toContainText(
+  await expect(versions.getByRole('row', { name: /v1\.0/ })).toContainText(
     'Current',
   );
-  await expect(versions.locator('tr[data-version="draft"]')).toContainText(
+  await expect(versions.getByRole('row', { name: /Draft/ })).toContainText(
     'Plate 2 mm thicker.',
   );
 
@@ -174,7 +174,7 @@ test('A draft version is released with one question and lists the open orders on
 
   expect(releases).toEqual([{ expected_revision: 1, replaces_previous: true }]);
   await expect(versions).toContainText('Released as v1.1.');
-  await expect(versions.locator('tr[data-version="v1.1"]')).toContainText(
+  await expect(versions.getByRole('row', { name: /v1\.1/ })).toContainText(
     'Synthetic Engineer',
   );
   const affected = versions.getByRole('region', {
@@ -197,6 +197,6 @@ test('Without the lifecycle grant the versions are read only', async ({
 }) => {
   await serve(page, read);
   const versions = page.locator('erp-article-versions');
-  await expect(versions.locator('tr[data-version="v1.0"]')).toBeVisible();
+  await expect(versions.getByRole('row', { name: /v1\.0/ })).toBeVisible();
   await expect(versions.getByRole('button')).toHaveCount(0);
 });

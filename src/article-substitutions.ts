@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   afterNextRender,
@@ -34,6 +35,7 @@ import { Feedback, StatusLabel } from './ui';
 @Component({
   selector: 'erp-article-substitutions',
   imports: [
+    ActionIcon,
     ArticlePimReview,
     Feedback,
     ReactiveFormsModule,

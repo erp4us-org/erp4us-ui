@@ -280,13 +280,24 @@ for (const viewport of [
     const size = main.getByRole('combobox', { name: 'Per page' });
     await expect(size).toHaveValue('50');
     await expect(main.getByText('Page 1 of 1')).toBeVisible();
+    const statusFilter = main.getByRole('combobox', {
+      name: 'Status',
+      exact: true,
+    });
+    await expect(statusFilter.locator('option[value="active"]')).toHaveText(
+      'Active (21)',
+    );
+    await statusFilter.selectOption('active');
+    await main.getByRole('button', { name: /Remove filter:.*Active/ }).click();
+    await expect(statusFilter).toBeFocused();
+    await expect(main.getByText('Page 1 of 1')).toBeVisible();
     const columns = page.getByRole('button', { name: 'Columns', exact: true });
     await columns.press('Enter');
     const panel = page.getByRole('complementary', { name: 'Columns' });
-    const traits = panel.getByRole('checkbox', { name: 'Characteristics' });
+    const traits = panel.getByRole('checkbox', { name: 'Status' });
     await traits.uncheck();
     await expect(
-      main.getByRole('columnheader', { name: 'Characteristics' }),
+      main.getByRole('columnheader', { name: 'Status' }),
     ).toHaveCount(0);
     await panel.getByRole('button', { name: 'Default view' }).click();
     await expect(traits).toBeChecked();
@@ -308,6 +319,10 @@ for (const viewport of [
     await closeWorkspaceSearch(page);
     await expect(main.getByRole('row').nth(1)).toContainText('Bracket 02');
     await expect(main.locator('erp-page-stepper')).not.toContainText('of');
+    // A paged owner response cannot tell us how many matches exist overall.
+    await expect(statusFilter.locator('option[value="active"]')).toHaveText(
+      'Active',
+    );
     await main.getByRole('button', { name: 'Next page' }).click();
     await expect(main.getByRole('link', { name: 'NM-01' })).toBeVisible();
     await expect(main.getByText('Page 2 of 2')).toBeVisible();
@@ -350,7 +365,7 @@ for (const viewport of [
     // A table that overflows becomes a focusable, named scroll region.
     const scroller = main
       .locator('erp-table-scroll')
-      .getByRole('region', { name: 'Article catalog results' });
+      .getByRole('region', { name: 'Article catalog' });
     if (await scroller.count())
       await expect(scroller).toHaveAttribute('tabindex', '0');
     await expect(page.locator('html')).toHaveJSProperty(

@@ -91,7 +91,7 @@
           [rows]="page()?.items ?? null"
           [key]="orderKey"
         >
-          <ng-template erpCell="state">
+          <ng-template [erpCellOf]="page()?.items ?? null" erpCell="state">
             <erp-status-label>{{
               t()('purchaseDirectoryIssued')
             }}</erp-status-label>

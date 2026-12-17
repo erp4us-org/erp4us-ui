@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -55,7 +56,7 @@ function readFailure(status: number): Message {
 }
 
 @Component({
-  imports: [ReactiveFormsModule, Feedback, PageHeading],
+  imports: [ActionIcon, ReactiveFormsModule, Feedback, PageHeading],
   templateUrl: './bom-revision.html',
   styles: `
     section,

@@ -50,6 +50,7 @@
           <input id="bom-analysis-date" type="date" [formControl]="date" />
         </div>
         <button type="submit" class="primary">
+          <erp-action-icon action="search" />
           @if (usageMode) {
           } @else {}
           {{ t()(usageMode ? 'bomReadUsage' : 'bomCalculateGross') }}
@@ -278,6 +279,7 @@
             [disabled]="cursors().length < 2"
             (click)="move(null)"
           >
+            <erp-action-icon action="back" />
             {{ t()('bomPreviousPage') }}
           </button>
           <button
@@ -285,6 +287,7 @@
             [disabled]="!page.next"
             (click)="move(page.next)"
           >
+            <erp-action-icon action="next" />
             {{ t()('nextPage') }}
           </button>
         </div>

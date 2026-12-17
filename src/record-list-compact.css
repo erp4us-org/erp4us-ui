@@ -1,0 +1,193 @@
+@media (max-width: 640px) {
+  :host(.with-summary) {
+    --record-list-phone: 1;
+  }
+}
+
+/* The surrounding list panel supplies a shared grid for filters and sort. */
+@container list-toolbar (width > 0) {
+  :host(.with-summary) {
+    display: contents;
+  }
+  .sort-control:not(.sorted) svg {
+    display: block;
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    pointer-events: none;
+    color: var(--accent);
+  }
+  .sort-control:not(.sorted) select {
+    appearance: none;
+    inline-size: 44px;
+    text-indent: -100vw;
+  }
+  .sort-control option {
+    text-indent: 0;
+  }
+}
+
+@container (max-width: 34rem) or style(--record-list-phone: 1) {
+  div.sort-control {
+    display: block;
+    min-inline-size: 0;
+  }
+  select.mobile-sort {
+    display: block;
+    field-sizing: content;
+    inline-size: auto;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+    margin-inline-start: auto;
+    font-size: 0.85rem;
+  }
+  :host(.with-summary) .placeholder {
+    grid-template-columns: minmax(0, 1fr) 35%;
+    gap: var(--space-2);
+  }
+  :host(.with-summary) .placeholder > span:nth-child(n + 5) {
+    display: none;
+  }
+
+  .compact-rows,
+  .compact-rows :is(caption, tbody) {
+    display: block;
+  }
+
+  /* The select exposes the same directions in card layouts. */
+  thead th > button.sort {
+    display: none;
+  }
+  thead th > .card-heading {
+    display: inline;
+  }
+  thead:not(:focus-within) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  thead tr,
+  .compact-rows [data-summary='reference'] > .value,
+  .compact-rows tbody :not([data-summary]) > .value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .compact-rows th,
+  .compact-rows td {
+    min-inline-size: 0;
+    block-size: auto;
+    padding: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .compact-rows tbody tr {
+    position: relative;
+    display: grid;
+    grid-template:
+      'reference status' auto
+      'title figure' auto / minmax(0, 1fr) fit-content(45%);
+    column-gap: var(--space-2);
+    padding-inline: var(--space-1);
+    padding-block-end: var(--table-cell-block);
+  }
+
+  /* Keep the actual controls from the cell template, including links
+     that only appear after a related read (e.g. pieces on order). */
+  .compact-rows tbody > tr > :not([data-summary]) {
+    display: none;
+  }
+  .compact-rows
+    tbody
+    > tr
+    > :not([data-summary]):has(
+      a[href],
+      button,
+      input,
+      select,
+      textarea,
+      summary,
+      [tabindex]
+    ) {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .compact-rows tbody :not([data-summary]) > .value {
+    min-inline-size: 0;
+    column-gap: var(--space-3);
+  }
+  .compact-rows tbody .numeric:not([data-summary])::before {
+    content: attr(data-label);
+    color: var(--muted);
+  }
+  .compact-rows [data-summary='reference'] {
+    grid-area: reference;
+    align-self: center;
+    font-weight: 600;
+  }
+  .compact-rows [data-summary='title'] {
+    grid-area: title;
+  }
+  .compact-rows tr:not(:has([data-summary='figure'])) [data-summary='title'],
+  .compact-rows
+    tr:not(:has([data-summary='status']))
+    [data-summary='reference'] {
+    grid-column: 1 / -1;
+  }
+  .compact-rows [data-summary='status'] {
+    grid-area: status;
+    align-self: center;
+    text-align: end;
+  }
+  .compact-rows [data-summary='status'] ::ng-deep [data-slot='badge'] {
+    max-inline-size: 100%;
+    block-size: auto;
+    white-space: normal;
+  }
+  .compact-rows [data-summary='figure'] {
+    grid-area: figure;
+    text-align: end;
+  }
+  .compact-rows [data-summary='figure']::before {
+    content: attr(data-label) ' ';
+    color: var(--muted);
+  }
+
+  th > .sort,
+  tbody tr .value ::ng-deep :is(a[href], button) {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    max-inline-size: 100%;
+    block-size: auto;
+    white-space: normal;
+  }
+  /* Stretch the native link only when it is the sole visible action. */
+  .compact-rows
+    tbody
+    ::ng-deep
+    tr:not(
+      :has(
+        :is(button, input, select, textarea, summary, [tabindex]:not(a)),
+        > :not([data-summary='reference']) a[href],
+        a[href] ~ a[href]
+      )
+    )
+    [data-summary='reference']
+    > .value
+    a[href]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .compact-rows tbody tr:focus-within {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+}

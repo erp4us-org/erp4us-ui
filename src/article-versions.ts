@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -32,7 +33,7 @@ import type { Message } from './messages';
 import { goodsReceiptRoute } from './goods-receipt-route';
 import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { Feedback, StatusLabel } from './ui';
 import { Values } from './values';
 
@@ -58,13 +59,15 @@ function nextLabels(current: string | null) {
 @Component({
   selector: 'erp-article-versions',
   imports: [
+    ActionIcon,
     Feedback,
     HlmButtonImports,
     HlmInputImports,
     ReactiveFormsModule,
     RouterLink,
     StatusLabel,
-    TableScroll,
+    RecordList,
+    RecordCell,
   ],
   template: `
     <section class="card" aria-labelledby="article-versions-title">
@@ -84,139 +87,158 @@ function nextLabels(current: string | null) {
           />
           <div>
             <button hlmBtn variant="outline" type="button" (click)="reload()">
+              <erp-action-icon action="retry" />
               {{ t()('retryArticle') }}
             </button>
           </div>
         }
       }
       @if (versions().length) {
-        <erp-table-scroll labelledBy="article-versions-title">
-          <table class="workspace-table">
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('articleVersionColumn') }}</th>
-                <th scope="col">{{ t()('articleVersionStateColumn') }}</th>
-                <th scope="col">{{ t()('articleVersionReasonColumn') }}</th>
-                <th scope="col">{{ t()('articleVersionReleasedColumn') }}</th>
-                <th scope="col">{{ t()('articleVersionDrawingColumn') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (version of versions(); track version.id) {
-                <tr [attr.data-version]="version.label ?? 'draft'">
-                  <th scope="row" class="font-mono">
-                    {{ version.label ?? t()('articleVersionDraft') }}
-                  </th>
-                  <td>
-                    <erp-status-label
-                      [tone]="
-                        version.id === currentId()
-                          ? 'success'
-                          : version.state === 'draft'
-                            ? 'warning'
-                            : 'neutral'
-                      "
-                      >{{
-                        version.id === currentId()
-                          ? t()('articleVersionCurrent')
-                          : t()(
-                              version.state === 'draft'
-                                ? 'articleVersionStateDraft'
-                                : 'articleVersionStateReleased'
-                            )
-                      }}</erp-status-label
-                    >
-                  </td>
-                  <td [class.muted]="!version.reason">
-                    {{
-                      version.reason ??
-                        (version.label === 'v1.0'
-                          ? t()('articleVersionFirst')
-                          : '—')
-                    }}
-                  </td>
-                  <td>
-                    @if (version.releasedAt; as at) {
-                      <time [attr.datetime]="at">{{
-                        format().instant(at)
-                      }}</time>
-                      @if (version.releasedByName; as name) {
-                        · <bdi>{{ name }}</bdi>
-                      }
-                    } @else {
-                      —
-                    }
-                  </td>
-                  <td>
-                    @for (file of version.files; track file.documentId) {
-                      <a
-                        [routerLink]="[]"
-                        queryParamsHandling="preserve"
-                        [fragment]="'document-' + file.documentId"
-                        >{{ drawingTitle(file) }}</a
-                      >
-                    } @empty {
-                      @if (canWrite() && drawings().length) {
-                        @if (linking() === version.id) {
-                          <span class="flex flex-wrap items-center gap-2">
-                            <select
-                              [formControl]="linkDrawing"
-                              [attr.aria-label]="
-                                t()('articleVersionDrawingLabel')
-                              "
-                            >
-                              @for (drawing of drawings(); track drawing.id) {
-                                <option [value]="drawing.id">
-                                  {{ drawing.title }}
-                                </option>
-                              }
-                            </select>
-                            <button
-                              hlmBtn
-                              size="sm"
-                              type="button"
-                              [disabled]="busy()"
-                              (click)="saveLink(version)"
-                            >
-                              {{ t()('articleVersionSaveDrawing') }}
-                            </button>
-                          </span>
-                        } @else {
-                          <button
-                            hlmBtn
-                            variant="ghost"
-                            size="sm"
-                            type="button"
-                            (click)="startLink(version)"
-                          >
-                            {{ t()('articleVersionLinkDrawing') }}
-                          </button>
-                        }
-                      } @else {
-                        <span class="muted">{{
-                          t()('articleVersionNoDrawing')
-                        }}</span>
-                      }
-                    }
-                    @if (version.state === 'draft' && canWrite()) {
-                      <div class="mt-1">
-                        <button
-                          hlmBtn
-                          size="sm"
-                          type="button"
-                          [disabled]="busy()"
-                          (click)="openRelease(version)"
-                        >
-                          {{ t()('articleVersionRelease') }}
-                        </button>
-                      </div>
-                    }
-                  </td>
-                </tr>
+        <erp-record-list
+          listId="article-versions"
+          [caption]="t()('articleVersionsTab')"
+          [hideCaption]="true"
+          [rows]="versions()"
+          key="id"
+        >
+          <ng-template
+            [erpCellOf]="versions()"
+            [sortValue]="(version) => version.label"
+            erpCell="articleVersionColumn"
+            [label]="t()('articleVersionColumn')"
+            let-version
+          >
+            <span class="font-mono">
+              {{ version.label ?? t()('articleVersionDraft') }}
+            </span>
+          </ng-template>
+          <ng-template
+            [erpCellOf]="versions()"
+            [sortValue]="(version) => version.state"
+            erpCell="articleVersionStateColumn"
+            [label]="t()('articleVersionStateColumn')"
+            let-version
+          >
+            <erp-status-label
+              [tone]="
+                version.id === currentId()
+                  ? 'success'
+                  : version.state === 'draft'
+                    ? 'warning'
+                    : 'neutral'
+              "
+              >{{
+                version.id === currentId()
+                  ? t()('articleVersionCurrent')
+                  : t()(
+                      version.state === 'draft'
+                        ? 'articleVersionStateDraft'
+                        : 'articleVersionStateReleased'
+                    )
+              }}</erp-status-label
+            >
+          </ng-template>
+          <ng-template
+            [erpCellOf]="versions()"
+            [sortValue]="(version) => version.reason"
+            erpCell="articleVersionReasonColumn"
+            [label]="t()('articleVersionReasonColumn')"
+            let-version
+          >
+            <span [class.muted]="!version.reason">
+              {{
+                version.reason ??
+                  (version.label === 'v1.0' ? t()('articleVersionFirst') : '—')
+              }}
+            </span>
+          </ng-template>
+          <ng-template
+            [erpCellOf]="versions()"
+            [sortValue]="(version) => version.releasedAt"
+            erpCell="articleVersionReleasedColumn"
+            [label]="t()('articleVersionReleasedColumn')"
+            let-version
+          >
+            @if (version.releasedAt; as at) {
+              <time [attr.datetime]="at">{{ format().instant(at) }}</time>
+              @if (version.releasedByName; as name) {
+                · <bdi>{{ name }}</bdi>
               }
-            </tbody>
-          </table>
-        </erp-table-scroll>
+            } @else {
+              —
+            }
+          </ng-template>
+          <ng-template
+            [erpCellOf]="versions()"
+            [sortValue]="(version) => version.files.length"
+            erpCell="articleVersionDrawingColumn"
+            [label]="t()('articleVersionDrawingColumn')"
+            let-version
+          >
+            @for (file of version.files; track file.documentId) {
+              <a
+                [routerLink]="[]"
+                queryParamsHandling="preserve"
+                [fragment]="'document-' + file.documentId"
+                >{{ drawingTitle(file) }}</a
+              >
+            } @empty {
+              @if (canWrite() && drawings().length) {
+                @if (linking() === version.id) {
+                  <span class="flex flex-wrap items-center gap-2">
+                    <select
+                      [formControl]="linkDrawing"
+                      [attr.aria-label]="t()('articleVersionDrawingLabel')"
+                    >
+                      @for (drawing of drawings(); track drawing.id) {
+                        <option [value]="drawing.id">
+                          {{ drawing.title }}
+                        </option>
+                      }
+                    </select>
+                    <button
+                      hlmBtn
+                      size="sm"
+                      type="button"
+                      [disabled]="busy()"
+                      (click)="saveLink(version)"
+                    >
+                      <erp-action-icon action="save" />
+                      {{ t()('articleVersionSaveDrawing') }}
+                    </button>
+                  </span>
+                } @else {
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    (click)="startLink(version)"
+                  >
+                    <erp-action-icon action="link" />
+                    {{ t()('articleVersionLinkDrawing') }}
+                  </button>
+                }
+              } @else {
+                <span class="muted">{{ t()('articleVersionNoDrawing') }}</span>
+              }
+            }
+            @if (version.state === 'draft' && canWrite()) {
+              <div class="mt-1">
+                <button
+                  hlmBtn
+                  size="sm"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="openRelease(version)"
+                >
+                  <erp-action-icon action="publish" />
+                  {{ t()('articleVersionRelease') }}
+                </button>
+              </div>
+            }
+          </ng-template>
+        </erp-record-list>
       }
       <erp-feedback
         [tone]="notice()?.tone ?? 'neutral'"
@@ -325,6 +347,7 @@ function nextLabels(current: string | null) {
             }
             <div class="flex flex-wrap gap-2">
               <button hlmBtn type="submit" [disabled]="busy()">
+                <erp-action-icon action="save" />
                 {{ t()('articleVersionSaveDraft') }}
               </button>
               <button
@@ -334,6 +357,7 @@ function nextLabels(current: string | null) {
                 [disabled]="busy()"
                 (click)="composing.set(false)"
               >
+                <erp-action-icon action="cancel" />
                 {{ t()('articleVersionCancel') }}
               </button>
             </div>
@@ -346,6 +370,7 @@ function nextLabels(current: string | null) {
               type="button"
               (click)="startDraft()"
             >
+              <erp-action-icon action="create" />
               {{ t()('articleVersionNew') }}
             </button>
           </div>
@@ -405,6 +430,7 @@ function nextLabels(current: string | null) {
           </fieldset>
           <div class="flex flex-wrap gap-2">
             <button hlmBtn type="submit" [disabled]="busy() || !answer.value">
+              <erp-action-icon action="publish" />
               {{ t()('articleVersionReleaseConfirm') }}
             </button>
             <button
@@ -413,6 +439,7 @@ function nextLabels(current: string | null) {
               type="button"
               (click)="releaseDialog.close()"
             >
+              <erp-action-icon action="cancel" />
               {{ t()('articleVersionCancel') }}
             </button>
           </div>
@@ -432,14 +459,6 @@ function nextLabels(current: string | null) {
     }
     .muted {
       color: var(--muted);
-    }
-    /* On a phone the table scrolls sideways instead of breaking words. */
-    table {
-      min-inline-size: 44rem;
-    }
-    td,
-    th {
-      vertical-align: top;
     }
     fieldset {
       border: 0;

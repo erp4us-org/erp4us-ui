@@ -30,6 +30,7 @@
   }
   @if (needsRead()) {
     <button type="button" (click)="readCurrent.emit()">
+      <erp-action-icon action="retry" />
       {{ t()('bomReadAgain') }}
     </button>
   }
@@ -40,6 +41,7 @@
         [disabled]="busy() || needsRead()"
         (click)="validate()"
       >
+        <erp-action-icon action="review" />
         {{ t()('bomValidateDraft') }}
       </button>
     }
@@ -49,6 +51,7 @@
         [disabled]="busy() || needsRead()"
         (click)="review.set({ kind: 'release' })"
       >
+        <erp-action-icon action="review" />
         {{ t()('bomReviewRelease') }}
       </button>
     }
@@ -57,6 +60,7 @@
       [disabled]="busy() || needsRead()"
       (click)="review.set({ kind: 'discard' })"
     >
+      <erp-action-icon action="undo" />
       {{ t()('bomReviewDiscard') }}
     </button>
   </div>
@@ -81,9 +85,11 @@
           (click)="change(decision)"
           [disabled]="busy() || needsRead()"
         >
+          <erp-action-icon action="confirm" />
           {{ t()(decision.kind === 'release' ? 'bomRelease' : 'bomDiscard') }}
         </button>
         <button type="button" (click)="review.set(null)">
+          <erp-action-icon action="cancel" />
           {{ t()('cancel') }}
         </button>
       </div>
@@ -100,6 +106,7 @@
     <textarea id="draft-note" [formControl]="note"></textarea>
     <div class="actions">
       <button type="submit" [disabled]="busy() || needsRead()">
+        <erp-action-icon action="save" />
         {{ t()('bomSaveProperties') }}
       </button>
     </div>
@@ -118,7 +125,8 @@
                 (click)="edit(line, quantity)"
                 [disabled]="busy() || needsRead()"
               >
-                {{ t()('bomEditLine') }} · {{ line.sku }}
+                <erp-action-icon action="edit" /> {{ t()('bomEditLine') }} ·
+                {{ line.sku }}
               </button>
             }
             <button
@@ -126,7 +134,8 @@
               (click)="change({ kind: 'remove', sku: line.sku })"
               [disabled]="busy() || needsRead()"
             >
-              {{ t()('bomRemoveLine') }} · {{ line.sku }}
+              <erp-action-icon action="remove" /> {{ t()('bomRemoveLine') }} ·
+              {{ line.sku }}
             </button>
           </div>
         </li>
@@ -166,6 +175,7 @@
         class="primary"
         [disabled]="!component() || busy() || needsRead()"
       >
+        <erp-action-icon action="save" />
         {{ t()('bomSaveLine') }}
       </button>
     </div>

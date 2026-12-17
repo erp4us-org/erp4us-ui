@@ -93,6 +93,7 @@
                   type="button"
                   (click)="edit(relation.article, relation)"
                 >
+                  <erp-action-icon action="edit" />
                   {{ t()('pimEditReplacement') }}
                   <bdi>{{ relation.article.sku }}</bdi>
                 </button>
@@ -182,9 +183,11 @@
           </div>
           <div class="actions">
             <button type="submit">
+              <erp-action-icon action="review" />
               {{ t()('pimReview') }}
             </button>
             <button type="button" (click)="cancel(heading)">
+              <erp-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
           </div>
@@ -198,11 +201,13 @@
         }
         <div class="actions">
           <button type="button" (click)="cancel(heading)">
+            <erp-action-icon action="cancel" />
             {{ t()('cancel') }}
           </button>
         </div>
       } @else {
         <button type="button" (click)="add()">
+          <erp-action-icon action="create" />
           {{ t()('pimAddReplacement') }}
         </button>
       }
@@ -215,6 +220,7 @@
       @case ('unavailable') {
         <erp-feedback [message]="t()('pimReplacementUnavailable')" />
         <button type="button" (click)="editor.refresh()">
+          <erp-action-icon action="retry" />
           {{ t()('retryArticle') }}
         </button>
       }

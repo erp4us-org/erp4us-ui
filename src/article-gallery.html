@@ -32,6 +32,7 @@
         } @else if (content === 'unavailable') {
           <erp-feedback [message]="t()('pimImageUnavailable')" />
           <button type="button" (click)="editor.refresh()">
+            <erp-action-icon action="retry" />
             {{ t()('retryArticle') }}
           </button>
         } @else if (content) {
@@ -106,9 +107,11 @@
           }
           <div class="actions">
             <button type="submit">
+              <erp-action-icon action="review" />
               {{ t()('pimReview') }}
             </button>
             <button type="button" (click)="cancel(heading)">
+              <erp-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
           </div>
@@ -120,27 +123,33 @@
         <div class="actions">
           @if (gallery.configured && gallery.items.length < gallery.maxImages) {
             <button type="button" (click)="edit('upload')">
+              <erp-action-icon action="upload" />
               {{ t()('pimUploadImage') }}
             </button>
           }
           @if (selected(); as image) {
             <button type="button" (click)="edit('describe')">
+              <erp-action-icon action="edit" />
               {{ t()('pimDescribeImage') }}
             </button>
             @if (gallery.items[0]?.id !== image.id) {
               <button type="button" (click)="reviewAction('primary', image)">
+                <erp-action-icon action="star" />
                 {{ t()('pimMakePrimary') }}
               </button>
               <button type="button" (click)="reviewAction('up', image)">
+                <erp-action-icon action="moveUp" />
                 {{ t()('pimMoveImageEarlier') }}
               </button>
             }
             @if (gallery.items.at(-1)?.id !== image.id) {
               <button type="button" (click)="reviewAction('down', image)">
+                <erp-action-icon action="moveDown" />
                 {{ t()('pimMoveImageLater') }}
               </button>
             }
             <button type="button" (click)="reviewAction('remove', image)">
+              <erp-action-icon action="remove" />
               {{ t()('pimRemoveImage') }}
             </button>
           }
@@ -155,6 +164,7 @@
       @case ('unavailable') {
         <erp-feedback [message]="t()('pimImageUnavailable')" />
         <button type="button" (click)="editor.refresh()">
+          <erp-action-icon action="retry" />
           {{ t()('retryArticle') }}
         </button>
       }

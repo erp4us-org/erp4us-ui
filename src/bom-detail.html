@@ -20,6 +20,7 @@
     }}</a>
   } @else if (!access.error() && message !== 'busy') {
     <button type="button" (click)="retry()">
+      <erp-action-icon action="retry" />
       {{ t()('bomReadAgain') }}
     </button>
   }

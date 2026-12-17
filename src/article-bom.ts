@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -40,7 +41,14 @@ type Structure =
 // article page. Changes stay in the BOM editor; this view only reads.
 @Component({
   selector: 'erp-article-bom',
-  imports: [BomTree, Feedback, ReactiveFormsModule, RouterLink, Section],
+  imports: [
+    ActionIcon,
+    BomTree,
+    Feedback,
+    ReactiveFormsModule,
+    RouterLink,
+    Section,
+  ],
   template: `
     @let shown = structure();
     @if (shown.kind !== 'none') {
@@ -88,7 +96,11 @@ type Structure =
                   invalid() ? 'article-bom-pieces-error' : null
                 "
               />
-              <button type="submit">{{ t()('articleBomCalculate') }}</button>
+              <button type="submit">
+                <erp-action-icon action="calculate" />{{
+                  t()('articleBomCalculate')
+                }}
+              </button>
             </form>
             @if (invalid()) {
               <erp-feedback

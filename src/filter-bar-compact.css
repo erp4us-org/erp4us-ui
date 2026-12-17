@@ -1,0 +1,32 @@
+@media (max-width: 640px) {
+  :host(.faceted):not(.hidden) {
+    gap: var(--space-1);
+  }
+
+  :host(.faceted) > select {
+    padding-inline: var(--space-1);
+  }
+
+  :host(.faceted) > select,
+  .filter-chips button {
+    min-block-size: 44px;
+  }
+
+  .filter-chips,
+  .filter-chips li,
+  .filter-chips button {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Leave the first line to the named filters on the narrowest phones. */
+@media (max-width: 360px) {
+  :host(.faceted) > svg:has(~ select + select) {
+    display: none;
+  }
+
+  :host(.faceted) > select {
+    padding-inline: var(--border-width);
+  }
+}

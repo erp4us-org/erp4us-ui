@@ -13,7 +13,7 @@ import { Preferences } from './preferences';
 @Component({
   selector: 'erp-table-scroll',
   template: `
-    @if (overflowing()) {
+    @if (horizontal()) {
       <p class="scroll-hint" [id]="labelledBy() + '-scroll-hint'">
         {{ t()('tableScrollHint') }}
       </p>
@@ -24,7 +24,8 @@ import { Preferences } from './preferences';
       [attr.role]="overflowing() ? 'region' : null"
       [attr.aria-labelledby]="
         overflowing()
-          ? labelledBy() + ' ' + labelledBy() + '-scroll-hint'
+          ? labelledBy() +
+            (horizontal() ? ' ' + labelledBy() + '-scroll-hint' : '')
           : null
       "
       [attr.tabindex]="overflowing() ? 0 : null"
@@ -40,6 +41,7 @@ import { Preferences } from './preferences';
     }
     .scrollport {
       overflow-x: auto;
+      max-block-size: var(--list-max-height, none);
       /* Contain absolutely positioned descendants, such as visually hidden
          header text, so they scroll with the table instead of widening the
          page. */
@@ -61,6 +63,7 @@ export class TableScroll {
   readonly labelledBy = input.required<string>();
   protected readonly t = inject(Preferences).t;
   protected readonly overflowing = signal(false);
+  protected readonly horizontal = signal(false);
   private readonly scrollport =
     viewChild.required<ElementRef<HTMLDivElement>>('scrollport');
 
@@ -69,7 +72,11 @@ export class TableScroll {
     afterNextRender(() => {
       const scrollport = this.scrollport().nativeElement;
       const observer = new ResizeObserver(() => {
-        this.overflowing.set(scrollport.scrollWidth > scrollport.clientWidth);
+        this.horizontal.set(scrollport.scrollWidth > scrollport.clientWidth);
+        this.overflowing.set(
+          this.horizontal() ||
+            scrollport.scrollHeight > scrollport.clientHeight,
+        );
       });
       observer.observe(scrollport);
       const table = scrollport.querySelector('table');

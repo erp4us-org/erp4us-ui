@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   afterNextRender,
@@ -45,6 +46,7 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
 @Component({
   selector: 'erp-article-management',
   imports: [
+    ActionIcon,
     ArticleGallery,
     ArticleSubstitutions,
     ArticlePimReview,
@@ -174,9 +176,11 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                     ></textarea>
                     <div class="actions">
                       <button type="submit">
+                        <erp-action-icon action="review" />
                         {{ t()('pimReview') }}
                       </button>
                       <button type="button" (click)="cancelEdit(heading)">
+                        <erp-action-icon action="cancel" />
                         {{ t()('cancel') }}
                       </button>
                     </div>
@@ -191,11 +195,13 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
                   <div class="actions">
                     @if (canLifecycle() && facts.lifecycle !== 'obsolete') {
                       <button type="button" (click)="edit('lifecycle')">
+                        <erp-action-icon action="edit" />
                         {{ t()('pimEditLifecycle') }}
                       </button>
                     }
                     @if (canPolicy()) {
                       <button type="button" (click)="edit('policy')">
+                        <erp-action-icon action="edit" />
                         {{ t()('pimEditPolicy') }}
                       </button>
                     }
@@ -206,10 +212,12 @@ const transitions: Record<Lifecycle, readonly Lifecycle[]> = {
               <erp-feedback [message]="t()(policyMessage())" />
               @if (policyMessage() === 'pimRevisionChanged') {
                 <button type="button" (click)="reloadArticle.emit()">
+                  <erp-action-icon action="retry" />
                   {{ t()('retryArticle') }}
                 </button>
               } @else if (policyMessage() === 'pimPolicyUnavailable') {
                 <button type="button" (click)="editor.refresh()">
+                  <erp-action-icon action="retry" />
                   {{ t()('retryArticle') }}
                 </button>
               }

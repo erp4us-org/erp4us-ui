@@ -199,7 +199,7 @@ const maxSerials = 200;
                 [rows]="current.lines"
                 [key]="lineKey"
               >
-                <ng-template erpCell="now" let-line>
+                <ng-template [erpCellOf]="current.lines" erpCell="now" let-line>
                   <input
                     hlmInput
                     inputmode="numeric"
