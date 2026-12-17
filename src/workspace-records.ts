@@ -10,6 +10,7 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { recordScopeQuery } from './record-links';
 import type { SalesOrderKind } from './sales-api';
+import { SearchHabits } from './search-habits';
 
 interface OpenedRecord {
   area: Message;
@@ -23,6 +24,7 @@ interface OpenedRecord {
 @Injectable({ providedIn: 'root' })
 export class WorkspaceRecords {
   private readonly api = inject(ArticleApi);
+  private readonly habits = inject(SearchHabits);
   private readonly entries = linkedSignal({
     source: this.api.scopedContext,
     computation: (): (OpenedRecord & {
@@ -75,12 +77,16 @@ export class WorkspaceRecords {
   }
 
   watch(record: () => OpenedRecord | null) {
+    // A changed label, save or owner retry on this page is not another visit.
+    let previous: string | undefined;
     effect(() => {
       const item = record();
       if (!item) return;
       untracked(() => {
         if (!this.api.grant() || !this.api.credentialStillCurrent()) return;
         const key = `${item.route.join('/')}:${item.kind ?? ''}`;
+        if (previous !== key) this.habits.opened(key);
+        previous = key;
         this.entries.update((entries) => {
           const favorite = entries.some(
             (entry) => entry.key === key && entry.favorite,

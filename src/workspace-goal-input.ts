@@ -6,6 +6,7 @@ import {
   ElementRef,
   HostListener,
   inject,
+  input,
   linkedSignal,
   signal,
   untracked,
@@ -60,6 +61,8 @@ import {
   type ClassificationCandidate,
 } from './article-classification-api';
 import { PageSearch } from './page-search';
+import type { ModuleManifest } from './navigation';
+import { SearchHabits, searchDestinations } from './search-habits';
 import { Preferences } from './preferences';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { recordLinkScope, recordScopeQuery } from './record-links';
@@ -140,7 +143,15 @@ const clarifications = {
 type Clarification = (typeof clarifications)[MissingWorkspaceField];
 interface SearchItem {
   index: number;
-  kind: 'page' | 'article' | 'partner' | 'record' | 'action' | 'ask' | 'task';
+  kind:
+    | 'page'
+    | 'article'
+    | 'partner'
+    | 'record'
+    | 'action'
+    | 'ask'
+    | 'task'
+    | 'keyword';
   title: string;
   detail?: string;
   article?: CatalogArticle;
@@ -471,12 +482,27 @@ function requestedArticleTerm(text: string) {
                 class="group"
                 [attr.aria-labelledby]="'group-' + group.key"
               >
-                <h3 [id]="'group-' + group.key">
-                  {{ group.title }}
-                  @if (group.more) {
-                    · {{ t()('searchMore') }}
+                <div class="group-heading">
+                  <h3 [id]="'group-' + group.key">
+                    {{ group.title }}
+                    @if (group.more) {
+                      · {{ t()('searchMore') }}
+                    }
+                  </h3>
+                  @if (group.key === 'frequentSearch') {
+                    <button
+                      type="button"
+                      hlmBtn
+                      variant="ghost"
+                      class="icon"
+                      [attr.aria-label]="t()('resetFrequentSearch')"
+                      [title]="t()('resetFrequentSearch')"
+                      (click)="resetFrequent()"
+                    >
+                      <svg lucideRotateCcw aria-hidden="true"></svg>
+                    </button>
                   }
-                </h3>
+                </div>
                 <ul
                   role="listbox"
                   [attr.aria-labelledby]="'group-' + group.key"
@@ -492,6 +518,9 @@ function requestedArticleTerm(text: string) {
                     >
                       <span class="item-icon" aria-hidden="true">
                         @switch (item.kind) {
+                          @case ('keyword') {
+                            <svg lucideSearch></svg>
+                          }
                           @case ('article') {
                             <svg lucidePackage></svg>
                           }
@@ -892,6 +921,12 @@ function requestedArticleTerm(text: string) {
       padding-block: var(--space-2) 0;
     }
 
+    .group-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
     .group h3,
     .group summary,
     .preview .eyebrow {
@@ -1165,6 +1200,13 @@ function requestedArticleTerm(text: string) {
 })
 export class WorkspaceGoalInput {
   private readonly api = inject(ArticleApi);
+  readonly modules = input.required<readonly ModuleManifest[]>();
+  private readonly habits = inject(SearchHabits);
+  private readonly destinations = computed(() =>
+    searchDestinations(this.modules()).filter(
+      ({ id }) => id !== 'products' || this.api.canSearchArticles(),
+    ),
+  );
   protected readonly navigation = inject(WorkspaceGoalNavigation);
   private readonly router = inject(Router);
   private readonly preferences = inject(Preferences);
@@ -1344,20 +1386,65 @@ export class WorkspaceGoalInput {
         );
       }
       const path = this.url().split(/[?#]/u)[0];
-      for (const group of this.records.suggestions(path, this.pageScoped())) {
-        const items = group.items.slice(0, 6 - index);
-        add(
-          group.label,
-          t(group.label),
-          items.map((entry) => ({
-            kind: 'record',
-            title: entry.label,
-            detail: t(entry.area),
-            route: entry.route,
-            query: entry.query,
-          })),
-        );
+      const [favorites, recent] = this.records.suggestions(
+        path,
+        this.pageScoped(),
+      );
+      const record = (
+        entry: (typeof recent.items)[number],
+      ): Omit<SearchItem, 'index'> => ({
+        kind: 'record',
+        title: entry.label,
+        detail: t(entry.area),
+        route: entry.route,
+        query: entry.query,
+      });
+      const candidates = recent.items.map((entry) => ({
+        count: this.habits.recordCounts().get(entry.key) ?? 0,
+        item: record(entry),
+      }));
+      const page = this.pageScoped() ? this.pageSearch() : null;
+      if (page || this.navigation.canOpenSearch()) {
+        for (const { term, count } of this.habits.terms(page?.label ?? null)) {
+          candidates.push({
+            count,
+            item: { kind: 'keyword', title: term, detail: t('reuseSearch') },
+          });
+        }
       }
+      if (!this.pageScoped()) {
+        for (const { id, label, route, area } of this.destinations()) {
+          if (route === path) continue;
+          candidates.push({
+            count: this.habits.areaCounts().get(id) ?? 0,
+            item: {
+              kind: 'action',
+              title: t(label),
+              detail: area === label ? undefined : t(area),
+              route: [route],
+            },
+          });
+        }
+      }
+      const frequent = candidates
+        .filter(({ count }) => count >= 2)
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 2)
+        .map(({ item }) => item);
+      add(
+        favorites.label,
+        t(favorites.label),
+        favorites.items.slice(0, 6 - index - frequent.length).map(record),
+      );
+      add('frequentSearch', t('frequentSearch'), frequent);
+      add(
+        recent.label,
+        t(recent.label),
+        candidates
+          .map(({ item }) => item)
+          .filter((item) => item.kind === 'record' && !frequent.includes(item))
+          .slice(0, 6 - index),
+      );
     } else if (text && !recordNumberQuery(text)) {
       add(
         'actions',
@@ -1660,13 +1747,26 @@ export class WorkspaceGoalInput {
         }
       });
     });
+    let from = this.router.url;
+    let context = this.api.scopedContext();
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationStart) {
+        from = this.router.url.split(/[?#]/u)[0];
+        context = this.api.scopedContext();
         this.clearLiteralSearch();
         this.notice.set(null);
         this.interacting.set(false);
         this.expanded.set(false);
         this.closeCenter();
+      } else if (
+        event instanceof NavigationEnd &&
+        context === this.api.scopedContext()
+      ) {
+        // Only a move to a known directory counts, never filters, anchors or record URLs.
+        const area = this.destinations().find(
+          ({ route }) => route === event.urlAfterRedirects,
+        );
+        if (area && area.route !== from) this.habits.visit(area.id);
       }
     });
     effect(() => {
@@ -1787,6 +1887,11 @@ export class WorkspaceGoalInput {
     else void this.submit();
   }
 
+  protected resetFrequent() {
+    this.habits.reset();
+    this.focusInput();
+  }
+
   protected async run(item: SearchItem) {
     if (
       this.busy() ||
@@ -1795,9 +1900,22 @@ export class WorkspaceGoalInput {
     )
       return;
     if (item.route) {
-      this.searchCenter.remember(this.input.value);
+      const text = this.input.value;
+      const context = this.api.scopedContext();
+      this.searchCenter.remember(text);
       this.closeCenter();
-      await this.router.navigate(item.route, { queryParams: item.query });
+      if (
+        (await this.router.navigate(item.route, { queryParams: item.query })) &&
+        context === this.api.scopedContext() &&
+        (item.article || item.partner)
+      )
+        this.habits.searched(text);
+      return;
+    }
+    if (item.kind === 'keyword') {
+      this.input.setValue(item.title);
+      this.editQuery();
+      this.focusInput();
       return;
     }
     if (item.kind === 'page') {
@@ -1817,6 +1935,7 @@ export class WorkspaceGoalInput {
     const page = this.pageSearch();
     if (!page) return;
     const text = this.input.value.trim();
+    this.habits.searched(text, page.label);
     page.search(text);
     this.searchCenter.remember(text);
     // Compact keywords become part of the link; phrases stay in memory.
@@ -2114,8 +2233,10 @@ export class WorkspaceGoalInput {
     this.busy.set(true);
     try {
       if (await this.navigation.openSearch(query)) {
-        if (scope === this.api.scopedContext())
+        if (scope === this.api.scopedContext()) {
+          this.habits.searched(query);
           this.remember({ text: query, message: 'workspaceHistoryOpened' });
+        }
         return;
       }
     } catch {
