@@ -465,7 +465,10 @@ export class OrderShipping {
   protected versionSplit(line: ShipmentLine) {
     const format = this.format();
     return line.versions
-      .map(({ label, pieces }) => `${label} × ${format.quantity(pieces, 'EA')}`)
+      .map(
+        ({ label, pieces }) =>
+          `${label}\u00a0×\u00a0${format.quantity(pieces, 'EA')}`,
+      )
       .join(' · ');
   }
   /** Inventory recorded a shipment; Sales learns it asynchronously. */
