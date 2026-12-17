@@ -14,7 +14,7 @@ import {
   readMockAssignment,
   readMockClassification,
 } from './article-classification.mjs';
-import { simulateBom } from './bom.mjs';
+import { simulateBom, simulateMaterialPlan } from './bom.mjs';
 import { listPermissions, listPreference } from './list-preferences.mjs';
 import {
   companyProfilePermission,
@@ -93,6 +93,7 @@ import {
 import {
   createQuotationScenario,
   quotationPermission,
+  quotationProducts,
   syntheticPdf,
 } from './quotations.mjs';
 import {
@@ -655,6 +656,26 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         return send(response, result.status, result.json);
       });
     }
+    if (method === 'POST' && path === '/v1/manufacturing/requirements:preview')
+      return scoped(['manufacturing.plan.read'], async () => {
+        const body = await json(request);
+        if (
+          typeof body?.pieces !== 'string' ||
+          !/^(?:[1-9]\d{0,2}|1000)$/.test(body.pieces)
+        )
+          return reject(422, 'invalid_quantity');
+        if (
+          activeMode === 'empty' ||
+          grant.tenant_id !== tenant ||
+          !quotationProducts.some(
+            (item) => item.sku === body.sku && item.revision === body.revision,
+          )
+        )
+          return missing();
+        if (activeMode === 'conflict') return reject(409, 'invalid_structure');
+        const plan = simulateMaterialPlan(body);
+        return plan ? reply(plan) : missing();
+      });
     const quotationAccess = quotationPermission(method, path);
     if (quotationAccess)
       return scoped(quotationAccess, async () => {

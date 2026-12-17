@@ -903,8 +903,13 @@ const en = {
   calculatePlan: 'Calculate gross needs',
   structure: 'Bill of materials',
   grossMaterials: 'Gross material requirements',
-  planningReady: 'Choose an article and quantity.',
-  planningEmpty: 'No manufacturing catalog is installed for this organization.',
+  planningEmpty: 'No articles are listed for planning in this organization.',
+  planningUnavailable: 'Could not load planning data. Please try again.',
+  planningMissing: 'This revision is no longer listed. Reload the articles.',
+  planningConflict:
+    'Check the bill of materials for missing or circular references.',
+  planningMismatch: 'The result does not match the request. Calculate again.',
+  planningReload: 'Reload articles',
   planningInvalid: 'Enter 1 to 1,000 whole pieces.',
   planCalculated: 'Gross requirements calculated.',
   skip: 'Skip to content',
@@ -2427,9 +2432,17 @@ const de: typeof en = {
   calculatePlan: 'Bruttobedarf berechnen',
   structure: 'Stückliste',
   grossMaterials: 'Bruttomaterialbedarf',
-  planningReady: 'Wähle einen Artikel und eine Menge.',
   planningEmpty:
-    'Für diese Organisation ist kein Fertigungskatalog eingerichtet.',
+    'Für diese Organisation sind keine Artikel zur Planung aufgeführt.',
+  planningUnavailable:
+    'Die Planungsdaten konnten nicht geladen werden. Versuche es erneut.',
+  planningMissing:
+    'Diese Revision ist nicht mehr aufgeführt. Lade die Artikel neu.',
+  planningConflict:
+    'Prüfe die Stückliste auf fehlende oder zirkuläre Verweise.',
+  planningMismatch:
+    'Das Ergebnis passt nicht zur Anfrage. Berechne den Bedarf erneut.',
+  planningReload: 'Artikel neu laden',
   planningInvalid: 'Gib 1 bis 1.000 ganze Stück ein.',
   planCalculated: 'Bruttobedarf berechnet.',
   skip: 'Zum Inhalt',

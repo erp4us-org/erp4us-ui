@@ -74,6 +74,21 @@ const lines = {
     partLine(1, 'NM-SHAFT', 'Output shaft 20 mm', 1),
     partLine(2, 'NM-BEARING', 'Ball bearing 6204', 2),
   ],
+  // Planning recipes for the exact products in the shared Sales catalog.
+  'NM-MOTOR-24/A': [
+    partLine(1, 'NM-ENDPLATE', 'Motor mounting end plate', 2),
+    partLine(2, 'NM-TERMINAL', 'Terminal block', 1),
+  ],
+  'NM-MOTOR-48/A': [
+    partLine(1, 'NM-ENDPLATE', 'Motor mounting end plate', 2),
+    partLine(2, 'NM-SENSOR', 'Inductive sensor M12', 1),
+    partLine(3, 'NM-WASHER', 'Lock washer M8', 4),
+  ],
+  'NM-DRIVE/B': [
+    motorLine,
+    assemblyLine(2, gearbox, 1),
+    partLine(3, 'NM-FERRULE', 'Cable ferrule', 6),
+  ],
   [draft.identifier]: [driveLine],
 };
 const released_ = [parent, drive, gearbox];
@@ -142,6 +157,33 @@ function totals(tree, kind) {
     ...entry,
     quantity: String(entry.quantity),
   }));
+}
+
+export function simulateMaterialPlan({ sku, revision, pieces }) {
+  const identifier = `${sku}/${revision}`;
+  if (!Object.hasOwn(lines, identifier)) return null;
+  const tree = explode({ identifier }, BigInt(pieces), identifier, 1);
+  const node = ({ sku, name, revision, quantity, children }) => ({
+    sku,
+    name,
+    revision: revision ?? null,
+    pieces: quantity,
+    children: children.map(node),
+  });
+  return {
+    sku,
+    revision,
+    pieces,
+    tree: tree.map(node),
+    materials: totals(tree, 'component').map(
+      ({ sku, name, quantity, unit }) => ({
+        sku,
+        name,
+        pieces: quantity,
+        unit,
+      }),
+    ),
+  };
 }
 
 // Every path from a top-level revision down to a direct use of `sku`.
