@@ -23,6 +23,7 @@ import { Preferences } from './preferences';
 import { status, statuses, Values } from './values';
 import { QuotationOfferForm } from './quotation-offer-form';
 import { recordScopeQuery } from './record-links';
+import { salesArticle } from './sales-api';
 import {
   createQuotation,
   listQuotations,
@@ -410,14 +411,11 @@ export class SalesQuotations {
         label: t('planningProduct'),
         value: ({ offer: { lines } }) => {
           const [first] = lines;
-          const revision = first.product_revision
-            ? ` (${first.product_revision})`
-            : '';
           const more =
             lines.length > 1
               ? ` + ${lines.length - 1} ${t(lines.length === 2 ? 'moreLinesOne' : 'quotationMoreLines')}`
               : '';
-          return `${first.sku}${revision} · ${format.quantity(first.pieces, first.unit)}${more}`;
+          return `${salesArticle(first, 'directory')} · ${format.quantity(first.pieces, first.unit)}${more}`;
         },
       },
       {

@@ -35,6 +35,7 @@ import {
   confirmSalesOrder,
   fetchSalesJson,
   saveSalesDraft,
+  salesArticle,
   salesFilters,
   SalesHttpError,
   salesOrdersRoute,
@@ -559,7 +560,8 @@ class SalesDirectoryHistory {
           @if (order.line; as line) {
             <p>
               {{ order.customer.name }} ·
-              {{ format().quantity(line.pieces, line.unit) }} × {{ line.sku }} ·
+              {{ format().quantity(line.pieces, line.unit) }} ×
+              {{ salesArticle(line, 'review') }} ·
               {{ format().money(order.total, order.currency) }}
             </p>
             <p>
@@ -585,7 +587,7 @@ class SalesDirectoryHistory {
               @for (line of order.lines; track line.id) {
                 <li>
                   {{ format().quantity(line.pieces, line.unit) }} ×
-                  {{ line.sku }}
+                  {{ salesArticle(line, 'review') }}
                   @if (line.name; as name) {
                     · {{ name }}
                   }
@@ -666,6 +668,7 @@ class SalesDirectoryHistory {
   ],
 })
 export class SalesOrders {
+  protected readonly salesArticle = salesArticle;
   readonly api = inject(ArticleApi);
   protected readonly canReadOrders = computed(
     () => this.api.freshCredential() && this.api.canReadSales(),
@@ -710,14 +713,11 @@ export class SalesOrders {
           value: ({ order: { lines } }) => {
             const [first] = lines;
             if (!first) return '–';
-            const revision = first.product_revision
-              ? ` (${first.product_revision})`
-              : '';
             const more =
               lines.length > 1
                 ? ` + ${lines.length - 1} ${t(lines.length === 2 ? 'moreLinesOne' : 'quotationMoreLines')}`
                 : '';
-            return `${first.sku}${revision} · ${format.quantity(first.pieces, first.unit)}${more}`;
+            return `${salesArticle(first, 'directory')} · ${format.quantity(first.pieces, first.unit)}${more}`;
           },
         },
         {

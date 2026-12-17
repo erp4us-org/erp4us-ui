@@ -35,7 +35,7 @@ import {
   recordScopeQuery,
   recordScopeStatus,
 } from './record-links';
-import { salesOrdersRoute } from './sales-api';
+import { salesArticle, salesOrdersRoute } from './sales-api';
 import {
   convertQuotation,
   decideQuotation,
@@ -351,12 +351,9 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               let-line
             >
               {{ line.name }}
-              <span class="block font-mono text-xs text-muted-foreground"
-                >{{ line.sku
-                }}{{
-                  line.product_revision ? ' / ' + line.product_revision : ''
-                }}</span
-              >
+              <span class="block font-mono text-xs text-muted-foreground">{{
+                salesArticle(line)
+              }}</span>
             </ng-template>
           </erp-record-list>
           <dl
@@ -468,6 +465,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
   `,
 })
 export class SalesQuotationDetail {
+  protected readonly salesArticle = salesArticle;
   // "When can we deliver?" for the goods lines (erp4us#714): a read only;
   // the date is typed into the quotation or order as usual.
   protected readonly deliveryOpen = signal(false);

@@ -102,7 +102,9 @@ export function priceOffer(customer, lines, documentDiscount) {
     return {
       id: `51000000-0000-4000-8000-${String(line.key ?? index + 1).padStart(12, '0')}`,
       sku: line.product.sku,
-      product_revision: line.product.revision,
+      ...(line.articleVersion
+        ? { article_version: line.articleVersion }
+        : { product_revision: line.product.revision }),
       name: line.product.name,
       quantity: { value: line.pieces, unit: 'EA' },
       unit_price: {
@@ -145,6 +147,7 @@ export function createQuotationScenario(
   customer,
   linkedOrderId,
   actorName,
+  motorVersion,
 ) {
   const named = (key) => (actorName ? { [key]: actorName } : {});
   const now = Date.now();
@@ -184,7 +187,9 @@ export function createQuotationScenario(
         status: 'issued',
         created_at: created,
         updated_at: iso(now - 3 * day),
-        offer: snapshot('NM-MOTOR-48', '12'),
+        offer: priceOffer(customer, [
+          catalogLine('NM-MOTOR-48', '12', { articleVersion: motorVersion }),
+        ]),
         ...issued('SQ-00000001', 2, now + 14 * day),
       },
       {
@@ -462,7 +467,7 @@ function quotationPdf(row) {
     '',
     ...row.offer.lines.map(
       (line) =>
-        `${line.sku}/${line.product_revision}  ${line.quantity.value} EA x EUR ${line.unit_price.amount}` +
+        `${line.sku}${line.article_version ? ` ${line.article_version.label}` : `/${line.product_revision}`}  ${line.quantity.value} EA x EUR ${line.unit_price.amount}` +
         `${line.discount_percent ? ` -${line.discount_percent} %` : ''} = EUR ${line.net.amount}`,
     ),
     '',

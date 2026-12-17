@@ -95,7 +95,13 @@ const multiLineOffer = {
     sku,
     // Line 2 is a Master Data article without a product revision (Sales 4.1).
     ...(id === '51000000-0000-4000-8000-000000000012'
-      ? {}
+      ? {
+          article_version: {
+            article_id: '68000000-0000-4000-8000-000000000001',
+            version_id: '68000000-0000-4000-8000-000000000002',
+            label: 'v1.7',
+          },
+        }
       : { product_revision: 'A' }),
     name,
     quantity: { value: pieces, unit: 'EA' },
@@ -680,8 +686,10 @@ test('Multi-line quotations show lines and totals and convert as a whole', async
   await visit(page, `/sales/quotations/${multiLine.draft}?${scope}`);
   const lines = main.getByRole('table', { name: 'Lines' });
   await expect(lines.getByRole('row')).toHaveCount(4);
-  await expect(lines.getByRole('row').nth(2)).toContainText('NM-2000');
+  await expect(lines.getByRole('row').nth(2)).toContainText('NM-2000 v1.7');
   await expect(lines.getByRole('row').nth(2)).not.toContainText('NM-2000 /');
+  await expect(lines.getByRole('row').nth(3)).toContainText('NM-2000 / A');
+  await expect(lines.getByRole('row').nth(3)).not.toContainText('v1.7');
   await expect(lines.getByRole('row').nth(2)).toContainText('12.5');
   await expect(lines.getByRole('row').nth(2)).toContainText('5,451.25');
   await expect(lines.getByRole('row').nth(2)).not.toContainText(' / 1 EA');
@@ -703,6 +711,7 @@ test('Multi-line quotations show lines and totals and convert as a whole', async
   await expect(
     main.getByRole('button', { name: 'Create order draft' }),
   ).toBeVisible();
+  await expect(lines.getByRole('row').nth(2)).toContainText('NM-2000 v1.7');
 });
 
 test('A multi-line draft is edited line by line without copying saved prices', async ({

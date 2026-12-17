@@ -320,6 +320,10 @@ function initialScenario(mode) {
     session,
     mode === 'article-versions',
   );
+  // Sales snapshots this release once, before any subsequent catalog edits.
+  const motor = articles.find((item) => item.sku === 'NM-MOTOR-48');
+  const motorVersion =
+    mode === 'article-versions' ? articleVersions.ordered(motor.id) : null;
   return {
     mode,
     catalog: structuredClone(
@@ -360,7 +364,7 @@ function initialScenario(mode) {
     partners: partnerRecords(),
     partialFulfillment: createPartialScenario(session.actor_id),
     kanban: createKanbanScenario(session.actor_id),
-    services: createServiceScenario(session.actor_id),
+    services: createServiceScenario(session.actor_id, motorVersion),
     administration: createAdministrationScenario(
       mode,
       session.actor_id,
@@ -376,6 +380,7 @@ function initialScenario(mode) {
       customer,
       salesOrder.id,
       session.display_name,
+      motorVersion,
     ),
   };
 }

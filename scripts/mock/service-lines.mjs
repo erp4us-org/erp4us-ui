@@ -18,8 +18,8 @@ export const isServiceDone = (method, path) =>
   method === 'POST' &&
   /^\/v1\/sales\/orders\/[^/]+\/service-lines\//.test(path);
 
-export function createServiceScenario(actor) {
-  const machine = articles[2];
+export function createServiceScenario(actor, motorVersion) {
+  const machine = articles.find((item) => item.sku === 'NM-MOTOR-48');
   const order = {
     id: orderId,
     customer,
@@ -31,7 +31,9 @@ export function createServiceScenario(actor) {
         id: machineLine,
         name: machine.name,
         sku: machine.sku,
-        product_revision: 'A',
+        ...(motorVersion
+          ? { article_version: motorVersion }
+          : { product_revision: 'A' }),
         quantity: ea('1'),
         unit_price: { ...eur('1890'), per: ea('1') },
         net: eur('1890.00'),
