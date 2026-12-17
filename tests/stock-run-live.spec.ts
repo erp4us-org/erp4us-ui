@@ -205,7 +205,10 @@ test('real API: record ten bars and caps, recover and post seven blanks, then st
   await capture(poster, 'shaft-posted-mobile');
   await signIn(poster, fixture.poster, firstLink);
   await expect(journal.getByRole('row')).toHaveCount(4);
-  await expect(
-    main.getByRole('row', { name: /CUT-BLANK A 0 0 0/ }),
-  ).toBeVisible();
+  const blank = main
+    .getByRole('table', { name: 'Current bin stock' })
+    .getByRole('row')
+    .filter({ hasText: 'CUT-BLANK' });
+  await expect(blank).toBeVisible();
+  await expect(blank.getByRole('cell')).toHaveText(['A', '0', '0', '0']);
 });

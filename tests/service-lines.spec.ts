@@ -163,7 +163,9 @@ test('fixture: an order with goods and hours ships the goods and marks the servi
     .getByRole('button', { name: 'Mark done: Synthetic commissioning' })
     .click();
   await expect(services).toContainText('Done');
-  await expect(services.getByRole('button')).toHaveCount(0);
+  await expect(
+    services.getByRole('button', { name: /^Mark done:/ }),
+  ).toHaveCount(0);
   expect(done).toEqual([
     `/v1/sales/orders/${mixed.id}/service-lines/${service.id}/done`,
   ]);

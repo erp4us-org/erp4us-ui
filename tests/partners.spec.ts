@@ -345,11 +345,15 @@ test('fixture: German mobile catalog and detail support keyboard and axe', async
   expect(
     (await new AxeBuilder({ page }).include('main').analyze()).violations,
   ).toEqual([]);
-  // From the role chip, the keyboard reaches the first result.
+  // On phones the sort selector precedes the first result.
   await page
     .getByRole('main')
     .getByRole('button', { name: /^(Filter löschen|Alle Filter löschen)$/ })
     .focus();
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('combobox', { name: /^Spaltensortierung:/ }),
+  ).toBeFocused();
   await page.keyboard.press('Tab');
   const scrollport = page.locator('erp-table-scroll').getByRole('region');
   if (await scrollport.count()) {

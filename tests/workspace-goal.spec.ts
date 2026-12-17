@@ -709,9 +709,18 @@ test('fixture: the mobile global input opens the scoped article read and clears 
     }),
   ).toBeVisible();
   await capture(page, 'search-from-global-prompt');
-  // On phones the help button shares the module row just before the content.
-  await page.keyboard.press('Shift+Tab');
-  await expect(page.getByRole('button', { name: 'View help' })).toBeFocused();
+  // From the phone's help button, traverse the breadcrumb bar to the result.
+  const toggle = page.getByRole('button', { name: 'Hide settings and help' });
+  await page.getByRole('button', { name: 'View help' }).focus();
+  const crumbs = page
+    .getByRole('navigation', { name: 'Breadcrumbs' })
+    .getByRole('link');
+  for (const crumb of await crumbs.all()) {
+    await page.keyboard.press('Tab');
+    await expect(crumb).toBeFocused();
+  }
+  await page.keyboard.press('Tab');
+  await expect(toggle).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(result).toBeFocused();
   await expect(result).toBeInViewport();

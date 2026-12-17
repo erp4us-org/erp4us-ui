@@ -2,7 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { connectBomPlanner } from './support/bom-revisions';
-import { enterWorkspaceGoal } from './support/workspace-search';
+import {
+  enterWorkspaceGoal,
+  workspaceSearchDialog,
+} from './support/workspace-search';
 
 const backend = process.env.ERP4US_BOM_BACKEND;
 const path = '/v1/manufacturing/boms';
@@ -201,7 +204,9 @@ print(json.dumps({
     .getByRole('textbox', { name: 'Find exact article' })
     .press('Enter');
   await page.getByRole('button', { name: 'UI-KIT · Service kit' }).click();
+  await expect(workspaceSearchDialog(page)).not.toBeVisible();
   await draft.getByLabel('New BOM revision code').fill('A');
+  await expect(draft.getByLabel('New BOM revision code')).toHaveValue('A');
   await draft.getByRole('button', { name: 'Create draft revision' }).click();
   await expect(
     page.getByRole('heading', { name: 'Service kit', exact: true }),
@@ -214,6 +219,7 @@ print(json.dumps({
     .getByRole('textbox', { name: 'Find exact article' })
     .press('Enter');
   await page.getByRole('button', { name: 'SCREW-M8 · M8 screw' }).click();
+  await expect(workspaceSearchDialog(page)).not.toBeVisible();
   await page.getByLabel('Whole pieces per output (EA)').fill('3');
   await page.getByRole('button', { name: 'Save component line' }).click();
   await expect(
