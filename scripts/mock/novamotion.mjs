@@ -143,6 +143,29 @@ export const articles = [
   ...(commercialFacts[sku] ? { commercial: commercialFacts[sku] } : {}),
 }));
 
+// The end plate in the article-versions scenario passed an inspection
+// before the current design change. A version release is not a lifecycle edit.
+export const endPlateHistory = [
+  [3, 'blocked', 'active', '2026-12-10T09:30:00Z', 'Bore diameter verified.'],
+  [2, 'active', 'blocked', '2026-12-09T14:00:00Z', 'Check the bore diameter.'],
+].map(([article_revision, before, after, at, reason]) => {
+  const policy = {
+    standard_kind: 'regular',
+    standard_references: [],
+    preferred: false,
+  };
+  return {
+    article_revision,
+    kind: 'lifecycle',
+    before: { ...policy, lifecycle: before },
+    after: { ...policy, lifecycle: after },
+    preference_cleared: false,
+    actor: session.actor_id,
+    at,
+    reason,
+  };
+});
+
 export const stock = [
   {
     sku: 'NM-MOTOR-24',

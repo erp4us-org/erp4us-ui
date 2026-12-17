@@ -55,7 +55,11 @@ Open **Administration → AI & Models** to try saving or disabling assistant
 routes in memory. The `model-review` scenario retains a retired saved profile
 with routing off, so you can review it and choose a compatible replacement.
 See the [desktop and mobile walkthrough](docs/ui-evidence/268/README.md).
-Open `NM-MOTOR-48` from **Products** and select **Documents**: it shows a
+In `article-versions`, open `NM-ENDPLATE` and switch between **Versions**
+and **History**. History shows the inspection hold and its resolution, not
+the draft design change. Hide **Drawing** in the version list to check that
+**Release** stays on the draft row.
+Open `NM-MOTOR-48` from **Articles** and select **Files**: it shows a
 synthetic datasheet and a test log that is also linked to `NM-MOTOR-24`. Drop
 synthetic files to publish them, add a version, edit details or link a document
 to another Article. Enter `Find documents` or open **Documents** to filter all

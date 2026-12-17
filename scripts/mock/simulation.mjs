@@ -47,6 +47,7 @@ import {
 import {
   articles,
   customer,
+  endPlateHistory,
   extraOrders,
   frozen,
   multiLineOrder,
@@ -139,6 +140,9 @@ const articlePath = new RegExp(
   `^/v1/articles/(${uuid})(/rename|/set-commercial)?$`,
 );
 const articleManagementPath = new RegExp(`^/v1/articles/(${uuid})/management$`);
+const articleHistoryPath = new RegExp(
+  `^/v1/articles/(${uuid})/management-history$`,
+);
 const assignmentPath = new RegExp(
   `^/v1/articles/(${uuid})/classification(?:/revisions/([0-9]+))?$`,
 );
@@ -294,6 +298,15 @@ function unnamedCompany() {
 
 function initialScenario(mode) {
   const rehearsal = mode === 'stock-runs';
+  const catalog = structuredClone(
+    rehearsal ? [...articles, ...stockRunArticles] : articles,
+  );
+  const history = new Map();
+  if (mode === 'article-versions') {
+    const plate = catalog.find(({ sku }) => sku === 'NM-ENDPLATE');
+    plate.revision = endPlateHistory[0].article_revision;
+    history.set(plate.id, endPlateHistory);
+  }
   const documents = newDocumentsScenario(
     `${tenant}/${organization}`,
     session.actor_id,
@@ -322,9 +335,8 @@ function initialScenario(mode) {
   );
   return {
     mode,
-    catalog: structuredClone(
-      rehearsal ? [...articles, ...stockRunArticles] : articles,
-    ),
+    catalog,
+    history,
     // Order purchasing writes only in its own scenario; reads everywhere.
     session: rehearsal
       ? withPermissions(stockRunPermissions)
@@ -1023,6 +1035,33 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               organization_id: organization,
             })
           : missing();
+      });
+    const history = articleHistoryPath.exec(path);
+    if (get && history)
+      return scoped([articleRead], () => {
+        const id = history[1];
+        if (!records.some((article) => article.id === id)) return missing();
+        const limit = Number(query.get('limit') ?? 20);
+        const before = Number(
+          query.get('before_revision') ?? Number.MAX_SAFE_INTEGER,
+        );
+        if (
+          !Number.isInteger(limit) ||
+          limit < 1 ||
+          limit > 50 ||
+          !Number.isSafeInteger(before) ||
+          before < 1
+        )
+          return reject(400, 'invalid_history_page');
+        const rows = (activeScenario.history.get(id) ?? []).filter(
+          (entry) => entry.article_revision < before,
+        );
+        const items = rows.slice(0, limit);
+        return reply({
+          items,
+          next_before_revision:
+            rows.length > limit ? items.at(-1).article_revision : null,
+        });
       });
     const management = articleManagementPath.exec(path);
     if (get && management)
