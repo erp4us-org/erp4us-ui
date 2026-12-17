@@ -87,6 +87,7 @@ export async function checkApplicationReadiness(page: Page) {
   await expect(diagnostics.or(health).first()).toBeVisible();
   if (await diagnostics.isVisible()) await diagnostics.click();
   await expect(health).toBeVisible();
+  const checks = page.getByRole('table', { name: 'Application health' });
   // Published images show owner IDs; current sources show readable names.
   for (const service of [
     /^(master-data|Master data)$/,
@@ -94,7 +95,7 @@ export async function checkApplicationReadiness(page: Page) {
     /^(jetstream|NATS JetStream)$/,
   ]) {
     await expect(
-      page
+      checks
         .getByRole('row')
         .filter({
           has: page.getByRole('rowheader', { name: service }),
