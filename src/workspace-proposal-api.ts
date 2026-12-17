@@ -29,9 +29,6 @@ export type ProposalCommand =
 export type ProposalStatus =
   'pending' | 'expired' | 'confirming' | 'confirmed' | 'rejected' | 'cancelled';
 export type ProposalFact =
-  | 'supplierItem'
-  | 'orderedTerms'
-  | 'confirmedTerms'
   | 'sku'
   | 'name'
   | 'quantity'
@@ -42,6 +39,19 @@ export type ProposalFact =
   | 'unitPrice'
   | 'net';
 export type ProposalLine = { fact: ProposalFact; value: string }[];
+type SupplierTerms = {
+  date: string;
+  quantity: string;
+  unit: string;
+  price: string;
+  currency: string;
+  per: string;
+};
+export type SupplierComparison = {
+  item: string;
+  ordered: SupplierTerms;
+  confirmed: SupplierTerms;
+};
 export type ProposalParty = { role: 'customer' | 'supplier'; text: string };
 export type ProposalGroup = {
   party: ProposalParty | null;
@@ -59,6 +69,7 @@ export type Proposal = {
   reference: string | null;
   party: ProposalParty | null;
   groups: ProposalGroup[];
+  comparisons: SupplierComparison[];
   total: string | null;
 };
 export type ProposalCandidate = {
@@ -160,21 +171,55 @@ function party(
   };
 }
 
-function terms(value: unknown): string | null {
+function terms(value: unknown): SupplierTerms | null {
   if (!record(value)) return null;
-  const { delivery_date, unit_price } = value;
-  // Unlike a catalog amount, a supplier price always needs a price basis.
+  const { delivery_date: date, quantity, unit_price: price } = value;
   if (
-    !calendarDate(delivery_date) ||
-    !record(value['quantity']) ||
-    !record(unit_price) ||
-    !record(unit_price['per']) ||
-    !quantity(unit_price['per'])
+    !calendarDate(date) ||
+    !record(quantity) ||
+    !record(price) ||
+    !record(price['per'])
   )
     return null;
-  const count = quantity(value['quantity']);
-  const price = amount(unit_price);
-  return count && price ? `${delivery_date} · ${count} · ${price}` : null;
+  const { value: count, unit } = quantity;
+  const { amount, currency, per } = price;
+  const basis = per['value'];
+  return typeof count === 'string' &&
+    /^[1-9]\d{0,17}$/.test(count) &&
+    typeof unit === 'string' &&
+    /^[A-Z][A-Z0-9_-]{0,15}$/.test(unit) &&
+    typeof amount === 'string' &&
+    /^(?:0|[1-9]\d{0,17})(?:\.\d{1,18})?$/.test(amount) &&
+    typeof currency === 'string' &&
+    /^[A-Z]{3}$/.test(currency) &&
+    per['unit'] === unit &&
+    typeof basis === 'string' &&
+    /^[1-9]\d{0,17}$/.test(basis)
+    ? { date, quantity: count, unit, price: amount, currency, per: basis }
+    : null;
+}
+
+// Only compare complete lines on the same basis as the purchase order.
+function comparisons(lines: unknown): SupplierComparison[] | null {
+  if (!Array.isArray(lines) || !lines.length || lines.length > 50) return null;
+  const rows: SupplierComparison[] = [];
+  for (const line of lines) {
+    if (!record(line)) return null;
+    const item = text(line['supplier_article_number']);
+    const ordered = terms(line['ordered']);
+    const confirmed = terms(line['confirmed']);
+    if (
+      !item ||
+      !ordered ||
+      !confirmed ||
+      ordered.unit !== confirmed.unit ||
+      ordered.currency !== confirmed.currency ||
+      ordered.per !== confirmed.per
+    )
+      return null;
+    rows.push({ item, ordered, confirmed });
+  }
+  return rows;
 }
 
 function line(value: unknown): ProposalLine | null {
@@ -183,12 +228,6 @@ function line(value: unknown): ProposalLine | null {
   const add = (fact: ProposalFact, shown: string | null) => {
     if (shown) facts.push({ fact, value: shown });
   };
-  if ('confirmed' in value && 'ordered' in value) {
-    add('supplierItem', text(value['supplier_article_number']));
-    add('orderedTerms', terms(value['ordered']));
-    add('confirmedTerms', terms(value['confirmed']));
-    return facts.length === 3 ? facts : null;
-  }
   add('sku', text(value['sku'], 64));
   add('name', text(value['name']));
   add('quantity', quantity(value['quantity'] ?? value['ordered']));
@@ -250,7 +289,8 @@ export function decodeProposal(value: unknown): Proposal | null {
     confirm !== `/v1/workspace/proposals/${id}/confirmation`
   )
     return null;
-  const items = lines(details['lines']);
+  const comparison =
+    command === 'supplier_confirmation' ? comparisons(details['lines']) : [];
   const number = reference(details);
   if (
     (command === 'add_user' || command === 'set_user_roles') &&
@@ -260,10 +300,7 @@ export function decodeProposal(value: unknown): Proposal | null {
   if (
     command === 'supplier_confirmation' &&
     (permission !== supplierConfirmationWrite ||
-      !Array.isArray(details['lines']) ||
-      !items.length ||
-      items.length !== details['lines'].length ||
-      items.some((item) => item[0]?.fact !== 'supplierItem') ||
+      !comparison ||
       !number ||
       !isPurchaseOrderNumber(number) ||
       !record(details['purchase_order']) ||
@@ -286,7 +323,8 @@ export function decodeProposal(value: unknown): Proposal | null {
     : [
         {
           party: null,
-          lines: items,
+          lines:
+            command === 'supplier_confirmation' ? [] : lines(details['lines']),
           total: null,
           // The order date a delivery date proposal sets.
           expected:
@@ -303,6 +341,7 @@ export function decodeProposal(value: unknown): Proposal | null {
     permission,
     expiresAt: expires,
     reference: number,
+    comparisons: comparison ?? [],
     party:
       party(details['customer'], 'customer') ??
       party(details['supplier'], 'supplier'),

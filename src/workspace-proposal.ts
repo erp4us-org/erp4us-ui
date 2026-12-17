@@ -10,6 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { PurchaseOrderChanges } from './purchase-order-changes';
+import { SupplierTermsTable } from './supplier-terms-table';
 import { FirstPassword } from './administration-access';
 import {
   purchaseProcess,
@@ -42,9 +43,6 @@ type State =
   | { kind: 'closed'; notice: Message };
 
 const facts: Readonly<Record<ProposalFact, Message>> = {
-  supplierItem: 'assistantSupplierItem',
-  orderedTerms: 'assistantOrderedTerms',
-  confirmedTerms: 'assistantConfirmedTerms',
   sku: 'assistantFactSku',
   name: 'assistantFactName',
   quantity: 'assistantFactQuantity',
@@ -94,11 +92,22 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
  * Nothing is written until Confirm; the owner then checks its own grants. */
 @Component({
   selector: 'erp-workspace-proposal',
-  imports: [ActionIcon, FirstPassword, HlmButton, ProcessStrip, RouterLink],
+  imports: [
+    ActionIcon,
+    FirstPassword,
+    HlmButton,
+    ProcessStrip,
+    RouterLink,
+    SupplierTermsTable,
+  ],
   template: `
     @let item = proposal();
     @let current = state();
-    <section class="proposal" [attr.aria-labelledby]="headingId">
+    <section
+      class="proposal"
+      [class.comparing]="item.comparisons.length > 0"
+      [attr.aria-labelledby]="headingId"
+    >
       <h4 [id]="headingId">{{ t()(commandTitles[item.command]) }}</h4>
       @if (process(); as bar) {
         <erp-process-strip
@@ -136,6 +145,9 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
           }
         </dl>
       }
+      @for (comparison of item.comparisons; track $index) {
+        <erp-supplier-terms-table [comparison]="comparison" />
+      }
       @for (group of item.groups; track $index) {
         @if (group.party || group.expected || group.total) {
           <p class="group">
@@ -153,9 +165,9 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
         @if (group.lines.length) {
           <ul class="lines">
             @for (line of group.lines; track $index) {
-              <li [class.comparison]="item.command === 'supplier_confirmation'">
+              <li>
                 @for (fact of line; track fact.fact) {
-                  @if (!$first && item.command !== 'supplier_confirmation') {
+                  @if (!$first) {
                     ·
                   }
                   <span
@@ -295,12 +307,18 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
       padding-inline-start: var(--space-5);
     }
 
-    .comparison span {
-      display: block;
+    .comparing h4 {
+      margin-block-end: var(--space-2);
     }
 
-    .comparison span:first-child {
-      font-weight: 600;
+    @media (width > 760px) {
+      .comparing dl {
+        grid-template-columns: max-content minmax(0, 1fr) max-content auto;
+      }
+    }
+
+    .comparing .actions {
+      margin-block-start: var(--space-2);
     }
 
     .total {

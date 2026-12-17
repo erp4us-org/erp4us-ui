@@ -735,6 +735,12 @@ test('fixture: compare a supplier confirmation before accepting the changes', as
           ordered: terms('2027-01-03', '2', '125'),
           confirmed: terms('2027-01-05', '3', '130'),
         },
+        {
+          line_id: motor.id,
+          supplier_article_number: 'SUP-B',
+          ordered: terms('2027-01-03', '1500', '10.1'),
+          confirmed: terms('2027-01-02', '1500', '10.099999'),
+        },
       ],
     },
     permission: 'procurement.purchase-order.confirmation.write',
@@ -746,12 +752,20 @@ test('fixture: compare a supplier confirmation before accepting the changes', as
         command_id: proposalId,
         expected_revision: 2,
         delivery_date: '2027-01-05',
-        lines: [{ line_id: customerId, delivery_date: '2027-01-05' }],
+        lines: [
+          { line_id: customerId, delivery_date: '2027-01-05' },
+          { line_id: motor.id, delivery_date: '2027-01-02' },
+        ],
         amendments: [
           {
             line_id: customerId,
             quantity: { value: '3', unit: 'EA' },
             unit_price: terms('2027-01-05', '3', '130').unit_price,
+          },
+          {
+            line_id: motor.id,
+            quantity: { value: '1500', unit: 'EA' },
+            unit_price: terms('2027-01-02', '1500', '10.099999').unit_price,
           },
         ],
       },
@@ -781,13 +795,47 @@ test('fixture: compare a supplier confirmation before accepting the changes', as
   const review = panel.getByRole('region', {
     name: 'Review supplier confirmation',
   });
-  await expect(review).toContainText('SUP-A');
-  await expect(review).toContainText(
-    'Ordered: 2027-01-03 · 2 EA · EUR 125 / 100 EA',
-  );
-  await expect(review).toContainText(
-    'Confirmed: 2027-01-05 · 3 EA · EUR 130 / 100 EA',
-  );
+  const first = review.getByRole('table', { name: 'Supplier item: SUP-A' });
+  await expect(first.getByRole('columnheader')).toHaveText([
+    'SUP-A',
+    'Ordered',
+    'Confirmed',
+    'Difference',
+  ]);
+  await expect(first.getByRole('rowheader')).toHaveText([
+    'Delivery date',
+    'Quantity',
+    'Price per 100 pieces',
+  ]);
+  await expect(first.getByRole('cell')).toHaveText([
+    'Jan 3, 2027',
+    'Jan 5, 2027',
+    '2 days later',
+    '2 pieces',
+    '3 pieces',
+    '+1 piece',
+    '€125.00',
+    '€130.00',
+    '+€5.00',
+  ]);
+  const second = review.getByRole('table', { name: 'Supplier item: SUP-B' });
+  await expect(second.getByRole('cell')).toHaveText([
+    'Jan 3, 2027',
+    'Jan 2, 2027',
+    '1 day earlier',
+    '1,500 pieces',
+    '1,500 pieces',
+    'Unchanged',
+    '€10.10',
+    '€10.099999',
+    '−€0.000001',
+  ]);
+  await page.setViewportSize({ width: 320, height: 720 });
+  await expect(second.getByRole('cell', { name: '−€0.000001' })).toBeVisible();
+  for (const table of [first, second])
+    expect(await table.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
   expect(calls).toHaveLength(0);
   await review.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(review).toContainText('Confirmed and saved.');

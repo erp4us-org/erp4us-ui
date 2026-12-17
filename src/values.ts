@@ -73,6 +73,24 @@ export function formatDate(locale: string, date: string) {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** Validated calendar days, independent of the browser's zone and DST. */
+export function deliveryDifference(
+  requested: string,
+  proposed: string,
+  locale: string,
+  t: (key: Message) => string,
+) {
+  const days = (Date.parse(proposed) - Date.parse(requested)) / 86_400_000;
+  if (days === 0) return t('supplierConfirmationSameDay');
+  if (days === 1) return t('supplierConfirmationOneDayLater');
+  if (days === -1) return t('supplierConfirmationOneDayEarlier');
+  return t(
+    days > 0
+      ? 'supplierConfirmationDaysLater'
+      : 'supplierConfirmationDaysEarlier',
+  ).replace('{days}', new Intl.NumberFormat(locale).format(Math.abs(days)));
+}
+
 /** A recorded instant in the reader's zone. */
 export function formatInstant(locale: string, instant: string) {
   return new Intl.DateTimeFormat(locale, {
