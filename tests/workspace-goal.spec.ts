@@ -265,6 +265,8 @@ async function openWorkspace(page: Page, workspaceArticleSearch = false) {
       .click();
   }
   await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  // The access page's header trigger disappears when home takes over search.
+  await expect(page.locator('.search-home-input')).toBeVisible();
 }
 
 const articleSearch = '/v1/articles:search';
