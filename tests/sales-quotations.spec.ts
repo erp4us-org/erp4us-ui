@@ -793,6 +793,58 @@ test('An issued quotation opens the owner PDF from memory', async ({
   ).toEqual(['GET']);
 });
 
+test('Reloading the quotation list preserves the reviewed draft and its retry ID', async ({
+  page,
+}) => {
+  const calls = await serveQuotations(page);
+  await page.route(
+    '**/v1/sales/quotations?*',
+    (route) => route.fulfill({ status: 503, json: {} }),
+    { times: 1 },
+  );
+  let firstAttempt: unknown;
+  await page.route(
+    '**/v1/sales/quotations',
+    (route) => {
+      firstAttempt = route.request().postDataJSON();
+      return route.fulfill({ status: 503, json: {} });
+    },
+    { times: 1 },
+  );
+  await signIn(page, allGrants);
+  await visit(page, `/sales/quotations?${scope}`);
+  const main = page.getByRole('main');
+  const retry = main.getByRole('button', { name: 'Reload quotations' });
+  await expect(retry).toBeVisible();
+  const open = main.getByRole('button', { name: 'New quotation' });
+  await open.press('Enter');
+  const heading = main.getByRole('heading', { name: 'New quotation' });
+  await expect(heading).toBeFocused();
+  await main.getByRole('button', { name: 'Cancel' }).press('Enter');
+  await expect(open).toBeFocused();
+  await open.press('Enter');
+  await chooseCustomer(page);
+  const line = main.getByRole('group', { name: 'Line 1' });
+  await chooseProduct(page, line, 'FIX-A', /^FIX-A · Fixture A \(A\)/);
+  await line.getByLabel('Pieces').fill('7');
+  const save = main.getByRole('button', { name: 'Save quotation draft' });
+  await save.click();
+  const warning = main.getByText('Saving could not be confirmed');
+  await expect(warning).toBeVisible();
+  await retry.click();
+  await expect(main.getByRole('row', { name: /SQ-00000001/ })).toBeVisible();
+  await expect(warning).toBeVisible();
+  await expect(line.getByLabel('Pieces')).toHaveValue('7');
+  expect(calls.filter(({ method }) => method === 'POST')).toHaveLength(0);
+  await save.click();
+  await expect(
+    page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
+  ).toBeVisible();
+  expect(
+    calls.filter(({ method }) => method === 'POST').map((call) => call.body),
+  ).toEqual([firstAttempt]);
+});
+
 test('New quotations are created once from the actor’s explicit offer', async ({
   page,
 }) => {

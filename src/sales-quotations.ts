@@ -1,8 +1,11 @@
 import {
+  afterNextRender,
   Component,
   computed,
   effect,
+  type ElementRef,
   inject,
+  Injector,
   linkedSignal,
   signal,
   type TemplateRef,
@@ -95,6 +98,7 @@ type Loaded =
     } @else {
       @if (drafting() && canWrite()) {
         <erp-quotation-offer-form
+          class="mb-(--section-gap)"
           headingId="quotation-new"
           [title]="t()('quotationNew')"
           [submitLabel]="t()('quotationSaveDraft')"
@@ -141,10 +145,11 @@ type Loaded =
           />
           @if (canWrite() && !drafting()) {
             <button
+              #newQuotation
               hlmBtn
               class="ms-auto"
               type="button"
-              (click)="drafting.set(true)"
+              (click)="openDraft()"
             >
               <erp-action-icon action="create" />
               {{ t()('quotationNew') }}
@@ -168,7 +173,7 @@ type Loaded =
             />
             <button hlmBtn variant="outline" type="button" (click)="reload()">
               <erp-action-icon action="retry" />
-              {{ t()('quotationRetry') }}
+              {{ t()('quotationListRetry') }}
             </button>
           }
         }
@@ -256,6 +261,11 @@ export class SalesQuotations {
     recordScopeQuery(this.api.grant()),
   );
   protected readonly drafting = signal(false);
+  private readonly injector = inject(Injector);
+  private readonly newQuotation =
+    viewChild<ElementRef<HTMLButtonElement>>('newQuotation');
+  private readonly editor = viewChild(QuotationOfferForm);
+  private draftScope?: AbortController;
   protected readonly saving = signal(false);
   protected readonly formMessage = signal<Message | null>(null);
   private command?: { identity: string; id: string };
@@ -454,11 +464,21 @@ export class SalesQuotations {
         if (q && bookmarkSearchTerm(q) && q !== this.query()) this.search(q);
       });
     });
+    // Retrying a directory read must not cancel a save or forget the ID of
+    // an offer whose response was lost. Only the verified session owns it.
+    effect((onCleanup) => {
+      this.api.scopedContext();
+      this.drafting.set(false);
+      this.saving.set(false);
+      this.formMessage.set(null);
+      this.command = undefined;
+      const controller = new AbortController();
+      this.draftScope = controller;
+      onCleanup(() => controller.abort());
+    });
     effect((onCleanup) => {
       this.api.scopedContext();
       this.reloads();
-      this.drafting.set(false);
-      this.command = undefined;
       if (!this.canRead() || !this.api.credentialStillCurrent()) return;
       const controller = new AbortController();
       this.load = controller;
@@ -540,15 +560,33 @@ export class SalesQuotations {
     }
   }
 
+  protected openDraft() {
+    this.drafting.set(true);
+    afterNextRender(() => this.editor()?.focusHeading(), {
+      injector: this.injector,
+    });
+  }
+
   protected closeDraft() {
     this.drafting.set(false);
     this.formMessage.set(null);
     this.command = undefined;
+    afterNextRender(() => this.newQuotation()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
   }
 
   protected async create(offer: QuotationOfferInput) {
-    const controller = this.load;
-    if (!controller || this.saving() || !this.canWrite()) return;
+    const controller = this.draftScope;
+    if (
+      !controller ||
+      controller.signal.aborted ||
+      this.saving() ||
+      !this.canRead() ||
+      !this.canWrite() ||
+      !this.api.credentialStillCurrent()
+    )
+      return;
     // The same reviewed offer reuses its ID, so a lost response is recovered.
     const identity = JSON.stringify(offer);
     if (this.command?.identity !== identity)
@@ -579,7 +617,7 @@ export class SalesQuotations {
           ? 'quotationWriteDenied'
           : result.kind === 'conflict'
             ? 'quotationIdConflict'
-            : 'unavailable',
+            : 'quotationSaveUnconfirmed',
     );
     if (result.kind === 'conflict') this.command = undefined;
   }
@@ -592,6 +630,7 @@ export class SalesQuotations {
     <p>{{ t()('scopeMeaning') }}</p>
     <p>{{ t()('salesQuotationsIntro') }}</p>
     <p>{{ t()('quotationGuideLifecycle') }}</p>
+    <p>{{ t()('quotationPriceByOwner') }}</p>
     <p>{{ t()('quotationGuideSearch') }}</p>
     <p>{{ t()('quotationSearchLoaded') }}</p>
     <erp-master-data-glossary [entries]="['sku', 'revision']" />

@@ -4,11 +4,13 @@ import {
   computed,
   DestroyRef,
   effect,
+  type ElementRef,
   inject,
   input,
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import {
   FormArray,
@@ -112,7 +114,12 @@ const lineForm = (line?: QuotationLine): LineForm =>
       [formGroup]="form"
       (ngSubmit)="submit()"
     >
-      <h2 class="m-0 text-base font-semibold" [id]="headingId()">
+      <h2
+        #heading
+        class="m-0 text-base font-semibold"
+        [id]="headingId()"
+        tabindex="-1"
+      >
         {{ title() }}
       </h2>
       @if (api.freshCredential() && api.canReadPartners()) {
@@ -131,7 +138,8 @@ const lineForm = (line?: QuotationLine): LineForm =>
           >
             <hlm-combobox-input
               [inputId]="headingId() + '-customer'"
-              [placeholder]="t()('quotationChooseCustomer')"
+              [placeholder]="t()('chooseCustomer')"
+              [triggerAriaLabel]="t()('chooseCustomer')"
             />
             <hlm-combobox-content *hlmComboboxPortal>
               @if (customerStatus(); as status) {
@@ -196,6 +204,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
                 <hlm-combobox-input
                   [inputId]="id + '-product'"
                   [placeholder]="t()('quotationChooseProduct')"
+                  [triggerAriaLabel]="t()('quotationChooseProduct')"
                 />
                 <hlm-combobox-content *hlmComboboxPortal>
                   @if (articleStatus(); as status) {
@@ -272,17 +281,19 @@ const lineForm = (line?: QuotationLine): LineForm =>
               />
             </div>
             @if (lines.length > 1) {
+              @let remove = t()('quotationRemoveLine') + ' ' + (i + 1);
               <div class="absolute end-2 top-2 @2xl:static">
                 <button
                   hlmBtn
+                  size="icon-sm"
                   variant="ghost"
                   type="button"
                   (click)="removeLine(i)"
                   [disabled]="busy()"
-                  [attr.aria-label]="t()('quotationRemoveLine') + ' ' + (i + 1)"
+                  [attr.aria-label]="remove"
+                  [title]="remove"
                 >
                   <erp-action-icon action="remove" />
-                  {{ t()('quotationRemoveLine') }}
                 </button>
               </div>
             }
@@ -340,9 +351,6 @@ const lineForm = (line?: QuotationLine): LineForm =>
           >{{ t()('quotationDiscountHelp') }}</small
         >
       </div>
-      <p class="m-0 text-muted-foreground">
-        {{ t()('quotationPriceByOwner') }}
-      </p>
       <div class="flex flex-wrap gap-2">
         <button hlmBtn type="submit" [disabled]="busy()">
           <erp-action-icon action="save" />
@@ -350,7 +358,7 @@ const lineForm = (line?: QuotationLine): LineForm =>
         </button>
         <button
           hlmBtn
-          variant="ghost"
+          variant="outline"
           type="button"
           (click)="cancelled.emit()"
           [disabled]="busy()"
@@ -376,6 +384,13 @@ export class QuotationOfferForm {
   readonly status = input<Message | null>(null);
   readonly submitted = output<QuotationOfferInput>();
   readonly cancelled = output<void>();
+  private readonly heading =
+    viewChild.required<ElementRef<HTMLElement>>('heading');
+
+  focusHeading() {
+    this.heading().nativeElement.focus();
+  }
+
   protected readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
   private readonly format = inject(Values).format;
