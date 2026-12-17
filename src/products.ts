@@ -409,7 +409,10 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
         [sections]="sections()"
         [current]="section()"
       />
-      <div class="grid min-w-0 grid-cols-[minmax(0,1fr)]">
+      <!-- Keep the strip in place even while a section is only a loading message. -->
+      <div
+        class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start max-[761px]:min-h-[calc(var(--shell-scroll-height)-var(--control)-2*var(--section-gap))]"
+      >
         <div [id]="'article-' + 'overview'" [hidden]="section() !== 'overview'">
           <erp-section [title]="t()('general')" [divided]="true">
             <dl class="entity-details">

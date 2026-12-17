@@ -1,5 +1,12 @@
-import { Component, input } from '@angular/core';
-import { RouterLink, type Params } from '@angular/router';
+import {
+  afterRenderEffect,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  viewChildren,
+} from '@angular/core';
+import { ActivatedRoute, RouterLink, type Params } from '@angular/router';
 
 export interface PageSectionLink {
   readonly fragment: string;
@@ -64,6 +71,7 @@ const tabStyles = `
     <nav [attr.aria-label]="label()">
       @for (section of sections(); track section.fragment) {
         <a
+          #link
           [routerLink]="route()"
           [queryParams]="queryParams()"
           [fragment]="section.fragment"
@@ -83,6 +91,29 @@ export class PageTabs {
   readonly queryParams = input<Params>();
   readonly sections = input.required<readonly PageSectionLink[]>();
   readonly current = input<string | null>(null);
+  private readonly links = viewChildren<ElementRef<HTMLAnchorElement>>('link');
+
+  constructor() {
+    // Other pages use these links as anchors and focus the destination itself.
+    if (inject(ActivatedRoute).snapshot.data['sectionTabs'] !== true) return;
+    let initial = true;
+    afterRenderEffect(() => {
+      const current = this.current();
+      const index = this.sections().findIndex((s) => s.fragment === current);
+      const link = this.links()[index]?.nativeElement;
+      const strip = link?.parentElement;
+      if (!link || !strip) return;
+      // Leave the default overview at the record heading. A deep link needs
+      // room for the facts above the strip to finish loading on short phones.
+      if (strip.scrollWidth > strip.clientWidth && (!initial || index > 0)) {
+        link.scrollIntoView({
+          block: initial ? 'start' : 'nearest',
+          inline: initial ? 'center' : 'nearest',
+        });
+      }
+      initial = false;
+    });
+  }
 }
 
 export interface RecordTab {

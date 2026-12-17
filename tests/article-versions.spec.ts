@@ -154,6 +154,57 @@ async function serve(page: Page, grants: string[]) {
   return releases;
 }
 
+test.describe('Article sections on a phone', () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true });
+
+  test('a direct link reveals the active section and keeps the reading position through tabs and columns', async ({
+    page,
+  }) => {
+    await serve(page, [...read, write, 'documents.document.read']);
+    const tabs = page.getByRole('navigation', { name: 'Article sections' });
+    const versions = tabs.getByRole('link', { name: 'Versions' });
+    await expect(versions).toHaveAttribute('aria-current', 'location');
+    await expect(versions).toBeInViewport({ ratio: 1 });
+
+    const overview = tabs.getByRole('link', { name: 'Overview' });
+    await overview.tap();
+    await expect(overview).toHaveAttribute('aria-current', 'location');
+    await versions.evaluate((link) =>
+      link.scrollIntoView({ block: 'start', inline: 'nearest' }),
+    );
+    const scroller = page.locator('.shell-scroll');
+    const position = () => scroller.evaluate((el) => el.scrollTop);
+    const before = await position();
+    expect(before).toBeGreaterThan(0);
+    await versions.tap();
+    await expect(versions).toHaveAttribute('aria-current', 'location');
+    await expect(versions).toBeFocused();
+    await expect(versions).toBeInViewport({ ratio: 1 });
+    await expect.poll(position).toBe(before);
+
+    const release = page.getByRole('button', { name: 'Release…' });
+    await release.evaluate((button) =>
+      button.scrollIntoView({ block: 'center' }),
+    );
+    const reading = await position();
+    expect(reading).toBeGreaterThan(0);
+    const columns = page.getByRole('button', { name: 'Columns', exact: true });
+    await columns.tap();
+    const panel = page.getByRole('complementary', { name: 'Columns' });
+    await expect(panel.getByRole('heading', { name: 'Columns' })).toBeFocused();
+    await expect(
+      panel.getByRole('checkbox', { name: 'Drawing' }),
+    ).toBeVisible();
+    await expect(
+      panel.getByRole('checkbox', { name: 'Uploaded by' }),
+    ).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(columns).toBeFocused();
+    await expect.poll(position).toBe(reading);
+    await expect(release).toBeInViewport({ ratio: 1 });
+  });
+});
+
 test('A draft version is released with one question and lists the open orders on the older version', async ({
   page,
 }) => {

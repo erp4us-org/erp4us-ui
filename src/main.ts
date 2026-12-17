@@ -859,7 +859,7 @@ const routes: Routes = [
       {
         path: ':id',
         component: ProductDetail,
-        data: { panel: 'classified-product-guide' },
+        data: { panel: 'classified-product-guide', sectionTabs: true },
       },
     ],
   },
