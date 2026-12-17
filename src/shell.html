@@ -238,8 +238,71 @@
     </div>
   </div>
 </header>
-<erp-breadcrumb-bar />
+<div class="path-bar">
+  <erp-breadcrumb-bar />
+  @if (hasTools()) {
+    @let action = t()(toolsVisible() ? 'hidePageTools' : 'showPageTools');
+    <button
+      type="button"
+      class="tools-toggle"
+      aria-controls="page-tools"
+      [attr.aria-expanded]="toolsVisible()"
+      [attr.aria-label]="action"
+      [title]="action"
+      (click)="toggleTools()"
+    >
+      @if (toolsVisible()) {
+        <svg lucidePanelRightClose aria-hidden="true"></svg>
+      } @else {
+        <svg lucidePanelRightOpen aria-hidden="true"></svg>
+      }
+    </button>
+  }
+</div>
 <erp-system-banner />
+
+<ng-template #tools>
+  @if (hasTools()) {
+    <div
+      id="page-tools"
+      class="page-controls"
+      role="group"
+      [attr.aria-label]="t()('pageTools')"
+      [hidden]="!toolsVisible()"
+    >
+      @if (pageSettings()) {
+        <button
+          #settingsButton
+          type="button"
+          aria-controls="context-panel"
+          [attr.aria-expanded]="settingsOpen()"
+          [attr.aria-label]="t()(settingsLabel())"
+          [title]="t()(settingsLabel())"
+          (click)="togglePanel('settings')"
+        >
+          @if (settingsLabel() === 'catalogColumns') {
+            <svg lucideColumns3Cog aria-hidden="true"></svg>
+          } @else {
+            <svg lucideSettings aria-hidden="true"></svg>
+          }
+        </button>
+      }
+      @if (contextPanel()) {
+        <button
+          #panelButton
+          type="button"
+          aria-controls="context-panel"
+          [attr.aria-expanded]="helpOpen()"
+          [attr.aria-label]="t()('help')"
+          [title]="t()('help')"
+          (click)="togglePanel('help')"
+        >
+          <svg lucideCircleHelp aria-hidden="true"></svg>
+        </button>
+      }
+    </div>
+  }
+</ng-template>
 
 <div #scroller class="shell-scroll">
   <div
@@ -254,27 +317,19 @@
       [menuOpen]="menuOpen()"
       (railToggle)="toggleRail()"
       (menuToggle)="menuOpen.set($event)"
-    />
+    >
+      @if (narrow()) {
+        <ng-container [ngTemplateOutlet]="tools" />
+      }
+    </erp-shell-sidebar>
     <div class="content" [class.with-panel]="panelOpen()">
       <main #main id="content" tabindex="-1">
-        @if (contextPanel()) {
-          <div class="page-controls">
-            <button
-              #panelButton
-              type="button"
-              aria-controls="context-panel"
-              [attr.aria-expanded]="panelOpen()"
-              [attr.aria-label]="t()('help')"
-              [title]="t()('help')"
-              (click)="togglePanel()"
-            >
-              <svg lucideCircleHelp aria-hidden="true"></svg>
-            </button>
-          </div>
+        @if (!narrow()) {
+          <ng-container [ngTemplateOutlet]="tools" />
         }
-        <router-outlet />
+        <div class="page-area"><router-outlet /></div>
       </main>
-      @if (contextPanel(); as panel) {
+      @if (hasTools()) {
         <aside
           class="context"
           id="context-panel"
@@ -284,7 +339,13 @@
         >
           <div class="panel-heading">
             <h2 #panelTitle id="context-title" tabindex="-1">
-              {{ t()(panel.title) }}
+              {{
+                t()(
+                  settingsOpen()
+                    ? settingsLabel()
+                    : (contextPanel()?.title ?? 'help')
+                )
+              }}
             </h2>
             <button
               type="button"
@@ -296,10 +357,14 @@
           </div>
           <!-- Keep the dynamic help outlet in the HTML namespace after the close icon. -->
           <div>
-            @if (page()?.description(); as description) {
-              <p class="mb-(--section-gap)">{{ description }}</p>
+            @if (settingsOpen()) {
+              <ng-container [ngTemplateOutlet]="pageSettings()" />
+            } @else if (contextPanel(); as panel) {
+              @if (page()?.description(); as description) {
+                <p class="mb-(--section-gap)">{{ description }}</p>
+              }
+              <ng-container *ngComponentOutlet="panel.component" />
             }
-            <ng-container *ngComponentOutlet="panel.component" />
           </div>
         </aside>
       }

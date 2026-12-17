@@ -1,13 +1,13 @@
-<ng-template #columnSettings>
-  @if (page()?.items?.length) {
+@if (canRead()) {
+  <ng-template #columnSettings>
     <erp-column-chooser
       [choices]="columnChoices()"
       [visible]="columns.visible()"
       (changed)="columns.toggle($event.id, $event.visible)"
       (reset)="columns.reset()"
     />
-  }
-</ng-template>
+  </ng-template>
+}
 <section
   erpListPanel
   headingId="catalog-heading"
@@ -119,9 +119,6 @@
       <span class="sr-only" id="catalog-results">{{
         t()('catalogResults')
       }}</span>
-      @if (search()) {
-        <ng-container [ngTemplateOutlet]="columnSettings" />
-      }
       <erp-table-scroll labelledBy="catalog-results">
         <table class="workspace-table" aria-labelledby="catalog-heading">
           <thead>

@@ -1,4 +1,4 @@
-import { NgComponentOutlet } from '@angular/common';
+import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import {
@@ -9,6 +9,7 @@ import {
   effect,
   ElementRef,
   inject,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -26,6 +27,10 @@ import {
   LucideChevronDown,
   LucideCircleHelp,
   LucideCircleUserRound,
+  LucideColumns3Cog,
+  LucidePanelRightClose,
+  LucidePanelRightOpen,
+  LucideSettings,
   LucideListChecks,
   LucideListTree,
   LucideLogIn,
@@ -85,12 +90,17 @@ const narrowScreen = '(max-width: 760px)';
     RouterLink,
     RouterOutlet,
     NgComponentOutlet,
+    NgTemplateOutlet,
     LucideBuilding2,
     LucideCalendarCheck,
     LucideFileCheck,
     LucideChevronDown,
     LucideCircleHelp,
     LucideCircleUserRound,
+    LucideColumns3Cog,
+    LucidePanelRightClose,
+    LucidePanelRightOpen,
+    LucideSettings,
     LucideListChecks,
     LucideListTree,
     LucideLogIn,
@@ -197,6 +207,8 @@ export class Shell {
     viewChild.required<ElementRef<HTMLElement>>('scroller');
   readonly panelButton =
     viewChild<ElementRef<HTMLButtonElement>>('panelButton');
+  readonly settingsButton =
+    viewChild<ElementRef<HTMLButtonElement>>('settingsButton');
   readonly panelTitle = viewChild<ElementRef<HTMLElement>>('panelTitle');
   readonly current = computed(() =>
     this.visible().find((module) => module.id === this.routeData()['module']),
@@ -256,8 +268,25 @@ export class Shell {
         panel.id === this.routeData()['panel'] && permits(this.access(), panel),
     ),
   );
+  protected readonly pageSettings = computed(() => this.page()?.settings());
+  protected readonly settingsLabel = computed(
+    () => this.page()?.settingsLabel() ?? 'pageSettings',
+  );
+  protected readonly hasTools = computed(
+    () => !!this.contextPanel() || !!this.pageSettings(),
+  );
+  protected readonly toolsVisible = computed(
+    () => this.prefs.tools() === 'open',
+  );
+  protected readonly settingsOpen = linkedSignal({
+    source: this.pageSettings,
+    computation: () => false,
+  });
+  protected readonly helpOpen = computed(
+    () => !!this.contextPanel() && this.prefs.panel() === 'open',
+  );
   readonly panelOpen = computed(
-    () => Boolean(this.contextPanel()) && this.prefs.panel() === 'open',
+    () => this.toolsVisible() && (this.settingsOpen() || this.helpOpen()),
   );
   readonly menuOpen = signal(false);
   private readonly router = inject(Router);
@@ -334,15 +363,29 @@ export class Shell {
     this.main().nativeElement.focus();
   }
 
-  closePanel() {
-    this.prefs.panel.set('closed');
-    this.panelButton()?.nativeElement.focus();
+  toggleTools() {
+    if (this.toolsVisible()) {
+      this.settingsOpen.set(false);
+      this.prefs.panel.set('closed');
+      this.prefs.tools.set('closed');
+    } else this.prefs.tools.set('open');
   }
 
-  togglePanel() {
-    if (this.panelOpen()) this.closePanel();
+  closePanel() {
+    const trigger = this.settingsOpen()
+      ? this.settingsButton()
+      : this.panelButton();
+    this.settingsOpen.set(false);
+    this.prefs.panel.set('closed');
+    trigger?.nativeElement.focus();
+  }
+
+  togglePanel(tool: 'settings' | 'help') {
+    if (tool === 'settings' ? this.settingsOpen() : this.helpOpen())
+      this.closePanel();
     else {
-      this.prefs.panel.set('open');
+      this.settingsOpen.set(tool === 'settings');
+      this.prefs.panel.set(tool === 'help' ? 'open' : 'closed');
       requestAnimationFrame(() => this.panelTitle()?.nativeElement.focus());
     }
   }

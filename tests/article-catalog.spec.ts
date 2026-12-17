@@ -280,17 +280,23 @@ for (const viewport of [
     const size = main.getByRole('combobox', { name: 'Per page' });
     await expect(size).toHaveValue('50');
     await expect(main.getByText('Page 1 of 1')).toBeVisible();
-    const columns = main.getByRole('button', { name: 'Columns', exact: true });
+    const columns = page.getByRole('button', { name: 'Columns', exact: true });
     await columns.press('Enter');
-    const traits = main.getByRole('checkbox', { name: 'Characteristics' });
+    const panel = page.getByRole('complementary', { name: 'Columns' });
+    const traits = panel.getByRole('checkbox', { name: 'Characteristics' });
     await traits.uncheck();
     await expect(
       main.getByRole('columnheader', { name: 'Characteristics' }),
     ).toHaveCount(0);
-    await main.getByRole('button', { name: 'Default view' }).click();
+    await panel.getByRole('button', { name: 'Default view' }).click();
     await expect(traits).toBeChecked();
     await traits.press('Escape');
     await expect(columns).toBeFocused();
+    await page.getByRole('button', { name: 'Hide settings and help' }).click();
+    await expect(columns).toBeHidden();
+    await page.getByRole('button', { name: 'Show settings and help' }).click();
+    await expect(columns).toBeVisible();
+    await expect(panel).toBeHidden();
     await size.selectOption('20');
     await expect(main.getByText('Page 1 of 2')).toBeVisible();
     // The catalog lends its order and filters to the central search.

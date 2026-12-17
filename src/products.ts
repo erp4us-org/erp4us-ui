@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -127,11 +126,13 @@ export class ProductGuide {
 export class ClassifiedProductGuide {}
 
 @Component({
-  imports: [PageHeading, RouterLink, ArticleCatalog, NgTemplateOutlet],
+  imports: [PageHeading, RouterLink, ArticleCatalog],
   template: `
     <erp-page-heading
       [title]="t()('products')"
       [showTitle]="false"
+      [settings]="catalog.columnSettings()"
+      settingsLabel="catalogColumns"
       [description]="t()('productIntro')"
     >
       @if (api.canRegisterArticles()) {
@@ -139,7 +140,6 @@ export class ClassifiedProductGuide {}
           t()('register')
         }}</a>
       }
-      <ng-container [ngTemplateOutlet]="catalog.columnSettings()" />
     </erp-page-heading>
     <erp-article-catalog #catalog />
   `,

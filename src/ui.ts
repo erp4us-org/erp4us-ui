@@ -6,11 +6,13 @@ import {
   input,
   output,
   type OnInit,
+  type TemplateRef,
 } from '@angular/core';
 import type { Params } from '@angular/router';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { PageCrumbs, type Crumb } from './breadcrumb-bar';
 import { DocumentTitle } from './document-title';
+import type { Message } from './messages';
 import { Preferences } from './preferences';
 
 export type { Crumb } from './breadcrumb-bar';
@@ -34,7 +36,10 @@ export interface ListPage<Row> {
   selector: 'erp-page-heading',
   template: `
     <div
-      class="mb-(--section-gap) flex min-h-(--control) flex-wrap items-center justify-between gap-(--section-gap)"
+      class="flex flex-wrap items-center justify-between gap-(--section-gap) has-[a,button]:mb-(--section-gap)"
+      [class]="
+        showTitle() || subtitle() ? 'mb-(--section-gap) min-h-(--control)' : ''
+      "
     >
       <div class="min-w-0" [class.sr-only]="!showTitle() && !subtitle()">
         <h1 class="m-0 text-xl font-semibold tracking-tight text-foreground">
@@ -46,10 +51,7 @@ export interface ListPage<Row> {
           </p>
         }
       </div>
-      <div
-        class="flex flex-wrap items-center gap-2"
-        [class.grow]="!showTitle()"
-      >
+      <div class="flex flex-wrap items-center gap-2">
         <ng-content />
       </div>
     </div>
@@ -66,6 +68,8 @@ export class PageHeading implements OnInit {
   readonly title = input.required<string>();
   readonly subtitle = input<string>();
   readonly description = input<string>();
+  readonly settings = input<TemplateRef<unknown>>();
+  readonly settingsLabel = input<Message>('pageSettings');
   readonly crumbs = input<readonly Crumb[]>([]);
   readonly t = inject(Preferences).t;
 
@@ -78,7 +82,13 @@ export class PageHeading implements OnInit {
   // Registered once inputs are set.
   ngOnInit(): void {
     this.pageCrumbs.register(
-      { title: this.title, crumbs: this.crumbs, description: this.description },
+      {
+        title: this.title,
+        crumbs: this.crumbs,
+        description: this.description,
+        settings: this.settings,
+        settingsLabel: this.settingsLabel,
+      },
       this.destroyRef,
     );
     this.documentTitle.page(

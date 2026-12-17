@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -76,7 +75,6 @@ type CatalogResult = Awaited<ReturnType<typeof readArticleCatalog>>;
     ArticlePimFilters,
     ListPanel,
     ColumnChooser,
-    NgTemplateOutlet,
     LucideShoppingCart,
     LucideStar,
     LucideTag,
