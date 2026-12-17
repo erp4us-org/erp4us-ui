@@ -80,6 +80,7 @@ export function createOrderPurchasingScenario(
   today,
   actor,
   versionOf = () => null,
+  serviceOrder,
 ) {
   const by = (key) => ({
     ...(actor?.actor_id ? { [key]: actor.actor_id } : {}),
@@ -569,6 +570,57 @@ export function createOrderPurchasingScenario(
       );
       commands.set(body?.command_id, created);
       return { status: 201, json: created };
+    }
+    // The motor on the commissioning order retains the customer's release
+    // even after a later catalog release. Service hours never need stock.
+    const motor = serviceOrder?.lines[0];
+    if (
+      method === 'GET' &&
+      motor?.article_version &&
+      path.startsWith(`${root}/sales-orders/${serviceOrder.id}/`)
+    ) {
+      const key = {
+        sales_order_id: serviceOrder.id,
+        sales_revision: serviceOrder.revision,
+      };
+      const part = {
+        sku: motor.sku,
+        product_revision: null,
+        offered_version: motor.article_version,
+        missing: motor.quantity,
+      };
+      if (path.endsWith('/availability'))
+        return {
+          status: 200,
+          json: {
+            ...key,
+            order_state: 'active',
+            blocked: false,
+            parts: [
+              {
+                ...part,
+                line_ids: [motor.id],
+                needed: motor.quantity,
+                in_stock: null,
+                available: ea(0),
+                reserved: ea(0),
+                drafted: ea(0),
+                ordered: ea(0),
+              },
+            ],
+          },
+        };
+      if (path.endsWith('/purchase-proposal'))
+        return {
+          status: 200,
+          json: {
+            ...key,
+            purchase_orders: [],
+            unresolved: [
+              { ...part, name: motor.name, reason: 'no_preferred_supplier' },
+            ],
+          },
+        };
     }
     const own = path.startsWith(`${root}/sales-orders/${order.id}/`);
     if (path.startsWith(`${root}/sales-orders/`) && !own)

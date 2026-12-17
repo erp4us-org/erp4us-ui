@@ -342,6 +342,7 @@ function initialScenario(mode) {
   const motor = articles.find((item) => item.sku === 'NM-MOTOR-48');
   const motorVersion =
     mode === 'article-versions' ? articleVersions.ordered(motor.id) : null;
+  const services = createServiceScenario(session.actor_id, motorVersion);
   return {
     mode,
     catalog,
@@ -368,6 +369,7 @@ function initialScenario(mode) {
         const found = articles.find((article) => article.sku === sku);
         return found ? articleVersions.ordered(found.id) : null;
       },
+      services.entry.order,
     ),
     stockRuns: rehearsal ? createStockRunScenario(session.actor_id) : null,
     companyProfile: createCompanyProfileScenario(session.actor_id, mode),
@@ -382,7 +384,7 @@ function initialScenario(mode) {
     partners: partnerRecords(),
     partialFulfillment: createPartialScenario(session.actor_id),
     kanban: createKanbanScenario(session.actor_id),
-    services: createServiceScenario(session.actor_id, motorVersion),
+    services,
     administration: createAdministrationScenario(
       mode,
       session.actor_id,

@@ -18,6 +18,7 @@ import { RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import {
+  availabilityKey,
   cancelOrderPurchaseOrder,
   confirmOrderPurchaseOrder,
   createDrafts,
@@ -192,7 +193,12 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                     <li>
                       {{ format().quantity(line.quantity, 'EA') }} ×
                       {{ line.sku
-                      }}{{ line.version ? ' · ' + line.version.label : '' }} ·
+                      }}{{ line.version ? ' · ' + line.version.label : '' }}
+                      @if (line.minimum; as minimum) {
+                        ({{ t()('orderPurchasingPromised') }}
+                        {{ minimum.label }})
+                      }
+                      ·
                       {{ line.name }}
                       @if (line.supplierArticleNumber; as number) {
                         ({{ t()('orderPurchasingSupplierNumber') }}
@@ -223,6 +229,9 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                 @for (part of current.unresolved; track $index) {
                   <li>
                     {{ part.sku }}
+                    @if (part.minimum; as minimum) {
+                      · {{ t()('orderPurchasingPromised') }} {{ minimum.label }}
+                    }
                     @if (part.name) {
                       · {{ part.name }}
                     }
@@ -643,8 +652,7 @@ export class OrderPurchasing {
   readonly orderId = input.required<string>();
   protected readonly format = inject(Values).format;
   protected readonly orderedVersions = orderedVersions;
-  protected readonly partKey = (part: AvailabilityPart) =>
-    `${part.sku}/${part.revision ?? ''}`;
+  protected readonly partKey = availabilityKey;
   protected readonly partColumns = computed(
     (): RecordColumn<AvailabilityPart>[] => {
       const t = this.t();
@@ -666,8 +674,14 @@ export class OrderPurchasing {
           key: 'part',
           label: t('orderPurchasingPart'),
           header: true,
-          value: (part) =>
-            part.revision ? `${part.sku} / ${part.revision}` : part.sku,
+          value: (part) => {
+            const item = part.revision
+              ? `${part.sku} / ${part.revision}`
+              : part.sku;
+            return part.minimum
+              ? `${item} · ${t('orderPurchasingPromised')} ${part.minimum.label}`
+              : item;
+          },
         },
         figure('needed', 'orderPurchasingNeeded', (p) => quantity(p.needed)),
         figure('inStock', 'orderPurchasingInStock', (p) =>

@@ -12,6 +12,7 @@ export const orderPurchasingEn = {
   orderPurchaseListOpenSalesOrder: 'Open Sales order',
   orderPurchasing: 'What is missing',
   orderPurchasingPart: 'Part',
+  orderPurchasingPromised: 'Promised',
   orderPurchasingNeeded: 'Needed',
   orderPurchasingInStock: 'In stock',
   orderPurchasingAvailable: 'Free',
@@ -43,6 +44,10 @@ export const orderPurchasingEn = {
   orderPurchasingTotal: 'Total',
   orderPurchasingUnresolved: 'Parts that cannot be proposed',
   orderPurchasingReason_unknown_article: 'No article in Master Data',
+  orderPurchasingReason_discontinued:
+    'Article discontinued. Check the replacement with Sales.',
+  orderPurchasingReason_incompatible_version:
+    'The current version does not meet the order requirement. Check the promised version with Sales.',
   orderPurchasingReason_no_preferred_supplier:
     'No preferred supplier on the article',
   orderPurchasingReason_supplier_unavailable:
@@ -180,6 +185,7 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchaseListOpenSalesOrder: 'Kundenauftrag öffnen',
     orderPurchasing: 'Was fehlt',
     orderPurchasingPart: 'Teil',
+    orderPurchasingPromised: 'Zugesagt',
     orderPurchasingNeeded: 'Bedarf',
     orderPurchasingInStock: 'Am Lager',
     orderPurchasingAvailable: 'Frei',
@@ -211,6 +217,10 @@ export const orderPurchasingDe: Record<keyof typeof orderPurchasingEn, string> =
     orderPurchasingTotal: 'Summe',
     orderPurchasingUnresolved: 'Teile ohne Vorschlag',
     orderPurchasingReason_unknown_article: 'Kein Artikel in Master Data',
+    orderPurchasingReason_discontinued:
+      'Artikel abgekündigt. Kläre mit dem Vertrieb, welcher Ersatz passt.',
+    orderPurchasingReason_incompatible_version:
+      'Die aktuelle Version passt nicht zum Auftrag. Prüfe die zugesagte Version mit dem Vertrieb.',
     orderPurchasingReason_no_preferred_supplier:
       'Kein bevorzugter Lieferant am Artikel',
     orderPurchasingReason_supplier_unavailable:

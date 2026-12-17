@@ -96,10 +96,21 @@ function part(value: Record<string, unknown>) {
     : null;
 }
 
+// Procurement groups shortages by the release promised to the customer.
+// The supplier's article_version is a separate snapshot, never a fallback.
+function orderPart(value: Record<string, unknown>) {
+  const key = part(value);
+  const offered = value['offered_version'];
+  const minimum = decodeLineVersion(offered, /^v[1-9]\d*\.(0|[1-9]\d*)$/);
+  return key && offered !== null && minimum !== false
+    ? { ...key, minimum }
+    : null;
+}
+
 export type AvailabilityPart = NonNullable<ReturnType<typeof decodePart>>;
 function decodePart(value: unknown) {
   if (!object(value)) return null;
-  const key = part(value);
+  const key = orderPart(value);
   const lineIds = value['line_ids'];
   const needed = count(value['needed']);
   const inStock = value['in_stock'] === null ? null : count(value['in_stock']);
@@ -147,17 +158,34 @@ export function decodeAvailability(value: unknown, orderId: string) {
     value['parts'].length > 200
   )
     return null;
-  const parts = value['parts'].map(decodePart);
-  if (parts.some((entry) => !entry)) return null;
+  const parts: AvailabilityPart[] = [];
+  const seen = new Set<string>();
+  const lines = new Set<string>();
+  for (const raw of value['parts']) {
+    const entry = decodePart(raw);
+    if (!entry || seen.has(availabilityKey(entry))) return null;
+    seen.add(availabilityKey(entry));
+    for (const id of entry.lineIds) {
+      if (lines.has(id)) return null;
+      lines.add(id);
+    }
+    parts.push(entry);
+  }
   return {
     orderState: value['order_state'],
     blocked: value['blocked'],
-    parts: parts as AvailabilityPart[],
+    parts,
   };
+}
+
+export function availabilityKey(part: AvailabilityPart) {
+  return `${part.sku}/${part.revision ?? ''}/${part.minimum?.versionId ?? ''}`;
 }
 
 const unresolvedReasons = [
   'unknown_article',
+  'discontinued',
+  'incompatible_version',
   'no_preferred_supplier',
   'supplier_unavailable',
   'no_purchase_price',
@@ -168,7 +196,7 @@ export type UnresolvedReason = (typeof unresolvedReasons)[number];
 export type UnresolvedPart = NonNullable<ReturnType<typeof decodeUnresolved>>;
 function decodeUnresolved(value: unknown) {
   if (!object(value)) return null;
-  const key = part(value);
+  const key = orderPart(value);
   const missing = count(value['missing']);
   const reason = value['reason'];
   const name = value['name'];
@@ -202,7 +230,9 @@ function decodeLine(value: unknown, code: string, textAllowed = false) {
     textAllowed &&
     value['sku'] === undefined &&
     value['product_revision'] === undefined;
-  const key = textLine ? { sku: null, revision: null } : part(value);
+  const key = textLine
+    ? { sku: null, revision: null, minimum: null }
+    : orderPart(value);
   const quantity = count(value['quantity']);
   const price = unitPrice(value['unit_price'], code);
   const net = money(value['net'], code);
@@ -212,7 +242,9 @@ function decodeLine(value: unknown, code: string, textAllowed = false) {
   // The ordered article version (erp4us#753); older lines have none.
   const version = decodeLineVersion(value['article_version']);
   return key &&
+    (!textLine || value['offered_version'] === undefined) &&
     version !== false &&
+    (!key.minimum || version?.articleId === key.minimum.articleId) &&
     (supplierNumber === undefined || text(supplierNumber, 64)) &&
     text(value['name']) &&
     quantity !== null &&
