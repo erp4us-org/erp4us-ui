@@ -85,6 +85,7 @@ function keyFor(route?: unknown[]) {
 
 class RankingSession {
   readonly value = signal<Ranking | null>(null);
+  readonly choice = signal<Cadence>('off');
   readonly busy = signal(false);
   private saving = false;
   readonly error = signal<Message | null>(null);
@@ -113,6 +114,11 @@ class RankingSession {
 
   weight(route?: unknown[]) {
     return this.weights()?.get(keyFor(route) ?? '') ?? 0;
+  }
+
+  choose(value: string | null | undefined) {
+    if (value === 'daily' || value === 'weekly' || value === 'off')
+      this.choice.set(value);
   }
 
   private request(method: 'GET' | 'PUT' | 'POST', body?: unknown) {
@@ -166,6 +172,9 @@ class RankingSession {
             result.revision !== Number(revision) + 1))
       )
         throw new Error('Invalid ranking');
+      // Reconcile edits on a new revision or explicit recovery, not when
+      // a background read only refreshes weights for the same preference.
+      if (revision !== result.revision) this.choice.set(result.cadence);
       this.value.set(result);
     } catch {
       if (!this.current()) return;

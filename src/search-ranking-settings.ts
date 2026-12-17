@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { LucideRefreshCw, LucideSave } from '@lucide/angular';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
@@ -17,8 +17,8 @@ import { SearchRanking } from './search-ranking';
           class="block w-full"
           selectClass="max-[761px]:min-h-[44px]"
           [disabled]="ranking.busy()"
-          [value]="choice()"
-          (valueChange)="choose($event)"
+          [value]="ranking.choice()"
+          (valueChange)="ranking.choose($event)"
         >
           <option hlmNativeSelectOption value="off">
             {{ t()('rankingOff') }}
@@ -31,14 +31,14 @@ import { SearchRanking } from './search-ranking';
           </option>
         </hlm-native-select>
         <small>{{ t()('rankingHelp') }}</small>
-        @if (choice() !== setting.cadence) {
+        @if (ranking.choice() !== setting.cadence) {
           <button
             type="button"
             hlmBtn
             variant="outline"
             size="sm"
             [disabled]="ranking.busy()"
-            (click)="ranking.load(choice())"
+            (click)="ranking.load(ranking.choice())"
           >
             <svg lucideSave aria-hidden="true"></svg>{{ t()('rankingSave') }}
           </button>
@@ -86,13 +86,4 @@ import { SearchRanking } from './search-ranking';
 export class SearchRankingSettings {
   protected readonly t = inject(Preferences).t;
   protected readonly session = inject(SearchRanking).session;
-  private readonly saved = computed(() => this.session()?.value()?.cadence);
-  protected readonly choice = linkedSignal(() => {
-    this.session();
-    return this.saved() ?? 'off';
-  });
-  protected choose(value: string | null | undefined) {
-    if (value === 'daily' || value === 'weekly' || value === 'off')
-      this.choice.set(value);
-  }
 }
