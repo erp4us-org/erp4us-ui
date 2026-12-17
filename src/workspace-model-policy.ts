@@ -1,10 +1,15 @@
+import { ActionIcon } from './action-icon';
+import { RecordList, RecordCell } from './record-list';
 import {
+  afterNextRender,
   Component,
   DestroyRef,
   ElementRef,
   computed,
   effect,
   inject,
+  Injector,
+  input,
   output,
   signal,
   untracked,
@@ -12,9 +17,12 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { ArticleApi } from './article-api';
 import { Preferences } from './preferences';
-import { Feedback, Section, StatusLabel } from './ui';
+import { Feedback, StatusLabel } from './ui';
 import {
   editableModelRoles,
   eligibleModelProfile,
@@ -34,43 +42,66 @@ type WriteNotice =
 
 @Component({
   selector: 'erp-workspace-model-policy',
-  imports: [Feedback, Section, StatusLabel, ReactiveFormsModule],
+  imports: [
+    ActionIcon,
+    RecordList,
+    RecordCell,
+    Feedback,
+    HlmButton,
+    HlmNativeSelectImports,
+    HlmLabelImports,
+    StatusLabel,
+    ReactiveFormsModule,
+  ],
   templateUrl: './workspace-model-policy.html',
   styles: `
     :host {
       display: block;
     }
 
-    .policy-summary {
-      inline-size: 100%;
-      table-layout: fixed;
-      margin-block: var(--space-2);
-      border-collapse: collapse;
+    .card,
+    form {
+      display: grid;
+      gap: var(--space-3);
+      grid-template-columns: minmax(0, 1fr);
     }
-
-    .policy-summary :is(th, td) {
-      padding: var(--table-cell-block) var(--space-2);
-      border-block-end: var(--border-width) solid var(--edge);
-      text-align: start;
-      overflow-wrap: anywhere;
+    .policy-heading {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-2);
     }
-
-    .policy-summary thead th:first-child {
-      inline-size: 42%;
+    .policy-heading h2 {
+      margin: 0;
     }
-
+    .policy-heading .actions {
+      margin-inline-start: auto;
+    }
     .policy-revision code {
       overflow-wrap: anywhere;
     }
-
-    .policy-revision,
-    form,
-    .policy-action {
-      margin-block-start: var(--space-2);
+    .policy-revision {
+      color: var(--muted);
+      font-size: 0.875rem;
     }
-
-    .policy-status {
-      margin-block-start: var(--space-3);
+    summary {
+      cursor: pointer;
+    }
+    form {
+      padding-block-start: var(--space-3);
+      border-block-start: 1px solid var(--edge);
+    }
+    @media (max-width: 760px) {
+      .policy-heading .actions {
+        margin-inline-start: 0;
+      }
+      button,
+      summary {
+        min-block-size: 44px;
+      }
+      summary {
+        align-content: center;
+      }
     }
 
     button[aria-disabled='true'] {
@@ -80,9 +111,12 @@ type WriteNotice =
 
     .policy-choices > div {
       flex: 1 1 14rem;
+      min-inline-size: 0;
     }
 
-    .policy-choices select {
+    .policy-choices hlm-native-select {
+      display: block;
+      margin-block-start: var(--space-1);
       inline-size: 100%;
     }
 
@@ -100,6 +134,18 @@ type WriteNotice =
 })
 export class WorkspaceModelPolicy {
   private readonly api = inject(ArticleApi);
+  private readonly injector = inject(Injector);
+  private readonly editButton =
+    viewChild<ElementRef<HTMLButtonElement>>('editButton');
+  private readonly enabled = viewChild<ElementRef<HTMLInputElement>>('enabled');
+  readonly statusPending = input(false);
+  protected readonly editing = signal(false);
+  protected readonly reloadBlocked = computed(
+    () =>
+      this.editing() ||
+      this.statusPending() ||
+      this.result()?.kind === 'loading',
+  );
   private readonly lifetime = new AbortController();
   private readonly scope = this.api.diagnosticsContext;
   private readonly reloadButton =
@@ -209,6 +255,7 @@ export class WorkspaceModelPolicy {
       const allowed = this.authorized(workspaceModelsGrant);
       untracked(() => {
         this.snapshot.set(null);
+        this.editing.set(false);
         this.writeNotice.set(null);
         this.form.reset();
         if (allowed) void this.load(scope);
@@ -237,13 +284,31 @@ export class WorkspaceModelPolicy {
     };
   }
 
+  protected edit() {
+    if (!this.policy() || !this.canEdit()) return;
+    this.writeNotice.set(null);
+    this.editing.set(true);
+    afterNextRender(() => this.enabled()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected cancel() {
+    const policy = this.policy();
+    if (!policy || this.saving()) return;
+    this.resetForm(policy);
+    this.closeEditor();
+  }
+
+  private closeEditor() {
+    this.editing.set(false);
+    afterNextRender(() => this.editButton()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
   reload() {
-    if (
-      !this.authorized(workspaceModelsGrant) ||
-      this.saving() ||
-      this.result()?.kind === 'loading'
-    )
-      return;
+    if (!this.authorized(workspaceModelsGrant) || this.reloadBlocked()) return;
     this.writeNotice.set(null);
     void this.load(this.scope());
     this.statusChanged.emit();
@@ -269,7 +334,12 @@ export class WorkspaceModelPolicy {
 
   async save() {
     const policy = this.policy();
-    if (!policy || !this.canSave() || !this.authorized(workspaceModelsGrant))
+    if (
+      !this.editing() ||
+      !policy ||
+      !this.canSave() ||
+      !this.authorized(workspaceModelsGrant)
+    )
       return;
     const scope = this.scope();
     const signal = AbortSignal.any([scope, this.lifetime.signal]);
@@ -285,9 +355,11 @@ export class WorkspaceModelPolicy {
       this.resetForm(result.policy);
       this.snapshot.set({ scope, result });
       this.writeNotice.set({ scope, kind: 'saved' });
+      this.closeEditor();
     } else {
       // Discard the revision and the draft. Reopening policy is a read, never a retry.
       this.reloadButton().nativeElement.focus();
+      this.editing.set(false);
       this.snapshot.set(null);
       this.form.reset();
       this.writeNotice.set({ scope, kind: result.kind });

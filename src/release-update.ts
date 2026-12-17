@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import { Component, computed, inject, signal } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { ArticleApi } from './article-api';
@@ -35,11 +36,11 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
 // the installation itself. The history shows progress and the result.
 @Component({
   selector: 'erp-release-update',
-  imports: [HlmButtonImports],
+  imports: [ActionIcon, HlmButtonImports],
   template: `
     @if (view(); as current) {
-      <section class="card" aria-labelledby="release-update-heading">
-        <h2 id="release-update-heading">{{ t()('relTitle') }}</h2>
+      <section class="card grid gap-2" aria-labelledby="release-update-heading">
+        <h2 class="m-0" id="release-update-heading">{{ t()('relTitle') }}</h2>
         @if (current.kind === 'host') {
           <p>{{ t()('relHostAgent') }}</p>
         } @else {
@@ -52,15 +53,19 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
               }}
             </p>
             @if (current.notes.length) {
-              <h3>{{ t()('relWhatsNew') }}</h3>
-              @for (note of current.notes; track note.release) {
-                <p class="note-release">{{ note.release }}</p>
-                <ul>
-                  @for (change of note.changes; track $index) {
-                    <li>{{ change.text }}</li>
-                  }
-                </ul>
-              }
+              <details>
+                <summary class="cursor-pointer font-medium">
+                  {{ t()('relWhatsNew') }}
+                </summary>
+                @for (note of current.notes; track note.release) {
+                  <p class="note-release">{{ note.release }}</p>
+                  <ul>
+                    @for (change of note.changes; track $index) {
+                      <li>{{ change.text }}</li>
+                    }
+                  </ul>
+                }
+              </details>
             }
             @if (canUpdate()) {
               @switch (flow().step) {
@@ -100,6 +105,7 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
                       </ul>
                       <div class="actions">
                         <button hlmBtn type="button" (click)="confirm()">
+                          <erp-action-icon action="confirm" />
                           {{ t()('relConfirm') }}
                         </button>
                         <button
@@ -108,6 +114,7 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
                           type="button"
                           (click)="cancel()"
                         >
+                          <erp-action-icon action="cancel" />
                           {{ t()('relCancel') }}
                         </button>
                       </div>
@@ -121,14 +128,9 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
                   <p role="status">{{ t()('relChecking') }}</p>
                 }
                 @default {
-                  <p id="rel-help" class="muted">{{ t()('relHelp') }}</p>
                   <div class="actions">
-                    <button
-                      hlmBtn
-                      type="button"
-                      aria-describedby="rel-help"
-                      (click)="check(newer)"
-                    >
+                    <button hlmBtn type="button" (click)="check(newer)">
+                      <erp-action-icon action="review" />
                       {{ t()('relUpdate').replace('{release}', newer) }}
                     </button>
                   </div>
@@ -157,6 +159,15 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
     }
   `,
   styles: `
+    section {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    @media (max-width: 760px) {
+      summary {
+        min-block-size: 44px;
+        align-content: center;
+      }
+    }
     .actions {
       display: flex;
       flex-wrap: wrap;

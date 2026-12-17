@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -13,6 +14,8 @@ import { Validators } from '@angular/forms';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmTableImports } from '@spartan-ng/helm/table';
 import {
   addAccessUser,
   changeAccessRole,
@@ -37,7 +40,9 @@ import { ArticleApi } from './article-api';
 import type { Message } from './messages';
 import { PageSearch, type PageSearchContext } from './page-search';
 import { Preferences } from './preferences';
+import { RecordList, RecordCell } from './record-list';
 import { TableScroll } from './table-scroll';
+import { SortHeading, TableSort } from './table-sort';
 import { Feedback, ListPanel, StatusLabel } from './ui';
 
 type Notice = { tone: 'success' | 'error' | 'neutral'; text: string };
@@ -72,7 +77,7 @@ function reloadLater(api: ArticleApi, seconds: number | null) {
 /** The first password, shown once with a copy button. */
 @Component({
   selector: 'erp-first-password',
-  imports: [HlmButtonImports],
+  imports: [ActionIcon, HlmButtonImports],
   template: `
     <div class="first-password" role="group" [attr.aria-label]="label()">
       <p class="m-0 font-semibold">{{ label() }}</p>
@@ -85,6 +90,7 @@ function reloadLater(api: ArticleApi, seconds: number | null) {
           type="button"
           (click)="copy()"
         >
+          <erp-action-icon action="copy" />
           {{ t()(copied() ? 'accessCopied' : 'accessCopy') }}
         </button>
       </p>
@@ -141,6 +147,7 @@ function userName(user: AccessUser) {
 @Component({
   selector: 'erp-administration-users',
   imports: [
+    ActionIcon,
     Feedback,
     FirstPassword,
     HlmButtonImports,
@@ -149,7 +156,8 @@ function userName(user: AccessUser) {
     ListPanel,
     ReactiveFormsModule,
     StatusLabel,
-    TableScroll,
+    RecordList,
+    RecordCell,
   ],
   template: `
     @if (!context().granted) {
@@ -172,189 +180,198 @@ function userName(user: AccessUser) {
             </p>
           }
           @if (shown().length) {
-            <erp-table-scroll labelledBy="access-users-title">
-              <table
-                class="workspace-table"
-                aria-labelledby="access-users-title"
+            <erp-record-list
+              listId="admin.users"
+              [caption]="t()('accessPeople')"
+              [hideCaption]="true"
+              [rows]="shown()"
+              key="id"
+              [expandedKey]="open()"
+            >
+              <ng-template
+                [erpCellOf]="shown()"
+                [sortValue]="(user) => name(user)"
+                erpCell="accessName"
+                [label]="t()('accessName')"
+                let-user
               >
-                <thead>
-                  <tr>
-                    <th scope="col">{{ t()('accessName') }}</th>
-                    <th scope="col">{{ t()('accessRoles') }}</th>
-                    <th scope="col">{{ t()('adminAccountStatus') }}</th>
-                    <th scope="col">{{ t()('accessLastSignIn') }}</th>
-                    <th scope="col">
-                      <span class="sr-only">{{ t()('accessManage') }}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (user of shown(); track user.id) {
-                    <tr>
-                      <th scope="row">
-                        <bdi>{{ name(user) }}</bdi>
-                        @if (user.email; as email) {
-                          <small class="text-muted-foreground"
-                            ><bdi>{{ email }}</bdi></small
-                          >
-                        }
-                      </th>
-                      <td>
-                        {{ roleNames(user.roles) || t()('accessNoRoles') }}
-                      </td>
-                      <td>
-                        <erp-status-label
-                          [tone]="user.enabled ? 'success' : 'neutral'"
-                          >{{
-                            t()(
-                              user.enabled
-                                ? 'adminAccountEnabled'
-                                : 'adminAccountDisabled'
-                            )
-                          }}</erp-status-label
-                        >
-                      </td>
-                      <td>{{ signedIn(user.lastSignIn) }}</td>
-                      <td>
+                <bdi>{{ name(user) }}</bdi>
+                @if (user.email; as email) {
+                  <small class="text-muted-foreground"
+                    ><bdi>{{ email }}</bdi></small
+                  >
+                }
+              </ng-template>
+              <ng-template
+                [erpCellOf]="shown()"
+                [sortValue]="(user) => roleNames(user.roles)"
+                erpCell="accessRoles"
+                [label]="t()('accessRoles')"
+                let-user
+              >
+                {{ roleNames(user.roles) || t()('accessNoRoles') }}
+              </ng-template>
+              <ng-template
+                [erpCellOf]="shown()"
+                [sortValue]="
+                  (user) =>
+                    t()(
+                      user.enabled
+                        ? 'adminAccountEnabled'
+                        : 'adminAccountDisabled'
+                    )
+                "
+                erpCell="adminAccountStatus"
+                [label]="t()('adminAccountStatus')"
+                let-user
+              >
+                <erp-status-label
+                  [tone]="user.enabled ? 'success' : 'neutral'"
+                  >{{
+                    t()(
+                      user.enabled
+                        ? 'adminAccountEnabled'
+                        : 'adminAccountDisabled'
+                    )
+                  }}</erp-status-label
+                >
+              </ng-template>
+              <ng-template
+                [erpCellOf]="shown()"
+                [sortValue]="(user) => user.lastSignIn"
+                erpCell="accessLastSignIn"
+                [label]="t()('accessLastSignIn')"
+                let-user
+              >
+                {{ signedIn(user.lastSignIn) }}
+              </ng-template>
+              <ng-template
+                [erpCellOf]="shown()"
+                erpCell="accessManage"
+                [label]="t()('accessManage')"
+                let-user
+                hiddenLabel
+              >
+                <button
+                  hlmBtn
+                  size="sm"
+                  variant="outline"
+                  type="button"
+                  [attr.aria-expanded]="open() === user.id"
+                  [attr.aria-label]="t()('accessManage') + ' ' + name(user)"
+                  (click)="toggle(user)"
+                >
+                  <erp-action-icon action="edit" />
+                  {{ t()('accessManage') }}
+                </button>
+              </ng-template>
+              <ng-template [erpCellOf]="shown()" erpCell="detail" let-user>
+                <div class="editor" role="group" [attr.aria-label]="name(user)">
+                  <fieldset [disabled]="busy()">
+                    <legend>{{ t()('accessRoles') }}</legend>
+                    <div class="choices">
+                      @for (role of roles(); track role.id) {
+                        <label>
+                          <input
+                            type="checkbox"
+                            [checked]="picked().has(role.id)"
+                            (change)="pick(role.id)"
+                          />
+                          {{ role.name }}
+                        </label>
+                      }
+                    </div>
+                    <div class="actions">
+                      <button
+                        hlmBtn
+                        type="button"
+                        [disabled]="!rolesChanged(user)"
+                        (click)="saveRoles(user)"
+                      >
+                        <erp-action-icon action="save" />
+                        {{ t()('accessSaveRoles') }}
+                      </button>
+                    </div>
+                  </fieldset>
+                  @if (confirming(); as step) {
+                    <div class="confirm" role="group">
+                      <p class="m-0">
+                        {{ t()(confirmText[step]) }}
+                      </p>
+                      <div class="actions">
                         <button
                           hlmBtn
-                          size="sm"
+                          type="button"
+                          [variant]="
+                            step === 'remove' ? 'destructive' : 'default'
+                          "
+                          [disabled]="busy()"
+                          (click)="run(user, step)"
+                        >
+                          <erp-action-icon action="confirm" />
+                          {{ t()(confirmAction[step]) }}
+                        </button>
+                        <button
+                          hlmBtn
                           variant="outline"
                           type="button"
-                          [attr.aria-expanded]="open() === user.id"
-                          [attr.aria-label]="
-                            t()('accessManage') + ' ' + name(user)
-                          "
-                          (click)="toggle(user)"
+                          (click)="confirming.set(null)"
                         >
-                          {{ t()('accessManage') }}
+                          <erp-action-icon action="cancel" />
+                          {{ t()('accessCancel') }}
                         </button>
-                      </td>
-                    </tr>
-                    @if (open() === user.id) {
-                      <tr class="editor-row">
-                        <td colspan="5">
-                          <div
-                            class="editor"
-                            role="group"
-                            [attr.aria-label]="name(user)"
-                          >
-                            <fieldset [disabled]="busy()">
-                              <legend>{{ t()('accessRoles') }}</legend>
-                              <div class="choices">
-                                @for (role of roles(); track role.id) {
-                                  <label>
-                                    <input
-                                      type="checkbox"
-                                      [checked]="picked().has(role.id)"
-                                      (change)="pick(role.id)"
-                                    />
-                                    {{ role.name }}
-                                  </label>
-                                }
-                              </div>
-                              <div class="actions">
-                                <button
-                                  hlmBtn
-                                  type="button"
-                                  [disabled]="!rolesChanged(user)"
-                                  (click)="saveRoles(user)"
-                                >
-                                  {{ t()('accessSaveRoles') }}
-                                </button>
-                              </div>
-                            </fieldset>
-                            @if (confirming(); as step) {
-                              <div class="confirm" role="group">
-                                <p class="m-0">
-                                  {{ t()(confirmText[step]) }}
-                                </p>
-                                <div class="actions">
-                                  <button
-                                    hlmBtn
-                                    type="button"
-                                    [variant]="
-                                      step === 'remove'
-                                        ? 'destructive'
-                                        : 'default'
-                                    "
-                                    [disabled]="busy()"
-                                    (click)="run(user, step)"
-                                  >
-                                    {{ t()(confirmAction[step]) }}
-                                  </button>
-                                  <button
-                                    hlmBtn
-                                    variant="outline"
-                                    type="button"
-                                    (click)="confirming.set(null)"
-                                  >
-                                    {{ t()('accessCancel') }}
-                                  </button>
-                                </div>
-                              </div>
-                            } @else {
-                              <div class="actions">
-                                <button
-                                  hlmBtn
-                                  variant="outline"
-                                  type="button"
-                                  [disabled]="busy()"
-                                  (click)="
-                                    confirming.set(
-                                      user.enabled ? 'disable' : 'enable'
-                                    )
-                                  "
-                                >
-                                  {{
-                                    t()(
-                                      user.enabled
-                                        ? 'accessDisable'
-                                        : 'accessEnable'
-                                    )
-                                  }}
-                                </button>
-                                <button
-                                  hlmBtn
-                                  variant="outline"
-                                  type="button"
-                                  [disabled]="busy()"
-                                  (click)="confirming.set('reset')"
-                                >
-                                  {{ t()('accessResetPassword') }}
-                                </button>
-                                <button
-                                  hlmBtn
-                                  variant="outline"
-                                  type="button"
-                                  class="text-destructive"
-                                  [disabled]="busy()"
-                                  (click)="confirming.set('remove')"
-                                >
-                                  {{ t()('accessRemove') }}
-                                </button>
-                              </div>
-                            }
-                            @if (password(); as secret) {
-                              <erp-first-password
-                                [password]="secret"
-                                [label]="t()('accessNewPassword')"
-                              />
-                            }
-                            @if (notice(); as note) {
-                              <erp-feedback
-                                [tone]="note.tone"
-                                [message]="note.text"
-                              />
-                            }
-                          </div>
-                        </td>
-                      </tr>
-                    }
+                      </div>
+                    </div>
+                  } @else {
+                    <div class="actions">
+                      <button
+                        hlmBtn
+                        variant="outline"
+                        type="button"
+                        [disabled]="busy()"
+                        (click)="
+                          confirming.set(user.enabled ? 'disable' : 'enable')
+                        "
+                      >
+                        <erp-action-icon action="power" />
+                        {{
+                          t()(user.enabled ? 'accessDisable' : 'accessEnable')
+                        }}
+                      </button>
+                      <button
+                        hlmBtn
+                        variant="outline"
+                        type="button"
+                        [disabled]="busy()"
+                        (click)="confirming.set('reset')"
+                      >
+                        <erp-action-icon action="lock" />
+                        {{ t()('accessResetPassword') }}
+                      </button>
+                      <button
+                        hlmBtn
+                        variant="outline"
+                        type="button"
+                        class="text-destructive"
+                        [disabled]="busy()"
+                        (click)="confirming.set('remove')"
+                      >
+                        <erp-action-icon action="delete" />
+                        {{ t()('accessRemove') }}
+                      </button>
+                    </div>
                   }
-                </tbody>
-              </table>
-            </erp-table-scroll>
+                  @if (password(); as secret) {
+                    <erp-first-password
+                      [password]="secret"
+                      [label]="t()('accessNewPassword')"
+                    />
+                  }
+                  @if (notice(); as note) {
+                    <erp-feedback [tone]="note.tone" [message]="note.text" />
+                  }
+                </div> </ng-template
+            ></erp-record-list>
           } @else {
             <p>{{ t()('accessNoUsers') }}</p>
           }
@@ -435,6 +452,7 @@ function userName(user: AccessUser) {
           </fieldset>
           <div class="actions">
             <button hlmBtn type="submit" [disabled]="adding()">
+              <erp-action-icon action="create" />
               {{ t()('accessAdd') }}
             </button>
           </div>
@@ -458,11 +476,8 @@ function userName(user: AccessUser) {
         display: grid;
         gap: var(--content-gap);
       }
-      th small {
+      small {
         font-weight: normal;
-      }
-      .editor-row td {
-        background: var(--surface);
       }
       .editor {
         display: grid;
@@ -819,6 +834,9 @@ export class AdministrationUsers {
 @Component({
   selector: 'erp-administration-roles',
   imports: [
+    HlmNativeSelectImports,
+    HlmTableImports,
+    ActionIcon,
     Feedback,
     HlmButtonImports,
     HlmInputImports,
@@ -826,7 +844,10 @@ export class AdministrationUsers {
     ListPanel,
     ReactiveFormsModule,
     StatusLabel,
+    RecordList,
+    RecordCell,
     TableScroll,
+    SortHeading,
   ],
   template: `
     @if (!context().granted) {
@@ -842,7 +863,6 @@ export class AdministrationUsers {
         aria-labelledby="access-matrix-title"
         [title]="t()('accessMatrix')"
       >
-        <p>{{ t()('accessMatrixIntro') }}</p>
         @if (anyNew()) {
           <p class="new-hint">
             <span class="new-mark">{{ t()('accessNew') }}</span>
@@ -857,6 +877,11 @@ export class AdministrationUsers {
           <span>
             @if (dirty().length) {
               {{ t()('accessUnsaved') }} {{ dirtyNames() }}
+              @if (changesDefault()) {
+                <small class="changed block" role="status">{{
+                  t()('accessDefaultWarning')
+                }}</small>
+              }
             } @else {
               {{ t()('accessNoChanges') }}
             }
@@ -868,6 +893,7 @@ export class AdministrationUsers {
               [disabled]="!dirty().length || saving()"
               (click)="save()"
             >
+              <erp-action-icon action="save" />
               {{ t()('accessSaveChanges') }}
             </button>
             <button
@@ -877,6 +903,7 @@ export class AdministrationUsers {
               [disabled]="!dirty().length || saving()"
               (click)="discard()"
             >
+              <erp-action-icon action="undo" />
               {{ t()('accessDiscard') }}
             </button>
           </span>
@@ -885,16 +912,30 @@ export class AdministrationUsers {
           <erp-feedback [tone]="note.tone" [message]="note.text" />
         }
         <erp-table-scroll labelledBy="access-matrix-title">
-          <table
-            class="workspace-table matrix"
-            aria-labelledby="access-matrix-title"
-          >
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('accessPermission') }}</th>
+          <table hlmTable class="matrix" aria-labelledby="access-matrix-title">
+            <thead hlmTHead class="bg-muted">
+              <tr hlmTr>
+                <th
+                  hlmTh
+                  scope="col"
+                  [attr.aria-sort]="matrixOrder.direction('permission')"
+                >
+                  <erp-sort-heading [order]="matrixOrder" column="permission">{{
+                    t()('accessPermission')
+                  }}</erp-sort-heading>
+                </th>
                 @for (role of roles(); track role.id) {
-                  <th scope="col" class="role">
-                    <span>{{ role.name }}</span>
+                  <th
+                    hlmTh
+                    scope="col"
+                    class="role"
+                    [attr.aria-sort]="matrixOrder.direction(role.id)"
+                  >
+                    <erp-sort-heading
+                      [order]="matrixOrder"
+                      [column]="role.id"
+                      >{{ role.name }}</erp-sort-heading
+                    >
                     @if (dirtyIds().has(role.id)) {
                       <small class="changed">{{ t()('accessChanged') }}</small>
                     }
@@ -902,18 +943,22 @@ export class AdministrationUsers {
                 }
               </tr>
             </thead>
-            @for (area of areas(); track area.id) {
-              <tbody>
-                <tr class="area">
-                  <th scope="colgroup" [attr.colspan]="roles().length + 1">
+            @for (area of sortedAreas(); track area.id) {
+              <tbody hlmTBody>
+                <tr hlmTr class="area">
+                  <th
+                    hlmTh
+                    scope="colgroup"
+                    [attr.colspan]="roles().length + 1"
+                  >
                     {{ area.label }}
                   </th>
                 </tr>
                 @for (permission of area.permissions; track permission.id) {
-                  <tr>
-                    <th scope="row">{{ permission.label }}</th>
+                  <tr hlmTr>
+                    <th hlmTh scope="row">{{ permission.label }}</th>
                     @for (role of roles(); track role.id) {
-                      <td class="cell">
+                      <td hlmTd class="cell">
                         <label>
                           <input
                             type="checkbox"
@@ -944,121 +989,136 @@ export class AdministrationUsers {
         aria-labelledby="access-roles-title"
         [title]="t()('accessRoleList')"
       >
-        <erp-table-scroll labelledBy="access-roles-title">
-          <table class="workspace-table" aria-labelledby="access-roles-title">
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('accessRoleName') }}</th>
-                <th scope="col">{{ t()('accessRoleKind') }}</th>
-                <th scope="col">{{ t()('accessPermissionCount') }}</th>
-                <th scope="col">
-                  <span class="sr-only">{{ t()('accessManage') }}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (role of roles(); track role.id) {
-                <tr>
-                  <th scope="row">
-                    @if (renaming() === role.id) {
-                      <input
-                        hlmInput
-                        class="rename"
-                        maxlength="60"
-                        [attr.aria-label]="t()('accessRoleName')"
-                        [formControl]="renameControl"
-                        (keydown.enter)="rename(role)"
-                      />
-                    } @else {
-                      {{ role.name }}
-                    }
-                  </th>
-                  <td>
-                    <erp-status-label
-                      [tone]="role.modified ? 'warning' : 'neutral'"
-                      >{{ t()(kind(role)) }}</erp-status-label
-                    >
-                  </td>
-                  <td>
-                    {{ (draft().get(role.id) ?? role.permissions).length }}
-                  </td>
-                  <td>
-                    <span class="actions">
-                      @if (renaming() === role.id) {
-                        <button
-                          hlmBtn
-                          size="sm"
-                          type="button"
-                          [disabled]="saving()"
-                          (click)="rename(role)"
-                        >
-                          {{ t()('accessSave') }}
-                        </button>
-                        <button
-                          hlmBtn
-                          size="sm"
-                          variant="outline"
-                          type="button"
-                          (click)="renaming.set(null)"
-                        >
-                          {{ t()('accessCancel') }}
-                        </button>
-                      } @else if (deleting() === role.id) {
-                        <span>{{ t()('accessConfirmDeleteRole') }}</span>
-                        <button
-                          hlmBtn
-                          size="sm"
-                          variant="destructive"
-                          type="button"
-                          [disabled]="saving()"
-                          (click)="remove(role)"
-                        >
-                          {{ t()('accessDelete') }}
-                        </button>
-                        <button
-                          hlmBtn
-                          size="sm"
-                          variant="outline"
-                          type="button"
-                          (click)="deleting.set(null)"
-                        >
-                          {{ t()('accessCancel') }}
-                        </button>
-                      } @else {
-                        <button
-                          hlmBtn
-                          size="sm"
-                          variant="outline"
-                          type="button"
-                          [attr.aria-label]="
-                            t()('accessRename') + ' ' + role.name
-                          "
-                          (click)="startRename(role)"
-                        >
-                          {{ t()('accessRename') }}
-                        </button>
-                        @if (!role.predefined) {
-                          <button
-                            hlmBtn
-                            size="sm"
-                            variant="outline"
-                            type="button"
-                            [attr.aria-label]="
-                              t()('accessDelete') + ' ' + role.name
-                            "
-                            (click)="deleting.set(role.id)"
-                          >
-                            {{ t()('accessDelete') }}
-                          </button>
-                        }
-                      }
-                    </span>
-                  </td>
-                </tr>
+        <erp-record-list
+          listId="admin.roles"
+          [caption]="t()('accessRoleList')"
+          [hideCaption]="true"
+          [rows]="roles()"
+          key="id"
+        >
+          <ng-template
+            [erpCellOf]="roles()"
+            [sortValue]="(role) => role.name"
+            erpCell="accessRoleName"
+            [label]="t()('accessRoleName')"
+            let-role
+          >
+            @if (renaming() === role.id) {
+              <input
+                hlmInput
+                class="rename"
+                maxlength="60"
+                [attr.aria-label]="t()('accessRoleName')"
+                [formControl]="renameControl"
+                (keydown.enter)="rename(role)"
+              />
+            } @else {
+              {{ role.name }}
+            }
+          </ng-template>
+          <ng-template
+            [erpCellOf]="roles()"
+            [sortValue]="(role) => t()(kind(role))"
+            erpCell="accessRoleKind"
+            [label]="t()('accessRoleKind')"
+            let-role
+            ><erp-status-label [tone]="role.modified ? 'warning' : 'neutral'">{{
+              t()(kind(role))
+            }}</erp-status-label></ng-template
+          >
+          <ng-template
+            [erpCellOf]="roles()"
+            [sortValue]="
+              (role) => (draft().get(role.id) ?? role.permissions).length
+            "
+            erpCell="accessPermissionCount"
+            [label]="t()('accessPermissionCount')"
+            let-role
+            numeric
+            >{{
+              (draft().get(role.id) ?? role.permissions).length
+            }}</ng-template
+          >
+          <ng-template
+            [erpCellOf]="roles()"
+            erpCell="accessManage"
+            [label]="t()('accessManage')"
+            let-role
+            hiddenLabel
+            ><span class="actions">
+              @if (renaming() === role.id) {
+                <button
+                  hlmBtn
+                  size="sm"
+                  type="button"
+                  [disabled]="saving()"
+                  (click)="rename(role)"
+                >
+                  <erp-action-icon action="save" />
+                  {{ t()('accessSave') }}
+                </button>
+                <button
+                  hlmBtn
+                  size="sm"
+                  variant="outline"
+                  type="button"
+                  (click)="renaming.set(null)"
+                >
+                  <erp-action-icon action="cancel" />
+                  {{ t()('accessCancel') }}
+                </button>
+              } @else if (deleting() === role.id) {
+                <span>{{ t()('accessConfirmDeleteRole') }}</span>
+                <button
+                  hlmBtn
+                  size="sm"
+                  variant="destructive"
+                  type="button"
+                  [disabled]="saving()"
+                  (click)="remove(role)"
+                >
+                  <erp-action-icon action="delete" />
+                  {{ t()('accessDelete') }}
+                </button>
+                <button
+                  hlmBtn
+                  size="sm"
+                  variant="outline"
+                  type="button"
+                  (click)="deleting.set(null)"
+                >
+                  <erp-action-icon action="cancel" />
+                  {{ t()('accessCancel') }}
+                </button>
+              } @else {
+                <button
+                  hlmBtn
+                  size="sm"
+                  variant="outline"
+                  type="button"
+                  [attr.aria-label]="t()('accessRename') + ' ' + role.name"
+                  (click)="startRename(role)"
+                >
+                  <erp-action-icon action="edit" />
+                  {{ t()('accessRename') }}
+                </button>
+                @if (!role.predefined) {
+                  <button
+                    hlmBtn
+                    size="sm"
+                    variant="outline"
+                    type="button"
+                    [attr.aria-label]="t()('accessDelete') + ' ' + role.name"
+                    (click)="deleting.set(role.id)"
+                  >
+                    <erp-action-icon action="delete" />
+                    {{ t()('accessDelete') }}
+                  </button>
+                }
               }
-            </tbody>
-          </table>
-        </erp-table-scroll>
+            </span></ng-template
+          >
+        </erp-record-list>
         @if (roleNotice(); as note) {
           <erp-feedback [tone]="note.tone" [message]="note.text" />
         }
@@ -1086,15 +1146,24 @@ export class AdministrationUsers {
             <label hlmLabel for="access-role-copy">{{
               t()('accessCopyFrom')
             }}</label>
-            <select id="access-role-copy" class="select" formControlName="from">
-              <option value="">{{ t()('accessCopyNone') }}</option>
+            <hlm-native-select
+              selectId="access-role-copy"
+              class="block max-w-full"
+              formControlName="from"
+            >
+              <option hlmNativeSelectOption value="">
+                {{ t()('accessCopyNone') }}
+              </option>
               @for (role of roles(); track role.id) {
-                <option [value]="role.id">{{ role.name }}</option>
+                <option hlmNativeSelectOption [value]="role.id">
+                  {{ role.name }}
+                </option>
               }
-            </select>
+            </hlm-native-select>
           </div>
           <div class="actions">
             <button hlmBtn type="submit" [disabled]="saving()">
+              <erp-action-icon action="create" />
               {{ t()('accessCreateRole') }}
             </button>
           </div>
@@ -1133,6 +1202,8 @@ export class AdministrationUsers {
         background: var(--surface);
         font-weight: normal;
         min-inline-size: min(14rem, 40vw);
+        white-space: normal;
+        overflow-wrap: anywhere;
       }
       .matrix thead th:first-child {
         position: sticky;
@@ -1173,7 +1244,11 @@ export class AdministrationUsers {
         margin: 0;
       }
       .matrix :is(th, td) {
+        block-size: auto;
         padding-block: var(--space-1);
+      }
+      .matrix tr:focus-within {
+        background: var(--accent-soft);
       }
       .new-mark {
         display: inline-block;
@@ -1197,15 +1272,6 @@ export class AdministrationUsers {
       .actions {
         align-items: center;
       }
-      .select {
-        display: block;
-        min-block-size: 2.25rem;
-        padding-inline: var(--space-2);
-        border: 1px solid var(--edge);
-        border-radius: var(--radius);
-        background: var(--surface);
-        color: inherit;
-      }
     `,
   ],
 })
@@ -1216,6 +1282,17 @@ export class AdministrationRoles {
   private lifetime = new AbortController();
 
   readonly areas = signal<AccessArea[] | null>(null);
+  protected readonly matrixOrder = new TableSort();
+  protected readonly sortedAreas = computed(() =>
+    this.areas()?.map((area) => ({
+      ...area,
+      permissions: this.matrixOrder.rows(area.permissions, (permission, key) =>
+        key === 'permission'
+          ? permission.label
+          : Number(this.has(key, permission.id)),
+      ),
+    })),
+  );
   readonly roles = signal<AccessRole[]>([]);
   readonly seconds = signal<number | null>(null);
   readonly loadError = signal<string | null>(null);
@@ -1241,6 +1318,9 @@ export class AdministrationRoles {
   );
   readonly dirtyIds = computed(
     () => new Set(this.dirty().map((role) => role.id)),
+  );
+  readonly changesDefault = computed(() =>
+    this.dirty().some((role) => role.predefined && !role.modified),
   );
   readonly dirtyNames = computed(() =>
     this.dirty()

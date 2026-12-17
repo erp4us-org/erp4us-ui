@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -28,6 +29,7 @@ import { Values } from './values';
 // administrator sets the mailbox below (MailSetup); passwords never return.
 @Component({
   imports: [
+    ActionIcon,
     HlmButtonImports,
     Feedback,
     MailSetup,
@@ -47,6 +49,7 @@ import { Values } from './values';
       />
       @if (notice === 'mailUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="load()">
+          <erp-action-icon action="retry" />
           {{ t()('mailRetry') }}
         </button>
       }
@@ -136,6 +139,7 @@ import { Values } from './values';
               [disabled]="testing()"
               (click)="runTest()"
             >
+              <erp-action-icon action="send" />
               {{ t()('mailTest') }}
             </button>
           }

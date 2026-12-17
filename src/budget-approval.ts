@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -41,7 +42,7 @@ const stageKey = /^[a-z][a-z0-9-]{0,31}(?![\s\S])/;
 
 @Component({
   selector: 'erp-budget-approval',
-  imports: [Feedback],
+  imports: [ActionIcon, Feedback],
   template: `
     <section [attr.aria-labelledby]="'budget-approval-' + planId()">
       <h4 [id]="'budget-approval-' + planId()">{{ t()('budgetApproval') }}</h4>
@@ -76,6 +77,7 @@ const stageKey = /^[a-z][a-z0-9-]{0,31}(?![\s\S])/;
               (click)="approve()"
               [disabled]="busy() || stale()"
             >
+              <erp-action-icon action="confirm" />
               {{ t()('budgetApproveStage') }}: {{ name(stage.key) }}
             </button>
           }
@@ -86,6 +88,7 @@ const stageKey = /^[a-z][a-z0-9-]{0,31}(?![\s\S])/;
         (click)="reload.update((n) => n + 1)"
         [disabled]="busy()"
       >
+        <erp-action-icon action="retry" />
         {{ t()('budgetRefresh') }}
       </button>
     </section>

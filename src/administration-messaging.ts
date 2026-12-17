@@ -12,7 +12,7 @@ import {
 } from './application-health';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { Feedback, StatusLabel } from './ui';
 
 const HEARTBEAT: Record<
@@ -32,11 +32,10 @@ export function heartbeatStatus(state: HeartbeatState) {
 
 @Component({
   selector: 'erp-administration-messaging',
-  imports: [Feedback, StatusLabel, TableScroll],
+  imports: [Feedback, StatusLabel, RecordList, RecordCell],
   template: `
     <section class="card" aria-labelledby="messaging-title">
       <h2 id="messaging-title">{{ t()('jetstreamCounters') }}</h2>
-      <p>{{ t()('adminMessagingIntro') }}</p>
       @if (!health.allowed()) {
         <p>{{ t()('shellHealthRestricted') }}</p>
       } @else {
@@ -63,49 +62,68 @@ export function heartbeatStatus(state: HeartbeatState) {
             }
           </dl>
           <h3 id="consumers-title">{{ t()('adminConsumers') }}</h3>
-          <erp-table-scroll labelledBy="consumers-title">
-            <table class="workspace-table" aria-labelledby="consumers-title">
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('adminConsumer') }}</th>
-                  <th scope="col" class="number">
-                    {{ t()('jetstreamPending') }}
-                  </th>
-                  <th scope="col" class="number">
-                    {{ t()('jetstreamAckPending') }}
-                  </th>
-                  <th scope="col" class="number">
-                    {{ t()('jetstreamRedelivered') }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of consumers(); track row.durable) {
-                  <tr>
-                    <th scope="row">
-                      {{ t()(row.label) }}
-                      <span class="technical">{{ row.durable }}</span>
-                    </th>
-                    @if (row.counters; as counters) {
-                      <td class="number">{{ count(counters.pending) }}</td>
-                      <td class="number">
-                        {{ count(counters.ack_pending) }}
-                      </td>
-                      <td class="number">
-                        {{ count(counters.redelivered) }}
-                      </td>
-                    } @else {
-                      <td colspan="3">{{ t()('jetstreamNotObserved') }}</td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+          <erp-record-list
+            listId="admin.consumers"
+            [caption]="t()('adminConsumers')"
+            [hideCaption]="true"
+            [rows]="consumers()"
+            key="durable"
+          >
+            <ng-template
+              [erpCellOf]="consumers()"
+              [sortValue]="(row) => t()(row.label)"
+              erpCell="adminConsumer"
+              [label]="t()('adminConsumer')"
+              let-row
+              >{{ t()(row.label) }}
+              <span class="technical">{{ row.durable }}</span></ng-template
+            >
+            <ng-template
+              [erpCellOf]="consumers()"
+              [sortValue]="(row) => row.counters?.pending"
+              erpCell="jetstreamPending"
+              [label]="t()('jetstreamPending')"
+              let-row
+              numeric
+            >
+              @if (row.counters; as counters) {
+                {{ count(counters.pending) }}
+              } @else {
+                {{ t()('jetstreamNotObserved') }}
+              }
+            </ng-template>
+            <ng-template
+              [erpCellOf]="consumers()"
+              [sortValue]="(row) => row.counters?.ack_pending"
+              erpCell="jetstreamAckPending"
+              [label]="t()('jetstreamAckPending')"
+              let-row
+              numeric
+            >
+              @if (row.counters; as counters) {
+                {{ count(counters.ack_pending) }}
+              } @else {
+                {{ t()('jetstreamNotObserved') }}
+              }
+            </ng-template>
+            <ng-template
+              [erpCellOf]="consumers()"
+              [sortValue]="(row) => row.counters?.redelivered"
+              erpCell="jetstreamRedelivered"
+              [label]="t()('jetstreamRedelivered')"
+              let-row
+              numeric
+            >
+              @if (row.counters; as counters) {
+                {{ count(counters.redelivered) }}
+              } @else {
+                {{ t()('jetstreamNotObserved') }}
+              }
+            </ng-template>
+          </erp-record-list>
           <h3 id="relay-heartbeat" tabindex="-1">
             {{ t()('relayHeartbeat') }}
           </h3>
-          <p>{{ t()('relayHeartbeatIntro') }}</p>
           @let heartbeat = latest.article_relay_heartbeat;
           @let status = heartbeatStatus(heartbeat?.state ?? 'unavailable');
           <p>
@@ -142,7 +160,7 @@ export function heartbeatStatus(state: HeartbeatState) {
         text-align: end;
         font-variant-numeric: tabular-nums;
       }
-      th .technical {
+      .technical {
         display: block;
         color: var(--muted);
         font-weight: 400;

@@ -1,95 +1,126 @@
-<erp-section [title]="t()('aiModelPolicyTitle')">
-  <p>{{ t()('aiModelPolicyIntro') }}</p>
+<section class="card" aria-labelledby="policy-title">
   @let current = policy();
   @let reading = result();
-  @if (current) {
-    <p class="policy-status">
+  <div class="policy-heading">
+    <h2 id="policy-title">{{ t()('aiModelPolicyTitle') }}</h2>
+    @if (current) {
       <erp-status-label
-        [tone]="current.state === 'review_required' ? 'warning' : 'neutral'"
+        [tone]="
+          current.state === 'review_required'
+            ? 'warning'
+            : current.state === 'active'
+              ? 'success'
+              : 'neutral'
+        "
         >{{ t()(policyLabels[current.state]) }}</erp-status-label
       >
-      @if (current.state === 'review_required') {
-        {{ t()('aiModelPolicyHostDrift') }}
+    }
+    <div class="actions">
+      @if (current && canEdit() && !editing()) {
+        <button #editButton hlmBtn type="button" (click)="edit()">
+          <erp-action-icon action="edit" />{{ t()('aiModelPolicyEdit') }}
+        </button>
       }
-    </p>
-    <table
-      class="policy-summary"
-      [attr.aria-label]="t()('aiModelPolicySummary')"
+      <button
+        #reloadButton
+        hlmBtn
+        variant="outline"
+        type="button"
+        [attr.aria-disabled]="reloadBlocked() || null"
+        (click)="reload()"
+      >
+        <erp-action-icon action="retry" />{{ t()('aiModelPolicyReload') }}
+      </button>
+    </div>
+  </div>
+  @if (current) {
+    @if (current.state === 'review_required') {
+      <erp-feedback [message]="t()('aiModelPolicyHostDrift')" />
+    }
+    <erp-record-list
+      [caption]="t()('aiModelPolicySummary')"
+      [hideCaption]="true"
+      [rows]="roles"
     >
-      <thead>
-        <tr>
-          <th scope="col">{{ t()('aiModelPolicyTask') }}</th>
-          <th scope="col">{{ t()('aiModelPolicySavedProfile') }}</th>
-          <th scope="col">{{ t()('aiModelPolicyActiveProfile') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (role of roles; track role) {
-          <tr>
-            <th scope="row">{{ t()(roleLabels[role]) }}</th>
-            <td>
-              <bdi>{{
-                current.saved?.routes?.[role] ?? t()('aiModelPolicyNone')
-              }}</bdi>
-            </td>
-            <td>
-              <bdi>{{ current.active[role] ?? t()('aiModelPolicyNone') }}</bdi>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-    <p>
-      {{
-        t()(
-          current.saved === null
-            ? 'aiModelPolicyNoSave'
-            : current.saved.enabled
-              ? 'aiModelPolicySavedEnabled'
-              : 'aiModelPolicySavedDisabled'
-        )
-      }}
-    </p>
+      <ng-template
+        [erpCellOf]="roles"
+        [sortValue]="(role) => t()(roleLabels[role])"
+        erpCell="aiModelPolicyTask"
+        [label]="t()('aiModelPolicyTask')"
+        let-role
+      >
+        {{ t()(roleLabels[role]) }}
+      </ng-template>
+      <ng-template
+        [erpCellOf]="roles"
+        [sortValue]="(role) => current.saved?.routes?.[role]"
+        erpCell="aiModelPolicySavedProfile"
+        [label]="t()('aiModelPolicySavedProfile')"
+        let-role
+      >
+        <bdi>{{
+          current.saved?.routes?.[role] ?? t()('aiModelPolicyNone')
+        }}</bdi>
+      </ng-template>
+      <ng-template
+        [erpCellOf]="roles"
+        [sortValue]="(role) => current.active[role]"
+        erpCell="aiModelPolicyActiveProfile"
+        [label]="t()('aiModelPolicyActiveProfile')"
+        let-role
+      >
+        <bdi>{{ current.active[role] ?? t()('aiModelPolicyNone') }}</bdi>
+      </ng-template>
+    </erp-record-list>
     <details class="policy-revision">
       <summary>{{ t()('aiModelPolicyRevision') }}</summary>
+      <p>
+        {{
+          t()(
+            current.saved === null
+              ? 'aiModelPolicyNoSave'
+              : current.saved.enabled
+                ? 'aiModelPolicySavedEnabled'
+                : 'aiModelPolicySavedDisabled'
+          )
+        }}
+      </p>
       <code>{{ current.revision }}</code>
     </details>
   }
-  <p class="policy-action">
-    <button
-      #reloadButton
-      type="button"
-      [attr.aria-disabled]="saving() || reading?.kind === 'loading' || null"
-      (click)="reload()"
-    >
-      {{ t()('aiModelPolicyReload') }}
-    </button>
-  </p>
-  @if (canEdit() && choices(); as options) {
+  @if (editing() && canEdit() && choices(); as options) {
     <form [formGroup]="form" (ngSubmit)="save()">
       <fieldset [disabled]="saving()">
         <legend>{{ t()('aiModelPolicyEdit') }}</legend>
         <label class="policy-enabled">
-          <input type="checkbox" formControlName="enabled" />
+          <input #enabled type="checkbox" formControlName="enabled" />
           {{ t()('aiModelPolicyEnable') }}
         </label>
         <div class="filter-bar policy-choices">
           @for (role of roles; track role) {
             <div>
-              <label [for]="'routing-' + role">{{
+              <label hlmLabel [for]="'routing-' + role">{{
                 t()(roleLabels[role])
               }}</label>
-              <select [id]="'routing-' + role" [formControlName]="role">
-                <option value="">{{ t()('aiModelPolicyNone') }}</option>
+              <hlm-native-select
+                [selectId]="'routing-' + role"
+                selectClass="max-[761px]:min-h-[44px]"
+                [formControlName]="role"
+              >
+                <option hlmNativeSelectOption value="">
+                  {{ t()('aiModelPolicyNone') }}
+                </option>
                 @for (profileId of options[role].eligible; track profileId) {
-                  <option [value]="profileId">{{ profileId }}</option>
+                  <option hlmNativeSelectOption [value]="profileId">
+                    {{ profileId }}
+                  </option>
                 }
                 @if (options[role].ineligible; as profileId) {
-                  <option [value]="profileId" disabled>
+                  <option hlmNativeSelectOption [value]="profileId" disabled>
                     {{ profileId }} — {{ t()('aiModelPolicyIneligible') }}
                   </option>
                 }
-              </select>
+              </hlm-native-select>
             </div>
           }
         </div>
@@ -97,17 +128,23 @@
       @if (missingAssistant()) {
         <p>{{ t()('aiModelPolicyAssistantRequired') }}</p>
       }
-      <p class="policy-action">
-        <button
-          class="primary"
-          type="submit"
-          [attr.aria-disabled]="!canSave() || null"
-        >
+      <div class="actions">
+        <button hlmBtn type="submit" [attr.aria-disabled]="!canSave() || null">
+          <erp-action-icon action="save" />
           {{ t()('aiModelPolicySave') }}
         </button>
-      </p>
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [disabled]="saving()"
+          (click)="cancel()"
+        >
+          <erp-action-icon action="cancel" />{{ t()('cancel') }}
+        </button>
+      </div>
     </form>
-  } @else if (current) {
+  } @else if (current && !canEdit()) {
     <p>{{ t()('aiModelPolicyReadOnly') }}</p>
   }
   @if (notice(); as message) {
@@ -117,4 +154,4 @@
   } @else if (reading.kind !== 'observed') {
     <erp-feedback [message]="t()(readLabels[reading.kind])" />
   }
-</erp-section>
+</section>

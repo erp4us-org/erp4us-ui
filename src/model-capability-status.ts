@@ -1,5 +1,7 @@
+import { ActionIcon } from './action-icon';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { ArticleApi } from './article-api';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { MODEL_HEALTH_PATH, readPreview } from './diagnostics-preview-api';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
@@ -69,23 +71,29 @@ function capabilityStatus(value: unknown): CapabilityStatus {
 }
 
 @Component({
+  imports: [ActionIcon, HlmButton],
   selector: 'erp-model-capability-status',
   template: `
     <section class="card" aria-labelledby="model-capabilities-title">
-      <h2 id="model-capabilities-title">{{ t()('modelCapabilities') }}</h2>
-      <p>{{ t()('modelCapabilitiesIntro') }}</p>
-      <p>{{ t()('modelClassicSearch') }}</p>
-      <button
-        type="button"
-        [attr.aria-disabled]="status().kind === 'loading' ? 'true' : null"
-        (click)="checkStatus()"
-      >
-        {{ t()('modelCheckStatus') }}
-      </button>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="m-0" id="model-capabilities-title">
+          {{ t()('modelCapabilities') }}
+        </h2>
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          [attr.aria-disabled]="status().kind === 'loading' ? 'true' : null"
+          (click)="checkStatus()"
+        >
+          <erp-action-icon action="review" />
+          {{ t()('modelCheckStatus') }}
+        </button>
+      </div>
       <div role="status" aria-atomic="true">
         @let result = status();
         @if (result.kind === 'observed') {
-          <dl>
+          <dl class="entity-details">
             <dt>{{ t()('modelChat') }}</dt>
             <dd>
               {{ t()(result.chat.label) }}

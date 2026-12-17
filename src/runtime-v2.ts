@@ -25,7 +25,7 @@ import {
   type ServiceRuntime,
   type Versions,
 } from './runtime-v2-api';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { ListPanel } from './ui';
 
 const notices = {
@@ -74,6 +74,7 @@ const relations = {
 >;
 
 interface Row {
+  metrics?: Exclude<Replica, { state: 'unavailable' }>;
   key: string;
   service: string;
   replica: number | null;
@@ -88,7 +89,7 @@ interface Row {
 
 @Component({
   selector: 'erp-runtime-v2',
-  imports: [ListPanel, TableScroll],
+  imports: [ListPanel, RecordList, RecordCell],
   // Shown only to accounts that may read it and while the installation
   // reports it; a refusal or an absent report leaves no placeholder.
   template: `
@@ -114,43 +115,83 @@ interface Row {
           }
         </p>
         @if (rows().length) {
-          <erp-table-scroll labelledBy="runtime-v2-caption">
-            <table class="workspace-table runtime-v2">
-              <caption id="runtime-v2-caption">
-                {{
-                  t()('runtimeV2Caption')
-                }}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">{{ t()('runtimeV2Service') }}</th>
-                  <th scope="col">{{ t()('runtimeV2Replica') }}</th>
-                  <th scope="col">{{ t()('runtimeV2State') }}</th>
-                  <th scope="col">{{ t()('runtimeV2Uptime') }}</th>
-                  <th scope="col">{{ t()('runtimeV2Restarts') }}</th>
-                  <th scope="col">{{ t()('runtimeV2Cpu') }}</th>
-                  <th scope="col">{{ t()('runtimeV2Image') }}</th>
-                  <th scope="col">{{ t()('runtimeV2Memory') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of rows(); track row.key) {
-                  <tr>
-                    <th scope="row" class="technical">{{ row.service }}</th>
-                    <td>{{ row.replica ?? '' }}</td>
-                    <td>{{ t()(row.state) }}</td>
-                    <td>{{ row.uptime }}</td>
-                    <td>{{ row.restarts }}</td>
-                    <td>{{ row.cpu }}</td>
-                    <td class="technical" [attr.title]="row.digest">
-                      {{ row.image }}
-                    </td>
-                    <td>{{ row.memory }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </erp-table-scroll>
+          <erp-record-list
+            listId="admin.runtime"
+            [caption]="t()('runtimeV2Caption')"
+            [rows]="rows()"
+            key="key"
+          >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => row.service"
+              erpCell="runtimeV2Service"
+              [label]="t()('runtimeV2Service')"
+              let-row
+              ><span class="technical">{{ row.service }}</span></ng-template
+            >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => row.replica"
+              erpCell="runtimeV2Replica"
+              [label]="t()('runtimeV2Replica')"
+              let-row
+              >{{ row.replica ?? '' }}</ng-template
+            >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => t()(row.state)"
+              erpCell="runtimeV2State"
+              [label]="t()('runtimeV2State')"
+              let-row
+              >{{ t()(row.state) }}</ng-template
+            >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => row.metrics?.uptimeMs"
+              erpCell="runtimeV2Uptime"
+              [label]="t()('runtimeV2Uptime')"
+              let-row
+              numeric
+              >{{ row.uptime }}</ng-template
+            >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => row.metrics?.restarts?.value"
+              erpCell="runtimeV2Restarts"
+              [label]="t()('runtimeV2Restarts')"
+              let-row
+              numeric
+              >{{ row.restarts }}</ng-template
+            >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => row.metrics?.cpuPercent?.value"
+              erpCell="runtimeV2Cpu"
+              [label]="t()('runtimeV2Cpu')"
+              let-row
+              numeric
+              >{{ row.cpu }}</ng-template
+            >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => row.image"
+              erpCell="runtimeV2Image"
+              [label]="t()('runtimeV2Image')"
+              let-row
+              ><span class="technical" [attr.title]="row.digest">
+                {{ row.image }}
+              </span></ng-template
+            >
+            <ng-template
+              [erpCellOf]="rows()"
+              [sortValue]="(row) => row.metrics?.memoryBytes?.value"
+              erpCell="runtimeV2Memory"
+              [label]="t()('runtimeV2Memory')"
+              let-row
+              numeric
+              >{{ row.memory }}</ng-template
+            >
+          </erp-record-list>
         }
         @if (versions(); as release) {
           <h3>{{ t()('runtimeV2Versions') }}</h3>
@@ -183,12 +224,6 @@ interface Row {
     }
   `,
   styles: `
-    .runtime-v2 {
-      overflow-wrap: normal;
-    }
-    .runtime-v2 :is(th, td) {
-      white-space: nowrap;
-    }
     dd small {
       margin-inline-start: var(--space-2);
     }
@@ -329,6 +364,7 @@ export class RuntimeV2Panel {
       service: service.id,
       replica: replica.replica,
       state: replicaStates[replica.state],
+      metrics: replica,
       uptime: replica.uptimeMs === null ? '' : this.duration(replica.uptimeMs),
       restarts: this.measured(replica.restarts, (value) =>
         formatCount(locale, value),

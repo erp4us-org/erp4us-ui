@@ -100,7 +100,6 @@ export class Maintenance {
               >{{ t()('maintenanceEnd') }}
             </button>
           } @else {
-            <p>{{ t()('maintenanceHelp') }}</p>
             <form
               class="grid gap-2"
               [formGroup]="form"

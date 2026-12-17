@@ -257,7 +257,7 @@ test('fixture: scope changes discard a pending read and distinguish denial and u
     main.getByText(/Model status is currently unavailable/),
   ).toBeVisible();
   releaseOldRead();
-  const refresh = main.getByRole('button', { name: 'Check model status' });
+  const refresh = main.getByRole('button', { name: 'Refresh', exact: true });
   await refresh.click();
   await expect(main.getByText('Access denied to model status.')).toBeVisible();
   await expect(main.getByRole('article')).toHaveCount(0);
@@ -341,6 +341,20 @@ test('fixture: eligible routes are saved explicitly, reopened and disabled witho
   const standard = page.getByRole('combobox', { name: 'Workspace assistant' });
   const deep = page.getByRole('combobox', { name: 'Reasoning' });
   await expect(page.getByText('Routing disabled')).toBeVisible();
+  const edit = page.getByRole('button', { name: 'Change routing' });
+  await expect(toggle).toHaveCount(0);
+  await edit.press('Enter');
+  await expect(toggle).toBeFocused();
+  await standard.selectOption(exampleRoutes.assistant);
+  await expect(
+    page.getByRole('button', { name: 'Refresh', exact: true }),
+  ).toBeDisabled();
+  await page
+    .getByRole('button', { name: 'Cancel', exact: true })
+    .press('Enter');
+  await expect(edit).toBeFocused();
+  await edit.press('Enter');
+  await expect(standard).toHaveValue('');
   await toggle.press('Space');
   await expect(
     page.getByText(/Choose a Workspace assistant profile/),
@@ -355,7 +369,7 @@ test('fixture: eligible routes are saved explicitly, reopened and disabled witho
   await deep.selectOption(exampleRoutes.reasoning);
   expect(writes).toEqual([]);
   await save.press('Enter');
-  await expect(save).toBeFocused();
+  await expect(edit).toBeFocused();
   await expect(page.getByText('Assistant routing saved.')).toBeVisible();
   expect(writes).toEqual([
     {
@@ -384,6 +398,7 @@ test('fixture: eligible routes are saved explicitly, reopened and disabled witho
   await openWorkspaceAccess(page);
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   await expect(page).toHaveURL(entry);
+  await edit.press('Enter');
   await expect(toggle).toBeChecked();
   await expect(deep).toHaveValue(exampleRoutes.reasoning);
   await toggle.press('Space');
@@ -438,6 +453,8 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
   const save = page.getByRole('button', { name: 'Save routing' });
   const reload = page.getByRole('button', { name: 'Refresh' });
   const standard = page.getByRole('combobox', { name: 'Workspace assistant' });
+  const edit = page.getByRole('button', { name: 'Change routing' });
+  await edit.click();
   await standard.selectOption('local-assistant');
   await save.click();
   await expect(
@@ -450,6 +467,7 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
   await expect(
     page.getByText('Review required', { exact: true }),
   ).toBeVisible();
+  await edit.click();
   await expect(standard).toHaveValue('retired-profile');
   await expect(
     standard.getByRole('option', { name: /retired-profile/ }),
@@ -487,7 +505,9 @@ test('fixture: conflict and uncertain writes require an explicit reread before a
   expect(writes).toBe(2);
   expect(reads).toBe(2);
   await reload.click();
+  await page.getByText('Policy revision', { exact: true }).click();
   await expect(page.getByText('Saved setting: disabled.')).toBeVisible();
+  await edit.click();
   await expect(standard).toHaveValue('local-assistant');
   expect(writes).toBe(2);
 });
@@ -531,6 +551,7 @@ test('fixture: switching scope discards a pending edit and keeps the new policy 
   await page.getByRole('link', { name: 'Administration', exact: true }).click();
   await openAdministrationArea(page, 'AI & models');
   const standard = page.getByRole('combobox', { name: 'Workspace assistant' });
+  await page.getByRole('button', { name: 'Change routing' }).click();
   await standard.selectOption('local-assistant');
   const started = page.waitForRequest(
     (request) =>
@@ -560,5 +581,7 @@ test('fixture: switching scope discards a pending edit and keeps the new policy 
   await expect(standard).toHaveCount(0);
   await expect(page.getByText(/The save was not confirmed/)).toHaveCount(0);
   await scope.selectOption({ index: 0 });
+  await expect(standard).toHaveCount(0);
+  await page.getByRole('button', { name: 'Change routing' }).click();
   await expect(standard).toHaveValue('');
 });

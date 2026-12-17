@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   DestroyRef,
@@ -70,6 +71,7 @@ const groupClass = 'm-0 grid min-w-0 content-start gap-3 border-0 p-0';
   selector: 'erp-mail-setup',
   host: { class: 'block @container' },
   imports: [
+    ActionIcon,
     Feedback,
     HlmButtonImports,
     HlmInputImports,
@@ -87,6 +89,7 @@ const groupClass = 'm-0 grid min-w-0 content-start gap-3 border-0 p-0';
         />
         @if (notice === 'mailSetupUnavailable') {
           <button hlmBtn variant="outline" type="button" (click)="load()">
+            <erp-action-icon action="retry" />
             {{ t()('mailRetry') }}
           </button>
         }
@@ -260,6 +263,7 @@ const groupClass = 'm-0 grid min-w-0 content-start gap-3 border-0 p-0';
                           class="justify-self-start px-0"
                           (click)="keepPassword(part.key)"
                         >
+                          <erp-action-icon action="lock" />
                           {{ t()('mailPasswordKeep') }}
                         </button>
                       }
@@ -279,6 +283,7 @@ const groupClass = 'm-0 grid min-w-0 content-start gap-3 border-0 p-0';
                           [attr.aria-describedby]="part.key + '-password-label'"
                           (click)="changePassword(part.key)"
                         >
+                          <erp-action-icon action="edit" />
                           {{ t()('mailPasswordChange') }}
                         </button>
                       </p>
@@ -321,6 +326,7 @@ const groupClass = 'm-0 grid min-w-0 content-start gap-3 border-0 p-0';
             />
             <div class="flex flex-wrap items-center gap-3">
               <button hlmBtn type="submit" [disabled]="busy()">
+                <erp-action-icon action="save" />
                 {{ t()('mailSetupSave') }}
               </button>
               @if (current.source === 'panel') {
@@ -333,6 +339,7 @@ const groupClass = 'm-0 grid min-w-0 content-start gap-3 border-0 p-0';
                     [disabled]="busy()"
                     (click)="switchOff()"
                   >
+                    <erp-action-icon action="power" />
                     {{ t()('mailSetupOff') }}
                   </button>
                   <button
@@ -342,6 +349,7 @@ const groupClass = 'm-0 grid min-w-0 content-start gap-3 border-0 p-0';
                     [disabled]="busy()"
                     (click)="confirmingOff.set(false)"
                   >
+                    <erp-action-icon action="cancel" />
                     {{ t()('mailSetupCancel') }}
                   </button>
                 } @else {
@@ -352,6 +360,7 @@ const groupClass = 'm-0 grid min-w-0 content-start gap-3 border-0 p-0';
                     [disabled]="busy()"
                     (click)="confirmingOff.set(true)"
                   >
+                    <erp-action-icon action="power" />
                     {{ t()('mailSetupOff') }}
                   </button>
                 }

@@ -515,11 +515,14 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           ? scenario.session
           : { ...scenario.session, platform_permissions: platformPermissions },
       );
-    if (path.startsWith('/v1/admin/')) {
+    if (path.startsWith('/v1/admin/') || path === '/v2/admin/diagnostic-logs') {
+      if (path.endsWith('/diagnostic-logs') && scenario.mode === 'denied')
+        return reject(403, 'simulation_denied');
       const handled = await simulateAdministration(
         {
           method,
           path,
+          query,
           json: () => json(request),
           respond: (status, value) => {
             send(response, status, value);

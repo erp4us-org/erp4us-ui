@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -12,6 +13,7 @@ import { systemRoute } from './administration-routes';
 import { InstalledRelease, readMetadata } from './installed-release';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
+import { SortHeading, TableSort } from './table-sort';
 import { uiBuild, type Build } from './release-overview';
 import { ServiceReleases } from './service-releases-api';
 
@@ -39,7 +41,7 @@ let dialogCount = 0;
 // The footer names the running release; administrators open its builds and news.
 @Component({
   selector: 'erp-build-details',
-  imports: [LucideX, RouterLink],
+  imports: [ActionIcon, LucideX, RouterLink, SortHeading],
   template: `
     @if (administrator()) {
       <button
@@ -49,6 +51,7 @@ let dialogCount = 0;
         [title]="t()('buildDetails')"
         (click)="open()"
       >
+        <erp-action-icon action="info" />
         @if (release(); as name) {
           {{ t()('versionRelease') }} <b>{{ name }}</b>
         } @else {
@@ -94,13 +97,25 @@ let dialogCount = 0;
       <table>
         <thead>
           <tr>
-            <th scope="col">{{ t()('versionComponent') }}</th>
-            <th scope="col">{{ t()('buildCommit') }}</th>
-            <th scope="col">{{ t()('buildTime') }}</th>
+            <th scope="col" [attr.aria-sort]="order.direction('name')">
+              <erp-sort-heading [order]="order" column="name">{{
+                t()('versionComponent')
+              }}</erp-sort-heading>
+            </th>
+            <th scope="col" [attr.aria-sort]="order.direction('commit')">
+              <erp-sort-heading [order]="order" column="commit">{{
+                t()('buildCommit')
+              }}</erp-sort-heading>
+            </th>
+            <th scope="col" [attr.aria-sort]="order.direction('time')">
+              <erp-sort-heading [order]="order" column="time">{{
+                t()('buildTime')
+              }}</erp-sort-heading>
+            </th>
           </tr>
         </thead>
         <tbody>
-          @for (build of builds(); track build.service) {
+          @for (build of orderedBuilds(); track build.service) {
             <tr>
               <th scope="row">
                 {{ name(build.service) }}
@@ -120,7 +135,7 @@ let dialogCount = 0;
               </td>
             </tr>
           }
-          @for (component of overview()?.components ?? []; track component.id) {
+          @for (component of orderedComponents(); track component.id) {
             <tr>
               <th scope="row">{{ componentName(component.id) }}</th>
               <td colspan="2">{{ component.version }}</td>
@@ -287,6 +302,25 @@ export class BuildDetails {
   // answer for the whole workspace.
   private readonly releases = inject(ServiceReleases);
   protected readonly administrator = this.releases.allowed;
+  protected readonly order = new TableSort();
+  protected readonly orderedBuilds = computed(() =>
+    this.order.rows(this.builds(), (build, key) =>
+      key === 'name'
+        ? this.name(build.service)
+        : key === 'commit'
+          ? build.commit
+          : build.builtAt,
+    ),
+  );
+  protected readonly orderedComponents = computed(() =>
+    this.order.rows(this.overview()?.components ?? [], (item, key) =>
+      key === 'name'
+        ? this.componentName(item.id)
+        : key === 'commit'
+          ? item.version
+          : null,
+    ),
+  );
   protected readonly overview = computed(() => {
     const state = this.releases.state();
     return state.kind === 'observed' ? state.overview : null;

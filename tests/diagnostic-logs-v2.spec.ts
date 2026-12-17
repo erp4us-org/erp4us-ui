@@ -128,12 +128,18 @@ test('fixture: service events page through cursors, recover a lost cursor and ex
   await read('worker');
   expect(queries[0]?.toString()).toBe('service=worker&limit=100');
   const table = panel.getByRole('table', {
-    name: 'Service events, oldest first',
+    name: 'Service events on this page',
   });
   await expect(table.getByRole('row')).toHaveCount(3);
   const failed = table.getByRole('row', { name: /job_failed/ });
   await expect(failed).toContainText('Error');
   await expect(failed).toContainText(correlation);
+  const errors = panel.getByRole('button', { name: /Error\s*1/ });
+  await errors.press('Enter');
+  await expect(errors).toHaveAttribute('aria-pressed', 'true');
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(failed).toBeVisible();
+  expect(queries).toHaveLength(1);
   await expect(panel).toContainText(
     'The observer started; earlier events are unknown.',
   );
@@ -142,6 +148,7 @@ test('fixture: service events page through cursors, recover a lost cursor and ex
   await expect(
     table.getByRole('row', { name: /observer_ready/ }),
   ).toBeVisible();
+  await expect(panel.getByRole('button', { name: /Error\s*0/ })).toBeDisabled();
   await expect(panel).toContainText(
     'This page starts at the oldest retained event.',
   );

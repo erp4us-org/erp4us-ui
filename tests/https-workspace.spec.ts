@@ -700,6 +700,8 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   const standard = main.getByRole('combobox', { name: 'Workspace assistant' });
   const deep = main.getByRole('combobox', { name: 'Reasoning' });
   const save = main.getByRole('button', { name: 'Save routing' });
+  const edit = main.getByRole('button', { name: 'Change routing' });
+  await edit.press('Enter');
   await enabled.check();
   await standard.selectOption('mock');
   await deep.selectOption('mock-deep');
@@ -754,6 +756,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   ).toBeVisible();
   await expect(save).toHaveCount(0);
   await main.getByRole('button', { name: 'Refresh' }).press('Enter');
+  await edit.press('Enter');
   await expect(enabled).not.toBeChecked();
   await expect(deep).toHaveValue('mock-deep');
   await expect(standard).toHaveValue('');
@@ -888,13 +891,14 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
 
   const [refreshedStatus] = await Promise.all([
     page.waitForResponse(workspace + modelPath),
-    main.getByRole('button', { name: 'Check model status' }).press('Enter'),
+    main.getByRole('button', { name: 'Refresh', exact: true }).press('Enter'),
   ]);
   expect(refreshedStatus.status()).toBe(200);
   expect(await refreshedStatus.json()).toEqual(before);
   await expect(
     routes.getByRole('row', { name: 'Reasoning mock-deep mock-deep' }),
   ).toBeVisible();
+  await edit.press('Enter');
   await enabled.uncheck();
   await save.press('Enter');
   await expect(

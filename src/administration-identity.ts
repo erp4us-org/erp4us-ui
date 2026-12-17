@@ -6,12 +6,18 @@ import {
 import { AdministrationDirectory } from './administration-directory';
 import { ArticleApi } from './article-api';
 import { Preferences } from './preferences';
-import { TableScroll } from './table-scroll';
+import { RecordList, RecordCell } from './record-list';
 import { ListPanel, StatusLabel } from './ui';
 
 @Component({
   selector: 'erp-administration-organizations',
-  imports: [AdministrationDirectory, ListPanel, StatusLabel, TableScroll],
+  imports: [
+    AdministrationDirectory,
+    ListPanel,
+    StatusLabel,
+    RecordList,
+    RecordCell,
+  ],
   template: `
     <section
       erpListPanel
@@ -19,53 +25,59 @@ import { ListPanel, StatusLabel } from './ui';
       [title]="t()('adminVerifiedScopes')"
     >
       @if (scopes().length) {
-        <erp-table-scroll labelledBy="organizations-title">
-          <table class="workspace-table" aria-labelledby="organizations-title">
-            <thead>
-              <tr>
-                <th scope="col">{{ t()('selectScope') }}</th>
-                <th scope="col">{{ t()('adminScopePermissions') }}</th>
-                <th scope="col">{{ t()('adminScopeState') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (scope of scopes(); track scope.key) {
-                <tr>
-                  <th scope="row">{{ scope.label }}</th>
-                  <td>
-                    <details>
-                      <summary>
-                        {{ count(scope.permissions.length) }}
-                        {{
-                          t()(
-                            scope.permissions.length === 1
-                              ? 'permissionCountOne'
-                              : 'adminPermissionCount'
-                          )
-                        }}
-                      </summary>
-                      <ul class="technical">
-                        @for (
-                          permission of scope.permissions;
-                          track permission
-                        ) {
-                          <li>{{ permission }}</li>
-                        }
-                      </ul>
-                    </details>
-                  </td>
-                  <td>
-                    @if (scope.selected) {
-                      <erp-status-label tone="success">{{
-                        t()('adminScopeCurrent')
-                      }}</erp-status-label>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </erp-table-scroll>
+        <erp-record-list
+          listId="admin.scopes"
+          [caption]="t()('adminVerifiedScopes')"
+          [hideCaption]="true"
+          [rows]="scopes()"
+          key="key"
+        >
+          <ng-template
+            [erpCellOf]="scopes()"
+            [sortValue]="(scope) => scope.label"
+            erpCell="selectScope"
+            [label]="t()('selectScope')"
+            let-scope
+            >{{ scope.label }}</ng-template
+          >
+          <ng-template
+            [erpCellOf]="scopes()"
+            [sortValue]="(scope) => scope.permissions.length"
+            erpCell="adminScopePermissions"
+            [label]="t()('adminScopePermissions')"
+            let-scope
+            ><details>
+              <summary>
+                {{ count(scope.permissions.length) }}
+                {{
+                  t()(
+                    scope.permissions.length === 1
+                      ? 'permissionCountOne'
+                      : 'adminPermissionCount'
+                  )
+                }}
+              </summary>
+              <ul class="technical">
+                @for (permission of scope.permissions; track permission) {
+                  <li>{{ permission }}</li>
+                }
+              </ul>
+            </details></ng-template
+          >
+          <ng-template
+            [erpCellOf]="scopes()"
+            [sortValue]="(scope) => +scope.selected"
+            erpCell="adminScopeState"
+            [label]="t()('adminScopeState')"
+            let-scope
+          >
+            @if (scope.selected) {
+              <erp-status-label tone="success">{{
+                t()('adminScopeCurrent')
+              }}</erp-status-label>
+            }
+          </ng-template>
+        </erp-record-list>
         <details class="record-provenance">
           <summary>{{ t()('adminScopeIds') }}</summary>
           <dl class="entity-details">

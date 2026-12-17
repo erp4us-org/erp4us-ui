@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import { ApplicationHealth } from './application-health';
 import { ModelCapabilityStatus } from './model-capability-status';
 import {
@@ -10,9 +11,10 @@ import {
   untracked,
 } from '@angular/core';
 import { ArticleApi } from './article-api';
+import { HlmButton } from '@spartan-ng/helm/button';
 import type { Message } from './messages';
 import { Preferences } from './preferences';
-import { Feedback, PageHeading, Section, StatusLabel, type Crumb } from './ui';
+import { Feedback, PageHeading, StatusLabel, type Crumb } from './ui';
 import { WorkspaceModelPolicy } from './workspace-model-policy';
 import {
   readModelStatus,
@@ -75,30 +77,83 @@ type Probe = { role: ModelRole; result: ModelTestResult | { kind: 'loading' } };
 
 @Component({
   imports: [
+    ActionIcon,
+    HlmButton,
     Feedback,
     ModelCapabilityStatus,
     PageHeading,
-    Section,
     StatusLabel,
     WorkspaceModelPolicy,
   ],
   templateUrl: './workspace-models.html',
   styles: `
-    .profiles {
+    .model-settings,
+    .summary {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-      gap: var(--section-gap);
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--content-gap);
+      overflow-wrap: anywhere;
     }
-
+    .summary {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    }
+    .summary p {
+      margin-block-start: var(--space-2);
+    }
+    .profiles {
+      container-type: inline-size;
+    }
     .profiles article {
-      min-inline-size: 0;
-      padding: var(--space-3);
-      border: var(--border-width) solid var(--edge);
-      border-radius: var(--radius-sm);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-1) var(--space-3);
+      padding-block: var(--space-3);
+      border-block-start: 1px solid var(--edge);
+    }
+    h3 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .profile-name bdi,
+    .profiles p,
+    summary {
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+    details {
+      grid-column: 1/-1;
+    }
+    summary {
+      cursor: pointer;
+    }
+    .profile-actions {
+      justify-self: end;
+    }
+    .entity-details:empty,
+    .profile-actions:empty {
+      display: none;
+    }
+    @container (max-width: 39rem) {
+      .profiles article {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-2);
+      }
+      .profile-actions {
+        justify-self: start;
+      }
+      summary,
+      button {
+        min-block-size: 44px;
+        align-content: center;
+      }
     }
 
     .entity-details {
       grid-template-columns: fit-content(50%) minmax(0, 1fr);
+      margin-block: var(--space-2) 0;
+      font-variant-numeric: tabular-nums;
     }
 
     .entity-details :is(dt, dd) {
@@ -118,6 +173,7 @@ export class WorkspaceModels {
     null,
   );
   private readonly scope = this.api.diagnosticsContext;
+  protected readonly diagnostics = this.scope;
   readonly health = inject(ApplicationHealth);
   readonly t = this.preferences.t;
   readonly crumbs: readonly Crumb[] = [
@@ -130,10 +186,6 @@ export class WorkspaceModels {
       this.signedIn() &&
       this.grant()?.permissions.includes(workspaceModelsGrant),
   );
-  readonly scopeLabel = computed(() => {
-    const grant = this.grant();
-    return grant && this.signedIn() ? this.api.scopeLabel(grant) : '';
-  });
   readonly status = computed(() => {
     const snapshot = this.snapshot();
     return snapshot?.scope === this.scope() ? snapshot.result : null;
@@ -188,11 +240,6 @@ export class WorkspaceModels {
 
   euro(amount: `${number}`) {
     return formatMoney(this.preferences.locale(), amount);
-  }
-
-  refresh() {
-    if (!this.permitted() || this.actionPending()) return;
-    void this.load(this.scope());
   }
 
   refreshAfterPolicy() {

@@ -102,6 +102,10 @@ import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
 import { SalesOrderDetail, SalesOrderGuide } from './sales-order-detail';
 import {
   AdministrationGuide,
+  RolesGuide,
+  ServiceGuide,
+  ModelsGuide,
+  SystemGuide,
   BomGuide,
   DocumentsGuide,
   ImportGuide,
@@ -458,6 +462,10 @@ const registration: ShellRegistration = {
       title: 'administrationGuide',
       component: AdministrationGuide,
     },
+    { id: 'models-guide', title: 'adminModels', component: ModelsGuide },
+    { id: 'roles-guide', title: 'adminRoles', component: RolesGuide },
+    { id: 'service-guide', title: 'svcLifecycle', component: ServiceGuide },
+    { id: 'system-guide', title: 'adminSystem', component: SystemGuide },
     {
       id: 'warehouse-guide',
       title: 'warehouseGuide',
@@ -1030,7 +1038,7 @@ const routes: Routes = [
     path: workspaceModelsRoute.slice(1),
     loadComponent: () =>
       import('./workspace-models').then((page) => page.WorkspaceModels),
-    data: { module: 'administration', panel: 'administration-guide' },
+    data: { module: 'administration', panel: 'models-guide' },
   },
   {
     path: 'administration',
@@ -1041,7 +1049,7 @@ const routes: Routes = [
     path: systemRoute.slice(1),
     loadComponent: () =>
       import('./administration').then((page) => page.AdministrationSystem),
-    data: { module: 'administration', panel: 'administration-guide' },
+    data: { module: 'administration', panel: 'system-guide' },
   },
   {
     path: usersRoute.slice(1),
@@ -1053,7 +1061,7 @@ const routes: Routes = [
     path: rolesRoute.slice(1),
     loadComponent: () =>
       import('./administration').then((page) => page.AdministrationRolesPage),
-    data: { module: 'administration', panel: 'administration-guide' },
+    data: { module: 'administration', panel: 'roles-guide' },
   },
   {
     path: companiesRoute.slice(1),
@@ -1067,7 +1075,7 @@ const routes: Routes = [
     path: 'administration/services/:id',
     loadComponent: () =>
       import('./admin-services').then((page) => page.AdminServiceDetail),
-    data: { module: 'administration', panel: 'administration-guide' },
+    data: { module: 'administration', panel: 'service-guide' },
   },
   { path: '**', redirectTo: '' },
 ];
