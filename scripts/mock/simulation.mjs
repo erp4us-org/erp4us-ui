@@ -451,6 +451,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         workspaceArticleSearch: true,
         workspaceNotifications: true,
         workspacePreferences: true,
+        workspaceAttention: true,
         stockThresholdWarehouse: {
           tenant_id: tenant,
           organization_id: organization,
@@ -556,6 +557,32 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         return reject(503, 'simulation_unavailable');
       return action();
     };
+    const attention = () =>
+      activeMode === 'empty' || grant.tenant_id !== tenant
+        ? { overdue: 0, unconfirmed: 0 }
+        : activeScenario.orderPurchasing(
+            'GET',
+            '/v1/procurement/order-purchase-orders/attention-today',
+          ).json;
+    if (get && path === '/v1/workspace/attention-today')
+      return scoped(['procurement.purchase-order.read'], () => {
+        if (query.size) return reject(400, 'invalid_filter');
+        const { overdue, unconfirmed } = attention();
+        return reply({
+          items: [
+            {
+              key: 'overdue_purchase_orders',
+              count: overdue,
+              filter: { overdue: true },
+            },
+            {
+              key: 'unconfirmed_purchase_orders',
+              count: unconfirmed,
+              filter: { unconfirmed: true },
+            },
+          ],
+        });
+      });
     const preference = /^\/v1\/workspace\/preferences\/([^/]+)$/.exec(path);
     if (preference) {
       let key;
@@ -1605,7 +1632,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           : send(response, 409),
       );
     if (method === 'POST' && path === '/v1/workspace/goals')
-      return scoped([articleRead], async () => {
+      return scoped([], async () => {
         const body = await json(request);
         if (
           body?.mode !== 'assistant_v1' ||
@@ -1614,6 +1641,62 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         )
           return reject(422, 'invalid_assistant_request');
         const text = body.text.trim();
+        const todayGerman =
+          /^was (?:steht heute an|ist heute wichtig|(?:braucht|erfordert) heute meine aufmerksamkeit)\??$/i.test(
+            text,
+          );
+        if (todayGerman || /^what needs my attention today\??$/i.test(text))
+          return scoped(['procurement.purchase-order.read'], () => {
+            const { overdue, unconfirmed } = attention();
+            const result = {
+              kind: 'attention_today',
+              columns: [
+                {
+                  key: 'overdue_purchase_orders',
+                  label: todayGerman
+                    ? 'Überfällige Bestellungen'
+                    : 'Overdue purchase orders',
+                  type: 'number',
+                },
+                {
+                  key: 'unconfirmed_purchase_orders',
+                  label: todayGerman
+                    ? 'Ohne Lieferantenbestätigung'
+                    : 'Awaiting supplier confirmation',
+                  type: 'number',
+                },
+              ],
+              rows: [
+                {
+                  overdue_purchase_orders: overdue,
+                  unconfirmed_purchase_orders: unconfirmed,
+                },
+              ],
+              total: 1,
+              query: { tool: 'attention_today', arguments: {} },
+            };
+            return reply({
+              kind: 'assistant_answer',
+              source: 'deterministic',
+              grounding: 'verified',
+              answer: todayGerman
+                ? `Offene Bestellungen heute: ${overdue} überfällig, ${unconfirmed} ohne Lieferantenbestätigung.`
+                : `Open purchase orders today: ${overdue} overdue, ${unconfirmed} awaiting supplier confirmation.`,
+              steps: [
+                {
+                  step: 1,
+                  tool: 'attention_today',
+                  arguments: {},
+                  evidence: '/v1/workspace/attention-today',
+                  outcome: 'found',
+                  data_truncated: false,
+                  data: result,
+                },
+              ],
+              result,
+            });
+          });
+        if (!allowed(articleRead)) return reject(403, 'simulation_denied');
         const role = body.effort === 'deep' ? 'reasoning' : 'assistant';
         if (
           grant.tenant_id !== tenant ||

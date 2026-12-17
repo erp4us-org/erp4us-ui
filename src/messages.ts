@@ -1007,9 +1007,9 @@ const en = {
   manufacturingGuideWork:
     'The calculation is read-only: stock and purchase orders are not changed.',
   purchaseDirectoryGuidePurpose:
-    'Purchase orders lists orders that were issued to suppliers in this organization.',
+    'Check issued purchase orders for this organization. An overdue order can also be awaiting supplier confirmation.',
   purchaseDirectoryGuideWork:
-    'Search by order number, supplier or article no. in the central search. Drafts remain in their own workflows.',
+    'Use the central search to find an order by number, supplier or article no. Remove the active filter above the results to return to the full list.',
   salesListGuidePurpose:
     'Review saved drafts and confirmed orders. Choose New draft to enter an order.',
   salesListGuideWork:
@@ -1119,6 +1119,15 @@ const en = {
   searchKeysOpen: 'open',
   searchVerifiedScope: 'Only records from your verified organization',
   searchHomeTitle: 'What do you need?',
+  homeGreeting: 'Hello,',
+  attentionToday: 'Today',
+  attentionUnconfirmed: 'Purchase orders awaiting supplier confirmation',
+  attentionDenied:
+    'You need permission to read purchase orders. Ask your administrator for access.',
+  attentionFailed: 'Could not load today’s purchase orders. Try again.',
+  recentRecords: 'Recently opened',
+  pinRecord: 'Add to favorites for this session',
+  unpinRecord: 'Remove from favorites',
   searchHomeRecent: 'Recent searches',
   workspaceConversation: 'Workspace conversation',
   workspaceHistoryOpened: 'Opened in Workspace.',
@@ -2526,9 +2535,9 @@ const de: typeof en = {
   manufacturingGuideWork:
     'Die Berechnung liest nur: Bestand und Bestellungen bleiben unverändert.',
   purchaseDirectoryGuidePurpose:
-    'Die Bestellübersicht listet an Lieferanten erteilte Bestellungen dieser Organisation.',
+    'Hier prüfst du erteilte Bestellungen dieser Organisation. Eine überfällige Bestellung kann gleichzeitig auf die Lieferantenbestätigung warten.',
   purchaseDirectoryGuideWork:
-    'Suche über die zentrale Suche nach Bestellnummer, Lieferant oder Artikelnummer. Entwürfe bleiben in ihren eigenen Abläufen.',
+    'Suche oben nach Bestellnummer, Lieferant oder Artikelnummer. Entferne den aktiven Filter über den Ergebnissen, um wieder die ganze Liste zu sehen.',
   salesListGuidePurpose:
     'Hier prüfst du gespeicherte Entwürfe und bestätigte Aufträge. Wähle „Neuer Entwurf“, um einen Auftrag zu erfassen.',
   salesListGuideWork:
@@ -2640,6 +2649,16 @@ const de: typeof en = {
   searchKeysOpen: 'öffnen',
   searchVerifiedScope: 'Nur Datensätze deiner verifizierten Organisation',
   searchHomeTitle: 'Was brauchst du?',
+  homeGreeting: 'Hallo',
+  attentionToday: 'Heute',
+  attentionUnconfirmed: 'Bestellungen ohne Lieferantenbestätigung',
+  attentionDenied:
+    'Zum Lesen der Bestellungen fehlt dir die Berechtigung. Bitte die Administration um Zugriff.',
+  attentionFailed:
+    'Die Bestellungen für heute konnten nicht geladen werden. Versuche es erneut.',
+  recentRecords: 'Zuletzt geöffnet',
+  pinRecord: 'Für diese Sitzung als Favorit merken',
+  unpinRecord: 'Aus Favoriten entfernen',
   searchHomeRecent: 'Zuletzt gesucht',
   workspaceConversation: 'Arbeitsbereich-Konversation',
   workspaceHistoryOpened: 'Im Arbeitsbereich geöffnet.',

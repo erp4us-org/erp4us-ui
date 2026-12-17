@@ -1,3 +1,4 @@
+import { ActionIcon } from './action-icon';
 import {
   Component,
   computed,
@@ -19,6 +20,7 @@ import {
 } from './order-purchasing-api';
 import { goodsReceiptGrants, goodsReceiptRoute } from './goods-receipt-route';
 import { Preferences } from './preferences';
+import { PageStepper, type PageSize } from './page-stepper';
 import { status, Values } from './values';
 import { recordScopeQuery } from './record-links';
 import { salesOrdersRoute } from './sales-api';
@@ -26,15 +28,16 @@ import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { Feedback, StatusLabel } from './ui';
 
 // Purchase orders raised for Sales orders (erp4us#660) and for stock
-// (erp4us#720), optionally only the overdue ones: issued, past the expected
-// date and not fully received.
+// (erp4us#720), optionally only those requiring attention.
 @Component({
   selector: 'erp-order-purchase-list',
   imports: [
+    ActionIcon,
     HlmButtonImports,
     Feedback,
     RecordCell,
     RecordList,
+    PageStepper,
     RouterLink,
     StatusLabel,
   ],
@@ -52,14 +55,18 @@ import { Feedback, StatusLabel } from './ui';
         <p>
           {{
             t()(
-              overdue()
+              view() === 'overdue'
                 ? 'orderPurchaseListNoOverdue'
-                : 'orderPurchaseListEmpty'
+                : view() === 'unconfirmed'
+                  ? 'purchaseNoUnconfirmed'
+                  : 'orderPurchaseListEmpty'
             )
           }}
         </p>
       } @else {
         <erp-record-list
+          listId="purchase-orders.sales-stock"
+          [pageOnly]="!!next() || cursors().length > 0"
           [caption]="caption()"
           [hideCaption]="true"
           [columns]="columns()"
@@ -92,35 +99,26 @@ import { Feedback, StatusLabel } from './ui';
           </ng-template>
         </erp-record-list>
       }
-      @if (cursors().length || next()) {
-        <div class="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            hlmBtn
-            variant="outline"
-            type="button"
-            [disabled]="!cursors().length"
-            (click)="previous()"
-          >
-            {{ t()('purchaseDirectoryPrevious') }}
-          </button>
-          <button
-            hlmBtn
-            variant="outline"
-            type="button"
-            [disabled]="!next()"
-            (click)="forward()"
-          >
-            {{ t()('purchaseDirectoryNext') }}
-          </button>
-        </div>
-      }
     } @else if (message(); as notice) {
       <erp-feedback tone="error" [message]="t()(notice)" />
       @if (notice === 'orderPurchasingUnavailable') {
         <button hlmBtn variant="outline" type="button" (click)="reload()">
+          <erp-action-icon action="retry" />
           {{ t()('orderPurchaseListRetry') }}
         </button>
       }
+    }
+    @if (items() || message() === 'busy') {
+      <erp-page-stepper
+        [page]="cursors().length + 1"
+        [pageSize]="pageSize()"
+        (pageSizeChange)="pageSize.set($event)"
+        [complete]="!!items()"
+        [busy]="message() === 'busy'"
+        [hasNext]="!!next()"
+        (previous)="previous()"
+        (next)="forward()"
+      />
     }
   `,
   styles: `
@@ -135,12 +133,12 @@ export class OrderPurchaseList {
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly salesOrdersRoute = salesOrdersRoute;
-  /** Only issued orders past their expected date and not fully received. */
-  readonly overdue = input(false);
+  readonly view = input.required<'sales' | 'overdue' | 'unconfirmed'>();
   /** The list's name, the heading it is shown under. */
   readonly caption = input.required<string>();
   // Cursors of the pages before the current one; the owner's cursor ahead.
   protected readonly cursors = signal<(string | undefined)[]>([]);
+  protected readonly pageSize = signal<PageSize>(50);
   private readonly after = signal<string | undefined>(undefined);
   protected readonly next = signal<string | null>(null);
   protected readonly items = signal<OrderPurchaseOrder[] | null>(null);
@@ -157,29 +155,33 @@ export class OrderPurchaseList {
   constructor() {
     // A new filter starts again at the first page.
     effect(() => {
-      this.overdue();
+      this.view();
+      this.pageSize();
+      this.api.scopedContext();
       untracked(() => {
         this.cursors.set([]);
         this.after.set(undefined);
       });
     });
     effect(() => {
-      const overdue = this.overdue();
+      const view = this.view();
       const after = this.after();
       this.attempt();
       this.api.scopedContext();
       const allowed =
         this.api.grant()?.permissions.includes(orderPurchasingGrants.read) ??
         false;
-      untracked(() => void this.load(allowed, overdue, after));
+      const limit = this.pageSize();
+      untracked(() => void this.load(allowed, view, after, limit));
     });
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
   }
 
   private async load(
     allowed: boolean,
-    overdue: boolean,
+    view: 'sales' | 'overdue' | 'unconfirmed',
     after: string | undefined,
+    limit: PageSize,
   ) {
     this.lifetime.abort();
     this.lifetime = new AbortController();
@@ -192,7 +194,12 @@ export class OrderPurchaseList {
     }
     this.message.set('busy');
     const result = await listOrderPurchaseOrders(
-      { overdue, after },
+      {
+        overdue: view === 'overdue',
+        unconfirmed: view === 'unconfirmed',
+        after,
+        limit,
+      },
       this.api.requestHeaders(),
       signal,
     );
@@ -243,6 +250,7 @@ export class OrderPurchaseList {
       return [
         {
           key: 'number',
+          summary: 'reference',
           label: t('orderPurchaseListOrder'),
           header: true,
           value: (order) => order.number ?? t('orderPurchasingDraft'),
@@ -257,22 +265,35 @@ export class OrderPurchaseList {
         },
         {
           key: 'supplier',
+          summary: 'title',
           label: t('orderPurchaseListSupplier'),
           value: (order) => `${order.supplier.name} · ${order.supplier.code}`,
         },
         {
           key: 'expected',
+          sort: (order) => order.expectedDate,
           label: t('orderPurchasingExpected'),
           value: (order) => format.date(order.expectedDate),
         },
         {
           key: 'total',
+          sort: (order) => Number(order.total),
+          summary: 'figure',
           label: t('orderPurchasingTotal'),
           numeric: true,
           value: (order) => format.money(order.total, order.currency),
         },
-        { key: 'state', label: t('salesOrderStatus') },
-        { key: 'sales', label: t('orderPurchaseListSalesOrder') },
+        {
+          key: 'state',
+          label: t('salesOrderStatus'),
+          summary: 'status',
+          sort: (order) => t(this.purchaseStatus(order.state).label),
+        },
+        {
+          key: 'sales',
+          label: t('orderPurchaseListSalesOrder'),
+          sort: (order) => order.salesOrderId,
+        },
       ];
     },
   );

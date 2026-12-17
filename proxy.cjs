@@ -111,6 +111,17 @@ module.exports = {
         },
       }
     : {}),
+  '^/v1/workspace/attention-today(?:[/?]|$)': {
+    target: registryTarget || 'http://127.0.0.1:8080',
+    bypass(request) {
+      if (
+        !registryTarget ||
+        request.method !== 'GET' ||
+        request.url !== '/v1/workspace/attention-today'
+      )
+        return false;
+    },
+  },
   '^/v1/workspace/preferences(?:[/?]|$)': {
     target: registryTarget || 'http://127.0.0.1:8080',
     bypass(request) {

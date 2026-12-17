@@ -1,4 +1,5 @@
 import { ActionIcon } from './action-icon';
+import { WorkspaceRecords } from './workspace-records';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -556,6 +557,16 @@ export class GoodsReceipt {
   );
 
   constructor() {
+    inject(WorkspaceRecords).watch(() => {
+      const saved = this.loaded()?.order;
+      return saved?.number
+        ? {
+            area: 'goodsReceipts',
+            route: [goodsReceiptRoute, saved.id],
+            label: saved.number,
+          }
+        : null;
+    });
     effect((onCleanup) => {
       const id = this.orderId();
       this.attempt();

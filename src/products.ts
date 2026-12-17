@@ -1,5 +1,6 @@
 import { ActionIcon } from './action-icon';
 import { ActionGroup } from './action-group';
+import { WorkspaceRecords } from './workspace-records';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
@@ -754,6 +755,18 @@ export class ProductDetail {
 
   constructor() {
     inject(DocumentTitle).record(() => this.resultArticle()?.sku);
+    inject(WorkspaceRecords).watch(() => {
+      const article = this.resultArticle();
+      return article &&
+        !this.accessError() &&
+        article.id.toLowerCase() === this.id().toLowerCase()
+        ? {
+            area: 'articleCatalog',
+            route: ['/products', article.id],
+            label: `${article.sku} · ${article.name}`,
+          }
+        : null;
+    });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       this.active?.abort();

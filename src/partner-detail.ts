@@ -1,5 +1,6 @@
 import { ActionIcon } from './action-icon';
 import { ActionGroup } from './action-group';
+import { WorkspaceRecords } from './workspace-records';
 import {
   Component,
   DestroyRef,
@@ -789,6 +790,16 @@ export class PartnerDetail {
 
   constructor() {
     inject(DocumentTitle).record(() => this.partner()?.name);
+    inject(WorkspaceRecords).watch(() => {
+      const partner = this.partner();
+      return partner
+        ? {
+            area: 'partners',
+            route: [partnersRoute, partner.id],
+            label: partner.name,
+          }
+        : null;
+    });
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
     effect((onCleanup) => {
       const request = this.request();

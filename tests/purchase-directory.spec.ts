@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
 import { openWorkspaceSearch } from './support/workspace-search';
+import { connectStockReader } from './support/stock-threshold-signin';
 import {
   personalSettings,
   selectCompanyScope,
@@ -92,6 +93,129 @@ async function signIn(page: Page, grants: string[]) {
     organization,
   );
 }
+
+test('Today opens the matching owner filter, keeps favorites in scope and distinguishes missing evidence from zero', async ({
+  page,
+}) => {
+  const permission = 'procurement.purchase-order.read';
+  const restricted = '717b620a-dd7a-4a05-aa8d-22d4cfda59f4';
+  await page.route('**/v1/session', (route) =>
+    route.fulfill({
+      json: {
+        actor_id: '2fe61841-322a-452b-8663-88c08a69ce61',
+        display_name: 'Alex Meyer',
+        grants: [organization, otherOrganization, restricted].map(
+          (organization_id) => ({
+            tenant_id: tenant,
+            organization_id,
+            permissions:
+              organization_id === restricted
+                ? ['master-data.article.read']
+                : [permission],
+          }),
+        ),
+      },
+    }),
+  );
+  const attention = (overdue: number, unconfirmed: number) => ({
+    items: [
+      {
+        key: 'overdue_purchase_orders',
+        count: overdue,
+        filter: { overdue: true },
+      },
+      {
+        key: 'unconfirmed_purchase_orders',
+        count: unconfirmed,
+        filter: { unconfirmed: true },
+      },
+    ],
+  });
+  const scopes: string[] = [];
+  let response = 200;
+  await page.route('**/v1/workspace/attention-today', (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('GET');
+    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+    const scope = request.headers()['x-erp4us-organization'];
+    scopes.push(scope);
+    return route.fulfill({
+      status: response,
+      json: scope === organization ? attention(0, 2) : attention(0, 0),
+    });
+  });
+  const requests: URLSearchParams[] = [];
+  await page.route('**/v1/procurement/order-purchase-orders?*', (route) => {
+    requests.push(new URL(route.request().url()).searchParams);
+    return route.fulfill({ json: { items: [], next_cursor: null } });
+  });
+  await page.route('**/v1/procurement/purchase-orders?*', (route) =>
+    route.fulfill({ json: { items: [order], next_cursor: null } }),
+  );
+  await connectStockReader(page, 'synthetic-today', undefined, {
+    workspaceAttention: true,
+  });
+  const picker = page.getByLabel('Company and organization');
+  await selectCompanyScope(picker, tenant, organization);
+  const home = page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'Workspace', exact: true });
+  await home.click();
+  const main = page.getByRole('main');
+  const today = main.getByRole('region', { name: 'Today' });
+  await expect(
+    main.getByRole('heading', { name: 'Hello, Alex Meyer!' }),
+  ).toBeVisible();
+  await expect(today.getByRole('link')).toHaveCount(1);
+  const link = today.getByRole('link', {
+    name: /2 Purchase orders awaiting supplier confirmation/,
+  });
+  await expect(link).toHaveAttribute(
+    'href',
+    `/purchase-orders?tenant=${tenant}&organization=${organization}&view=unconfirmed`,
+  );
+  await link.press('Enter');
+  await expect(
+    main.getByText('No open purchase orders are awaiting confirmation.'),
+  ).toBeVisible();
+  expect(requests.map((params) => Object.fromEntries(params))).toEqual([
+    { limit: '50', unconfirmed: 'true' },
+  ]);
+  await main
+    .getByRole('button', {
+      name: /Remove filter: Awaiting supplier confirmation/,
+    })
+    .click();
+  await expect(page).not.toHaveURL(/view=/);
+  await main.getByRole('link', { name: number }).click();
+  await expect(main.getByRole('heading', { name: number })).toBeVisible();
+  await home.click();
+  const recent = main.getByRole('region', { name: 'Recently opened' });
+  await recent.getByRole('button', { name: /Add to favorites/ }).press('Enter');
+  const favorites = main.getByRole('region', { name: 'Favorites' });
+  await expect(favorites.getByRole('link')).toHaveAttribute(
+    'href',
+    `/purchase-orders/${number}?tenant=${tenant}&organization=${organization}`,
+  );
+  await expect(recent).toHaveCount(0);
+  await selectCompanyScope(picker, tenant, otherOrganization);
+  await expect.poll(() => scopes.at(-1)).toBe(otherOrganization);
+  await expect(today).toHaveCount(0);
+  await expect(main).not.toContainText(number);
+  response = 503;
+  await selectCompanyScope(picker, tenant, organization);
+  await expect(today).toContainText('Could not load today');
+  await expect(main).not.toContainText(number);
+  response = 403;
+  await today
+    .getByRole('button', { name: 'Retry purchase order read' })
+    .click();
+  await expect(today).toContainText('You need permission');
+  await expect(today.getByRole('link')).toHaveCount(0);
+  await selectCompanyScope(picker, tenant, restricted);
+  await expect(today).toHaveCount(0);
+  expect(scopes).not.toContain(restricted);
+});
 
 test('Purchase directory disambiguates receipt evidence, preserves scoped links, and supports keyboard and narrow layouts', async ({
   page,
@@ -224,10 +348,12 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
   await settings.click();
   await page.getByLabel('Farbschema').selectOption('dark');
   await settings.click();
-  const region = page.getByRole('region', { name: 'Ausgelöste Positionen' });
-  await expect(region).toHaveAttribute('tabindex', '0');
-  await region.focus();
-  await expect(region).toBeFocused();
+  const lines = page.getByRole('table', { name: 'Ausgelöste Positionen' });
+  await expect(lines.getByRole('row', { name: /FIX-A/ })).toBeVisible();
+  const action = lines.getByRole('link', { name: /FIX-A/ }).last();
+  await action.focus();
+  await expect(action).toBeFocused();
+  await expect(action).toBeInViewport();
   await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 390);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await captureDesignReference(
@@ -235,10 +361,9 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
     testInfo,
     'purchase-detail-fixture-mobile',
   );
-  await region.press('ArrowRight');
-  await expect
-    .poll(() => region.evaluate((node) => node.scrollLeft))
-    .toBeGreaterThan(0);
+  expect(
+    await lines.evaluate((node) => node.scrollWidth <= node.clientWidth),
+  ).toBe(true);
 
   // A line opens the supplier's confirmation with what the order says.
   await setWorkspaceLanguage(page, 'en');
