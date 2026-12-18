@@ -1,3 +1,4 @@
+import { forgetWorkspaceSignIn } from './support/preview-browser';
 import AxeBuilder from '@axe-core/playwright';
 import {
   expect,
@@ -480,6 +481,8 @@ test('fixture: a committed receipt opens a scoped read-only checkpoint through h
   await expect(panel(page)).toBeVisible();
   await page.goForward();
   await expect(accepted).toHaveText('6 EA');
+  // A reload in a signed-in tab would first try a silent provider sign-in.
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await expect(main).toContainText('Sign in to open this receipt checkpoint.');
   await expect(accepted).toHaveCount(0);

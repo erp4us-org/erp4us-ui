@@ -30,7 +30,8 @@ export class SignInCallback {
     history.replaceState(history.state, '', authCallbackPath);
     void this.identity.complete(params).then((target) => {
       if (target) void this.router.navigateByUrl(target, { replaceUrl: true });
-      else this.failed.set(true);
+      // false: the browser is on its way to the provider's login form.
+      else if (target === null) this.failed.set(true);
     });
   }
 }

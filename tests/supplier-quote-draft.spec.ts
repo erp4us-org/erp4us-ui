@@ -1,3 +1,4 @@
+import { forgetWorkspaceSignIn } from './support/preview-browser';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { decodeWorkspaceQuoteProposal } from '../src/workspace-quote-proposal';
@@ -978,6 +979,8 @@ test('fixture: a saved quote bookmark reopens only in its verified scope', async
   await expect(page).toHaveURL(target);
   await expect(amount).toBeVisible();
 
+  // A reload in a signed-in tab would first try a silent provider sign-in.
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await expect(main).toContainText('Sign in');
   await openWorkspaceAccess(page, { keyboard: true, returning: true });

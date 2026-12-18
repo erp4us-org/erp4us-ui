@@ -1,4 +1,11 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import {
+  Injectable,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ArticleApi, isLoopback } from './article-api';
 import { readBoundedJson } from './bounded-json';
 import {
@@ -47,6 +54,8 @@ interface Pending {
   created: number;
   returnTarget: string | null;
   silent?: boolean;
+  // Signing in again after the session ended returns to the app's own page.
+  resume?: boolean;
 }
 const PENDING = 'erp4us.preview-pkce';
 // Non-secret, tab-scoped hints. Tokens stay in memory only.
@@ -58,6 +67,11 @@ const SILENT_RETRY_MS = 60_000;
 // login) shows the page with its button instead of looping.
 const ACCESS_ATTEMPT = 'erp4us.workspace-access-sign-in';
 const ACCESS_RETRY_MS = 30_000;
+// When the session ends (expired, signed out elsewhere) the provider's login
+// form opens directly. A token that is already expired on arrival, e.g. with
+// a skewed clock, must not loop through the provider: at most once a minute.
+const RESUME_ATTEMPT = 'erp4us.workspace-resume-sign-in';
+const RESUME_RETRY_MS = 60_000;
 
 const CLIENT_ID = 'erp4us-workspace';
 export const authCallbackPath = '/auth/callback';
@@ -74,6 +88,7 @@ function currentLocation(value: unknown): string | null {
     ? value
     : null;
 }
+const currentPage = () => location.pathname + location.search + location.hash;
 const DNS_LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
 const HTTPS_ORIGIN = new RegExp(
   `^https://(?:${DNS_LABEL}\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?(?::[0-9]+)?$`,
@@ -129,6 +144,7 @@ export class BrowserIdentity {
   private idToken: string | null = null;
   private retryRenewalAt = 0;
   private readonly refreshAvailable = signal(false);
+  private readonly renewalRefused = signal(false);
   readonly canRenew = this.refreshAvailable.asReadonly();
   readonly available = this.configuration.asReadonly();
   readonly executionPreview = computed(
@@ -152,6 +168,22 @@ export class BrowserIdentity {
   readonly automationPurchaseReceiptStatus = computed(
     () => this.configuration()?.automationPurchaseReceiptStatus === true,
   );
+
+  constructor() {
+    // Expired access whose renewal the provider refused means the session
+    // ended: go straight to the provider's login form instead of showing a
+    // signed-out Workspace page. Renewable access waits for activity.
+    effect(() => {
+      if (
+        this.api.accessExpired() &&
+        this.renewalRefused() &&
+        !this.api.usingManualCredential() &&
+        this.configuration() &&
+        location.pathname !== authCallbackPath
+      )
+        untracked(() => void this.resume(currentPage()));
+    });
+  }
 
   configure(): Promise<Settings | null> {
     return (this.loading ??= this.load().then((settings) => {
@@ -336,9 +368,21 @@ export class BrowserIdentity {
     return this.start(returnTarget, { replace: true });
   }
 
+  /** Open the provider's login form after the session ended, returning to
+   * the given page of the app. At most once per retry window. */
+  private async resume(returnTarget: string): Promise<boolean> {
+    if (!(await this.configure())) return false;
+    const last = Number(sessionStorage.getItem(RESUME_ATTEMPT));
+    if (Number.isFinite(last) && Math.abs(Date.now() - last) < RESUME_RETRY_MS)
+      return false;
+    sessionStorage.setItem(RESUME_ATTEMPT, String(Date.now()));
+    sessionStorage.removeItem(SIGNED_IN);
+    return this.start(returnTarget, { resume: true, replace: true });
+  }
+
   async start(
     returnTarget: string | null,
-    { silent = false, replace = false } = {},
+    { silent = false, replace = false, resume = false } = {},
   ): Promise<boolean> {
     const config = this.configuration();
     if (!config) return false;
@@ -361,10 +405,12 @@ export class BrowserIdentity {
           created: Date.now(),
           issuer: config.issuer,
           workspaceOrigin: config.workspaceOrigin,
-          returnTarget: silent
-            ? currentLocation(returnTarget)
-            : recordReturnTarget(returnTarget),
+          returnTarget:
+            silent || resume
+              ? currentLocation(returnTarget)
+              : recordReturnTarget(returnTarget),
           silent,
+          resume,
         } satisfies Pending),
       );
       const url = new URL(config.issuer + '/protocol/openid-connect/auth');
@@ -379,7 +425,8 @@ export class BrowserIdentity {
         ...(silent ? { prompt: 'none' } : {}),
       }).toString();
       // A silent attempt replaces the reloaded page so Back keeps its history;
-      // so does the access page, which only forwards to the login form.
+      // so do the access page and an ended session, which only forward to
+      // the login form.
       if (silent || replace) location.replace(url);
       else location.assign(url);
       return true;
@@ -388,7 +435,9 @@ export class BrowserIdentity {
     }
   }
 
-  async complete(params: URLSearchParams): Promise<string | null> {
+  /** Finish the provider round trip: the app path to open, `false` while
+   * the browser leaves for the provider's login form, or `null` on failure. */
+  async complete(params: URLSearchParams): Promise<string | false | null> {
     try {
       const saved = sessionStorage.getItem(PENDING);
       sessionStorage.removeItem(PENDING);
@@ -396,9 +445,12 @@ export class BrowserIdentity {
       const pending: Pending = JSON.parse(saved);
       if (params.has('error')) {
         if (pending.silent !== true) return null;
-        // The provider session ended: return signed out, without an error page.
+        // The provider session ended: go straight to its login form, without
+        // an error page, and come back to the same page afterwards.
+        const page = currentLocation(pending.returnTarget) ?? '/';
         sessionStorage.removeItem(SIGNED_IN);
-        return currentLocation(pending.returnTarget) ?? '/';
+        if (await this.resume(page)) return false;
+        return page;
       }
       const code = params.get('code');
       const age = Date.now() - pending.created;
@@ -444,7 +496,7 @@ export class BrowserIdentity {
       sessionStorage.removeItem(SILENT_ATTEMPT);
       sessionStorage.removeItem(ACCESS_ATTEMPT);
       return (
-        (pending.silent === true
+        (pending.silent === true || pending.resume === true
           ? currentLocation(pending.returnTarget)
           : recordReturnTarget(pending.returnTarget)) ?? '/'
       );
@@ -514,10 +566,19 @@ export class BrowserIdentity {
       ? { token, settings, generation: this.api.credentialGeneration() }
       : null;
     this.refreshAvailable.set(!!this.renewal);
+    this.renewalRefused.set(false);
   }
 
+  // Renew on the user's own activity; an idle tab never extends its session.
+  // Returning to the tab also renews access that expired meanwhile (a click
+  // would restore the page under the pointer before the click lands).
   onActivity(event: Event) {
-    if (event.isTrusted && !document.hidden && this.api.accessExpiring())
+    if (
+      event.isTrusted &&
+      !document.hidden &&
+      (this.api.accessExpiring() ||
+        (event.type === 'visibilitychange' && this.api.accessExpired()))
+    )
       void this.renew();
   }
 
@@ -549,7 +610,10 @@ export class BrowserIdentity {
       );
       if (result.kind === 'unavailable') return;
       if (result.kind === 'invalid-grant') {
-        if (this.renewal === renewal) this.rememberRenewal(renewal.settings);
+        if (this.renewal === renewal) {
+          this.rememberRenewal(renewal.settings);
+          this.renewalRefused.set(true);
+        }
         return;
       }
       const renewed = await this.api.renewAccessToken(

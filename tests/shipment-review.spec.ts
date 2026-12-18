@@ -313,6 +313,8 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
   await scopeSelect.selectOption('0');
   await expect(lookupResult).toHaveAttribute('href', bookmark);
   const beforeLookupReload = reads.length;
+  // A reload in a signed-in tab would first try a silent provider sign-in.
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await expect(
     page.getByText(/Sign in through Workspace access/),
@@ -369,6 +371,8 @@ test('a saved shipment link reopens scoped Sales evidence without writes', async
     () => page.goto(`${origin}${bookmark}`),
   ]) {
     const before = reads.length;
+    // A reload in a signed-in tab would first try a silent provider sign-in.
+    await forgetWorkspaceSignIn(page);
     await navigate();
     await expect(
       page.getByText(
@@ -552,6 +556,8 @@ test('Workspace opens the exact Automation posting with read-only Sales access',
   await expect(page.getByTestId('dispatch-submit')).toHaveCount(0);
 
   const beforeReload = reads.length;
+  // A reload in a signed-in tab would first try a silent provider sign-in.
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await expect(
     page.getByText(/Sign in through Workspace access/),

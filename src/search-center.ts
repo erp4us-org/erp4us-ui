@@ -1,4 +1,5 @@
 import {
+  computed,
   inject,
   Injectable,
   linkedSignal,
@@ -18,7 +19,12 @@ export interface ReferencePicker {
 // Opens the central search from anywhere (start page, shortcuts) and keeps this tab's recent searches.
 @Injectable({ providedIn: 'root' })
 export class SearchCenter {
-  private readonly context = inject(ArticleApi).scopedContext;
+  private readonly api = inject(ArticleApi);
+  // A new session or another company starts over; expired access that is
+  // renewed for the same session resumes the open search.
+  private readonly context = computed(
+    () => [this.api.credentialGeneration(), this.api.selectedIndex()] as const,
+  );
   private readonly requests = linkedSignal({
     source: this.context,
     computation: (): { text: string } | null => null,

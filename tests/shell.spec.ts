@@ -389,12 +389,25 @@ test('ordinary OIDC sign-in renews on activity and never treats access expiry as
     .poll(() => sessionReads)
     .toEqual(['initial', 'renewed', 'resumed']);
   await expect(prompt).toBeVisible();
+  // Once the provider refuses renewal the session has ended: straight to
+  // its login form, no signed-out Workspace page in between.
+  await page.unroute('**/protocol/openid-connect/auth?**');
+  await page.route('**/protocol/openid-connect/auth?**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<title>Provider</title><h1>Provider sign-in</h1>',
+    }),
+  );
+  const loginForm = page.waitForRequest('**/protocol/openid-connect/auth?**');
   await page.clock.fastForward(220_000);
   await renew.click();
   await expect.poll(() => renewals).toBe(4);
-  await expect(footer.getByText('Sign in again to continue.')).toBeVisible();
-  await expect(prompt).toHaveCount(0);
-  await expect(page).toHaveURL('/');
+  expect(new URL((await loginForm).url()).searchParams.get('prompt')).toBe(
+    null,
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Provider sign-in' }),
+  ).toBeVisible();
 });
 
 test('personal settings show only a current owner-verified session', async ({

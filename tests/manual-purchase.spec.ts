@@ -250,6 +250,8 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
   );
   await connectStockReader(page, 'synthetic-draft-reader');
   await page.setViewportSize({ width: 320, height: 800 });
+  // Opening a link in a signed-in tab would first try a silent provider sign-in.
+  await forgetWorkspaceSignIn(page);
   await page.goto(target);
   const main = page.getByRole('main');
   const description = main.getByText('Synthetic input sockets', {

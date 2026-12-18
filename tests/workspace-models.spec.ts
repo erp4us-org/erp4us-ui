@@ -1,3 +1,4 @@
+import { forgetWorkspaceSignIn } from './support/preview-browser';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { captureDesignReference } from './support/design-reference';
@@ -391,6 +392,8 @@ test('fixture: eligible routes are saved explicitly, reopened and disabled witho
   ).toEqual([]);
   await captureDesignReference(page, testInfo, 'ai-model-routing-en');
 
+  // A reload in a signed-in tab would first try a silent provider sign-in.
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await expect(
     page.getByText(/Sign in through Workspace access to review AI/),
