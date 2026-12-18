@@ -1455,10 +1455,19 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
       );
     const unitAccess = deliveredUnitPermission(method, path);
     if (unitAccess && activeMode !== 'empty' && grant.tenant_id === tenant)
-      return scoped([unitAccess], () => {
-        const result = activeScenario.deliveredUnits(path, query);
-        return send(response, result.status, result.json);
-      });
+      return scoped(
+        get ? [unitAccess] : ['inventory.instance.read', unitAccess],
+        async () => {
+          const body = get ? undefined : await json(request);
+          const result = activeScenario.deliveredUnits(
+            path,
+            query,
+            method,
+            body,
+          );
+          return send(response, result.status, result.json);
+        },
+      );
     const serialShipping = serialShippingPermission(method, path);
     if (serialShipping && activeMode !== 'empty' && grant.tenant_id === tenant)
       return scoped([serialShipping], async () => {

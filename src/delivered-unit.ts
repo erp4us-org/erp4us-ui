@@ -6,6 +6,7 @@ import { ActionIcon } from './action-icon';
 import { ArticleApi, type Article } from './article-api';
 import { readVersions } from './article-versions-api';
 import {
+  deliveredUnitChange,
   deliveredUnitRead,
   deliveredUnitsRoute,
   readDeliveredUnits,
@@ -15,6 +16,7 @@ import {
   type UnitHistory,
   type UnitPart,
 } from './delivered-unit-api';
+import { DeliveredUnitService, unitKindLabel } from './delivered-unit-service';
 import type { Message } from './messages';
 import { partnersRoute, readPartner } from './partner-api';
 import { Preferences } from './preferences';
@@ -38,16 +40,23 @@ interface PartRow {
   sku: string;
   name: string;
   version: string | null;
+  serial: string;
   quantity: string;
+  /** A part inside the numbered part above it. */
+  inner: boolean;
+  /** Inner parts sort with their numbered part and stay below it. */
+  top: PartRow | null;
 }
 
 // One delivered serial-numbered unit: what shipped, to whom and when, the
 // parts recorded at delivery, the parts installed now and the append-only
-// service history. Read-only; nothing here changes the record.
+// service history. "Record service" appends an entry; the delivery record
+// itself never changes.
 @Component({
   selector: 'erp-delivered-unit',
   imports: [
     ActionIcon,
+    DeliveredUnitService,
     Feedback,
     HlmButton,
     ListPanel,
@@ -139,15 +148,27 @@ interface PartRow {
             aria-labelledby="unit-current"
             [title]="t()('unitInstalledNow')"
           >
+            @let now = partRows(record.value.current, 'current');
             <erp-record-list
               [caption]="t()('unitInstalledNow')"
               [hideCaption]="true"
-              [rows]="partRows(record.value.current, 'current')"
+              [rows]="now"
               [columns]="partColumns()"
               [phoneSort]="false"
               [emptyText]="t()('unitNoParts')"
               key="key"
-            />
+            >
+              <ng-template [erpCellOf]="now" erpCell="sku" let-row
+                ><span [class]="row.inner ? 'inline-flex gap-1 ps-5' : ''">
+                  @if (row.inner) {
+                    <span aria-hidden="true" class="text-muted-foreground"
+                      >↳</span
+                    >
+                  }
+                  {{ partReference(row) }}</span
+                ></ng-template
+              >
+            </erp-record-list>
           </section>
           <section
             erpListPanel
@@ -155,15 +176,27 @@ interface PartRow {
             aria-labelledby="unit-delivered"
             [title]="t()('unitAsDelivered')"
           >
+            @let delivered = partRows(record.value.delivered, 'delivered');
             <erp-record-list
               [caption]="t()('unitAsDelivered')"
               [hideCaption]="true"
-              [rows]="partRows(record.value.delivered, 'delivered')"
+              [rows]="delivered"
               [columns]="partColumns()"
               [phoneSort]="false"
               [emptyText]="t()('unitNoParts')"
               key="key"
-            />
+            >
+              <ng-template [erpCellOf]="delivered" erpCell="sku" let-row
+                ><span [class]="row.inner ? 'inline-flex gap-1 ps-5' : ''">
+                  @if (row.inner) {
+                    <span aria-hidden="true" class="text-muted-foreground"
+                      >↳</span
+                    >
+                  }
+                  {{ partReference(row) }}</span
+                ></ng-template
+              >
+            </erp-record-list>
           </section>
           <section
             erpListPanel
@@ -171,10 +204,26 @@ interface PartRow {
             aria-labelledby="unit-history"
             [title]="t()('unitHistory')"
           >
+            @if (canRecord() && state.kind === 'unit') {
+              <div>
+                <erp-delivered-unit-service
+                  [unitId]="state.unit.id"
+                  [serialNumber]="state.unit.serial"
+                  [revision]="record.value.revision"
+                  [parts]="record.value.current"
+                  [text]="partText"
+                  [skuOf]="skuOf"
+                  (changed)="reload($event)"
+                />
+              </div>
+            }
+            @if (notice(); as message) {
+              <erp-feedback [message]="t()(message)" />
+            }
             <erp-record-list
               [caption]="t()('unitHistory')"
               [hideCaption]="true"
-              [rows]="record.value.changes"
+              [rows]="newestFirst(record.value.changes)"
               [emptyText]="t()('unitHistoryEmpty')"
               key="revision"
             >
@@ -182,32 +231,59 @@ interface PartRow {
                 [erpCellOf]="record.value.changes"
                 erpCell="date"
                 [label]="t()('unitChangeDate')"
-                [sortValue]="(row) => row.changedAt"
                 let-row
-                ><time [attr.datetime]="row.changedAt">{{
-                  format().instant(row.changedAt)
+                ><time [attr.datetime]="row.performedOn ?? row.changedAt">{{
+                  row.performedOn
+                    ? format().date(row.performedOn)
+                    : format().instant(row.changedAt)
                 }}</time></ng-template
               >
               <ng-template
                 [erpCellOf]="record.value.changes"
+                erpCell="kind"
+                [label]="t()('unitServiceKind')"
+                let-row
+                >{{
+                  row.kind ? t()(kindLabel(row.kind)) : t()('unitKindNone')
+                }}</ng-template
+              >
+              <ng-template
+                [erpCellOf]="record.value.changes"
                 erpCell="reason"
-                [label]="t()('unitChangeReason')"
+                [label]="t()('unitServiceText')"
                 let-row
                 >{{ row.reason }}</ng-template
               >
               <ng-template
                 [erpCellOf]="record.value.changes"
-                erpCell="removed"
-                [label]="t()('unitRemoved')"
+                erpCell="parts"
+                [label]="t()('unitChangeParts')"
                 let-row
-                >{{ partsText(row.removed) }}</ng-template
               >
+                @if (row.removed.length || row.installed.length) {
+                  <span class="grid gap-0.5">
+                    @for (line of partLines(row); track $index) {
+                      <span
+                        ><span class="text-muted-foreground"
+                          >{{ t()(line.label) }}:</span
+                        >
+                        {{ line.text }}</span
+                      >
+                    }
+                  </span>
+                } @else {
+                  –
+                }
+              </ng-template>
               <ng-template
                 [erpCellOf]="record.value.changes"
-                erpCell="installed"
-                [label]="t()('unitInstalled')"
+                erpCell="by"
+                [label]="t()('unitRecordedBy')"
                 let-row
-                >{{ partsText(row.installed) }}</ng-template
+                >{{ recordedBy(row.changedBy) }} ·
+                <time [attr.datetime]="row.changedAt">{{
+                  format().instant(row.changedAt)
+                }}</time></ng-template
               >
             </erp-record-list>
             @if (record.value.nextAfter !== null) {
@@ -292,6 +368,10 @@ export class DeliveredUnitPage {
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),
   );
+  protected readonly canRecord = computed(
+    () => !!this.api.grant()?.permissions.includes(deliveredUnitChange),
+  );
+  protected readonly notice = signal<Message | null>(null);
   protected readonly canOpenArticles = computed(() =>
     this.api.canSearchArticles(),
   );
@@ -360,14 +440,21 @@ export class DeliveredUnitPage {
         header: true,
         summary: 'reference',
         // Like article versions elsewhere: `NM-PLATE-12 · v1.1`.
-        value: (row) => (row.version ? `${row.sku} · ${row.version}` : row.sku),
-        sort: (row) => row.sku,
+        value: (row) => this.partReference(row),
+        sort: (row) => this.partReference(row.top ?? row),
       },
       {
         key: 'name',
         label: this.t()('unitPart'),
         summary: 'title',
         value: (row) => row.name,
+        sort: (row) => (row.top ?? row).name,
+      },
+      {
+        key: 'serial',
+        label: this.t()('unitServiceSerial'),
+        value: (row) => row.serial,
+        sort: (row) => (row.top ?? row).serial,
       },
       {
         key: 'quantity',
@@ -375,6 +462,7 @@ export class DeliveredUnitPage {
         numeric: true,
         summary: 'figure',
         value: (row) => row.quantity,
+        sort: (row) => (row.top ?? row).quantity,
       },
     ],
   );
@@ -388,6 +476,7 @@ export class DeliveredUnitPage {
       this.load.set({ kind: 'busy' });
       this.history.set(null);
       this.customerName.set(null);
+      this.notice.set(null);
       if (access.error || !this.api.credentialStillCurrent()) return;
       const controller = new AbortController();
       cleanup(() => controller.abort());
@@ -453,9 +542,16 @@ export class DeliveredUnitPage {
     this.history.set(history.kind === 'ok' ? history : { kind: history.kind });
     if (history.kind === 'ok')
       void this.describe(
-        [...history.value.delivered, ...history.value.current].map(
-          (part) => part.articleId,
-        ),
+        [
+          ...history.value.delivered,
+          ...history.value.current,
+          ...history.value.changes.flatMap((change) => [
+            ...change.removed,
+            ...change.installed,
+          ]),
+        ]
+          .flatMap((part) => [part, ...part.components])
+          .map((part) => part.articleId),
         context,
         signal,
       );
@@ -505,31 +601,125 @@ export class DeliveredUnitPage {
   }
 
   protected partRows(parts: readonly UnitPart[], list: string): PartRow[] {
-    return parts.map((part, index) => {
+    const row = (part: UnitPart, key: string, top: PartRow | null): PartRow => {
       const { sku, name, version } = this.partLabel(part);
       return {
-        key: `${list}-${index}`,
+        key,
         sku: sku ?? '–',
         name: name ?? this.t()('unitPartUnread'),
         version,
+        serial: part.serial ?? '',
         quantity: this.format().quantity(
           part.quantity.value,
           part.quantity.unit,
         ),
+        inner: !!top,
+        top,
       };
+    };
+    return parts.flatMap((part, index) => {
+      const outer = row(part, `${list}-${index}`, null);
+      return [
+        outer,
+        ...part.components.map((inner, at) =>
+          row(inner, `${list}-${index}-${at}`, outer),
+        ),
+      ];
     });
   }
 
-  protected partsText(parts: readonly UnitPart[]) {
-    if (!parts.length) return '–';
-    return parts
-      .map((part) => {
-        const { sku, version } = this.partLabel(part);
-        return `${this.format().quantity(part.quantity.value, part.quantity.unit)} ${
-          sku ?? this.t()('unitPartUnread')
-        }${version ? ` ${version}` : ''}`;
-      })
-      .join(', ');
+  protected partReference(row: PartRow) {
+    return row.version ? `${row.sku} · ${row.version}` : row.sku;
+  }
+
+  /** `NM-DRIVE · Drive module v1.0 · S/N D-17`, inner parts in brackets. */
+  protected readonly partText = (part: UnitPart): string => {
+    const { sku, name, version } = this.partLabel(part);
+    const numbered = !!part.serial || !!part.unitId;
+    return [
+      `${numbered ? '' : `${this.format().quantity(part.quantity.value, part.quantity.unit)} `}${
+        sku ?? this.t()('unitPartUnread')
+      }${name ? ` · ${name}` : ''}${version ? ` ${version}` : ''}`,
+      part.serial ? `S/N ${part.serial}` : null,
+      part.components.length
+        ? `(${part.components.map((inner) => this.partText(inner)).join(', ')})`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  };
+
+  protected readonly skuOf = (articleId: string) =>
+    this.articles().get(articleId)?.sku ?? null;
+
+  protected kindLabel(kind: NonNullable<UnitChange['kind']>) {
+    return unitKindLabel(kind);
+  }
+
+  /** Removed and installed parts; a numbered part taken out and put back
+   * with other inner parts reads as rebuilt, with what it holds now. */
+  protected partLines(change: UnitChange) {
+    const key = (part: UnitPart) =>
+      part.serial ? `${part.articleId}/${part.serial}` : null;
+    const rebuilt = new Set(
+      change.installed
+        .map(key)
+        .filter(
+          (value) =>
+            value && change.removed.some((part) => key(part) === value),
+        ),
+    );
+    const line = (label: Message, part: UnitPart) => ({
+      label,
+      text: this.partText(part),
+    });
+    return [
+      ...change.removed
+        .filter((part) => !rebuilt.has(key(part)))
+        .map((part) => line('unitRemoved', part)),
+      ...change.installed.map((part) =>
+        line(rebuilt.has(key(part)) ? 'unitRebuilt' : 'unitInstalled', part),
+      ),
+    ];
+  }
+
+  protected newestFirst(changes: readonly UnitChange[]) {
+    return [...changes].reverse();
+  }
+
+  // Inventory records only the actor ID; the session names only the
+  // current actor.
+  protected recordedBy(id: string) {
+    return id.toLowerCase() === this.api.actorId()?.toLowerCase()
+      ? this.t()('recordedByYou')
+      : this.t()('recordedByOther');
+  }
+
+  /** After an entry (or a refused stale one) read the unit again. */
+  protected async reload(why: 'recorded' | 'stale') {
+    const state = this.load();
+    if (state.kind !== 'unit') return;
+    const context = this.access().context;
+    const controller = new AbortController();
+    this.notice.set(
+      why === 'recorded' ? 'unitServiceRecorded' : 'unitServiceStale',
+    );
+    const history = await readUnitHistory(state.unit.id, {
+      headers: this.api.requestHeaders(),
+      signal: controller.signal,
+    });
+    if (!this.current(context, controller.signal) || this.load() !== state)
+      return;
+    this.history.set(history.kind === 'ok' ? history : { kind: history.kind });
+    if (history.kind === 'ok')
+      void this.describe(
+        history.value.changes
+          .flatMap((change) => [...change.removed, ...change.installed])
+          .flatMap((part) => [part, ...part.components])
+          .map((part) => part.articleId),
+        context,
+        controller.signal,
+      );
   }
 
   protected loadMessage(kind: Load['kind']): Message {

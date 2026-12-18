@@ -57,6 +57,7 @@ import {
   LucideUndo2,
   LucideUnlink,
   LucideUpload,
+  LucideWrench,
 } from '@lucide/angular';
 
 const icons = {
@@ -108,6 +109,7 @@ const icons = {
   save: LucideSave,
   search: LucideSearch,
   send: LucideSend,
+  service: LucideWrench,
   star: LucideStar,
   stop: LucideBan,
   undo: LucideUndo2,

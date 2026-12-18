@@ -45,6 +45,10 @@ import { BusinessDocuments, documentFragment } from './business-documents';
 import { ArticleFacts } from './article-facts';
 import { ArticleHistory } from './article-history';
 import { PageTabs } from './page-tabs';
+import {
+  canFindDeliveredUnits,
+  DeliveredUnitWhereUsed,
+} from './delivered-unit-where-used';
 import { ArticleVersions } from './article-versions';
 import { documentReadGrant } from './documents-api';
 import { Preferences } from './preferences';
@@ -336,6 +340,7 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
     ArticleHistory,
     PageTabs,
     ArticleVersions,
+    DeliveredUnitWhereUsed,
   ],
   template: `
     <erp-page-heading
@@ -540,6 +545,15 @@ export const confirmLeave: CanDeactivateFn<ProductRegistration> = (page) =>
           <erp-article-history id="history" [articleId]="record.id" />
         }
         @if (
+          section() === 'delivered' &&
+          canFindUnits() &&
+          record.id.toLowerCase() === id().toLowerCase()
+        ) {
+          <div [id]="'article-' + 'delivered'">
+            <erp-delivered-unit-where-used [articleId]="record.id" />
+          </div>
+        }
+        @if (
           canReadDocuments() && record.id.toLowerCase() === id().toLowerCase()
         ) {
           @for (article of [record]; track article.id) {
@@ -693,6 +707,9 @@ export class ProductDetail {
       this.canReadManagement() &&
       !!this.api.grant()?.permissions.includes(documentReadGrant),
   );
+  protected readonly canFindUnits = computed(() =>
+    canFindDeliveredUnits(this.api.grant()?.permissions),
+  );
   private readonly fragment = toSignal(this.route.fragment, {
     requireSync: true,
   });
@@ -727,6 +744,11 @@ export class ProductDetail {
         fragment: 'bom',
         label: t('articleBomTab'),
         shown: !!this.bomScope(this.resultArticle()?.sku ?? ''),
+      },
+      {
+        fragment: 'delivered',
+        label: t('unitWhereUsedTab'),
+        shown: this.canFindUnits(),
       },
       {
         fragment: 'documents',

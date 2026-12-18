@@ -1,5 +1,5 @@
 import { isSerialNumber } from './order-shipping-api';
-import { ownerRead, type OwnerCall } from './owner-client';
+import { ownerRead, ownerWrite, type OwnerCall } from './owner-client';
 import { receiptId } from './purchase-receipt-api';
 
 // Delivered units ("as built", erp4us#753): Inventory keeps one immutable
@@ -8,6 +8,7 @@ import { receiptId } from './purchase-receipt-api';
 // changes; the current state is the delivery plus those changes.
 export const deliveredUnitsRoute = '/delivered-units';
 export const deliveredUnitRead = 'inventory.instance.read';
+export const deliveredUnitChange = 'inventory.instance.change';
 
 const object = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -39,7 +40,7 @@ export interface DeliveredUnit {
   shippedAt: string;
 }
 
-function decodeUnit(raw: unknown, serial: string): DeliveredUnit | null {
+function decodeUnit(raw: unknown, serial?: string): DeliveredUnit | null {
   if (!object(raw)) return null;
   const {
     instance_id,
@@ -55,7 +56,8 @@ function decodeUnit(raw: unknown, serial: string): DeliveredUnit | null {
   const versioned = version_id !== undefined;
   if (
     !receiptId(instance_id) ||
-    serial_number !== serial ||
+    !isSerialNumber(serial_number) ||
+    (serial !== undefined && serial_number !== serial) ||
     !sku(raw['sku']) ||
     !receiptId(sales_order_id) ||
     !receiptId(shipment_id) ||
@@ -70,7 +72,7 @@ function decodeUnit(raw: unknown, serial: string): DeliveredUnit | null {
     return null;
   return {
     id: instance_id,
-    serial,
+    serial: serial_number,
     sku: raw['sku'] as string,
     articleId: (article_id as string | undefined) ?? null,
     version: versioned
@@ -97,12 +99,58 @@ export function readDeliveredUnits(serial: string, call: OwnerCall) {
   });
 }
 
+/** Where-used: the delivered units that contain an article (or one of its
+ * versions), directly or inside a numbered part, as delivered or now. */
+export interface UnitsContaining {
+  units: DeliveredUnit[];
+  /** All matches; only the newest 50 are listed. */
+  total: number;
+}
+
+export function findUnitsContaining(
+  filter: { articleId: string; versionId: string | null; current: boolean },
+  call: OwnerCall,
+) {
+  const query = new URLSearchParams({ contains_article_id: filter.articleId });
+  if (filter.versionId) query.set('contains_version_id', filter.versionId);
+  query.set('current', String(filter.current));
+  return ownerRead(
+    `/v1/inventory/instances?${query}`,
+    call,
+    (raw): UnitsContaining | null => {
+      if (!object(raw) || !Array.isArray(raw['items'])) return null;
+      if (raw['items'].length > 50) return null;
+      const units = raw['items'].map((item) => decodeUnit(item));
+      const total = raw['total'] ?? units.length;
+      return units.every(Boolean) &&
+        new Set(units.map((unit) => unit?.id)).size === units.length &&
+        Number.isSafeInteger(total) &&
+        (total as number) >= units.length
+        ? { units: units as DeliveredUnit[], total: total as number }
+        : null;
+    },
+  );
+}
+
+export const serviceKinds = [
+  'maintenance',
+  'repair',
+  'part_replaced',
+  'retrofit',
+  'inspection',
+] as const;
+export type ServiceKind = (typeof serviceKinds)[number];
+
 export interface UnitPart {
   articleId: string;
   versionId: string;
   quantity: { value: string; unit: string };
   /** A numbered part that is itself a delivered unit. */
   unitId: string | null;
+  /** A numbered bought part's own number, e.g. a drive. */
+  serial: string | null;
+  /** Parts inside a numbered part (one level only). */
+  components: UnitPart[];
 }
 
 export interface UnitChange {
@@ -110,6 +158,9 @@ export interface UnitChange {
   changedAt: string;
   changedBy: string;
   reason: string;
+  kind: ServiceKind | null;
+  /** `YYYY-MM-DD`, the day of the work; null when only recorded. */
+  performedOn: string | null;
   removed: UnitPart[];
   installed: UnitPart[];
 }
@@ -122,13 +173,25 @@ export interface UnitHistory {
   nextAfter: number | null;
 }
 
-function decodeParts(raw: unknown): UnitPart[] | null {
+const day = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+
+function decodeParts(raw: unknown, inner = false): UnitPart[] | null {
   if (raw === undefined) return [];
   if (!Array.isArray(raw) || raw.length > 50) return null;
   const parts: UnitPart[] = [];
   for (const item of raw) {
     if (!object(item)) return null;
-    const { article_id, version_id, quantity, instance_id } = item;
+    const { article_id, version_id, quantity, instance_id, serial_number } =
+      item;
+    // Only a numbered part holds parts, and only one level deep.
+    const components =
+      item['components'] === undefined ||
+      (!inner && serial_number !== undefined)
+        ? decodeParts(item['components'], true)
+        : null;
     if (
       !receiptId(article_id) ||
       !receiptId(version_id) ||
@@ -139,7 +202,9 @@ function decodeParts(raw: unknown): UnitPart[] | null {
       ) ||
       typeof quantity['unit'] !== 'string' ||
       !/^[A-Z][A-Z0-9_-]{0,15}$/.test(quantity['unit']) ||
-      (instance_id !== undefined && !receiptId(instance_id))
+      (instance_id !== undefined && !receiptId(instance_id)) ||
+      (serial_number !== undefined && !isSerialNumber(serial_number)) ||
+      !components
     )
       return null;
     parts.push({
@@ -147,6 +212,8 @@ function decodeParts(raw: unknown): UnitPart[] | null {
       versionId: version_id,
       quantity: { value: quantity['value'], unit: quantity['unit'] },
       unitId: (instance_id as string | undefined) ?? null,
+      serial: (serial_number as string | undefined) ?? null,
+      components,
     });
   }
   return parts;
@@ -157,7 +224,7 @@ function decodeChange(raw: unknown): UnitChange | null {
   const { revision, changed_at, changed_by, command } = raw;
   const removed = decodeParts(command['removed']);
   const installed = decodeParts(command['installed']);
-  const reason = command['reason'];
+  const { reason, kind, performed_on } = command;
   return Number.isSafeInteger(revision) &&
     (revision as number) >= 1 &&
     instant(changed_at) &&
@@ -165,6 +232,8 @@ function decodeChange(raw: unknown): UnitChange | null {
     typeof reason === 'string' &&
     reason.length >= 1 &&
     reason.length <= 500 &&
+    (kind === undefined || serviceKinds.includes(kind as ServiceKind)) &&
+    (performed_on === undefined || day(performed_on)) &&
     removed &&
     installed
     ? {
@@ -172,6 +241,8 @@ function decodeChange(raw: unknown): UnitChange | null {
         changedAt: changed_at,
         changedBy: changed_by,
         reason,
+        kind: (kind as ServiceKind | undefined) ?? null,
+        performedOn: (performed_on as string | undefined) ?? null,
         removed,
         installed,
       }
@@ -182,7 +253,7 @@ function decodeChange(raw: unknown): UnitChange | null {
 export function readUnitHistory(unitId: string, call: OwnerCall, after = 0) {
   const query = after ? `?after_revision=${after}` : '';
   return ownerRead(
-    `/v1/inventory/instances/${encodeURIComponent(unitId)}/changes${query}`,
+    changesPath(unitId) + query,
     call,
     (raw): UnitHistory | null => {
       if (!object(raw) || !Array.isArray(raw['items'])) return null;
@@ -206,5 +277,56 @@ export function readUnitHistory(unitId: string, call: OwnerCall, after = 0) {
           }
         : null;
     },
+  );
+}
+
+const changesPath = (unitId: string) =>
+  `/v1/inventory/instances/${encodeURIComponent(unitId)}/changes`;
+
+export interface ServiceEntry {
+  commandId: string;
+  expectedRevision: number;
+  reason: string;
+  kind: ServiceKind;
+  performedOn: string;
+  removed: UnitPart[];
+  installed: UnitPart[];
+}
+
+const encodePart = (part: UnitPart): Record<string, unknown> => ({
+  article_id: part.articleId,
+  version_id: part.versionId,
+  quantity: part.quantity,
+  ...(part.unitId ? { instance_id: part.unitId } : {}),
+  ...(part.serial ? { serial_number: part.serial } : {}),
+  ...(part.components.length
+    ? { components: part.components.map(encodePart) }
+    : {}),
+});
+
+/** Appends one service entry. A stale revision, a part that is no longer
+ * installed or a number already in the unit answers `conflict`. */
+export function recordServiceEntry(
+  unitId: string,
+  entry: ServiceEntry,
+  call: OwnerCall,
+) {
+  return ownerWrite(
+    changesPath(unitId),
+    {
+      command_id: entry.commandId,
+      expected_revision: entry.expectedRevision,
+      reason: entry.reason,
+      kind: entry.kind,
+      performed_on: entry.performedOn,
+      ...(entry.removed.length
+        ? { removed: entry.removed.map(encodePart) }
+        : {}),
+      ...(entry.installed.length
+        ? { installed: entry.installed.map(encodePart) }
+        : {}),
+    },
+    call,
+    decodeChange,
   );
 }
