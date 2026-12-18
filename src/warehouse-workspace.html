@@ -363,10 +363,7 @@
         @if (stock(); as result) {
           @if (result.kind === 'ok') {
             <p>
-              <strong
-                >{{ result.value.sku }} ·
-                {{ result.value.revision ?? t()('stockNoRevision') }}</strong
-              >
+              <strong>{{ result.value.sku }}</strong>
               ·
               {{
                 result.value.location_id
@@ -429,20 +426,6 @@
             } @else {
               <p role="status">{{ t()('warehouseNoBalance') }}</p>
             }
-            @if (canCorrect()) {
-              <p>
-                <a
-                  [routerLink]="stockCorrectionRoute"
-                  [queryParams]="{
-                    sku: result.value.sku,
-                    revision: result.value.revision ?? undefined,
-                    tenant: scopeQuery()?.tenant,
-                    organization: scopeQuery()?.organization,
-                  }"
-                  >{{ t()('stockCorrect') }}</a
-                >
-              </p>
-            }
           } @else {
             <erp-feedback
               [message]="
@@ -479,11 +462,7 @@
               {{ t()('warehouseLayoutRevision') }}
               {{ review.body.expected_revision }}
             </p>
-            <p>
-              {{ review.query.sku }} ·
-              {{ review.query.revision ?? t()('stockNoRevision') }} ·
-              {{ review.quantity }} EA
-            </p>
+            <p>{{ review.query.sku }} · {{ review.quantity }} EA</p>
             <dl>
               <dt>{{ t()('warehouseSource') }}</dt>
               <dd>
@@ -543,21 +522,48 @@
         } @else if (!editor()) {
           @if (reversal()) {
             <ng-container [ngTemplateOutlet]="movementForm" />
-          } @else if (canPrepare()) {
-            <button
-              type="button"
-              class="secondary"
-              [disabled]="busy()"
-              [attr.aria-expanded]="movementFormOpen()"
-              aria-controls="warehouse-movement-form"
-              (click)="movementFormOpen.update((open) => !open)"
-            >
-              <erp-action-icon action="review" />
-              {{ t()('warehousePrepare') }}
-            </button>
-            <div id="warehouse-movement-form" [hidden]="!movementFormOpen()">
-              <ng-container [ngTemplateOutlet]="movementForm" />
-            </div>
+          } @else {
+            @let opened = stock();
+            @let correctable = canCorrect() && opened?.kind === 'ok';
+            @if (canPrepare() || correctable) {
+              <div class="flex flex-wrap items-center gap-2">
+                @if (canPrepare()) {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    [disabled]="busy()"
+                    [attr.aria-expanded]="movementFormOpen()"
+                    aria-controls="warehouse-movement-form"
+                    (click)="movementFormOpen.update((open) => !open)"
+                  >
+                    <erp-action-icon action="review" />
+                    {{ t()('warehousePrepare') }}
+                  </button>
+                }
+                @if (correctable && opened?.kind === 'ok') {
+                  <a
+                    hlmBtn
+                    variant="outline"
+                    [routerLink]="stockCorrectionRoute"
+                    [queryParams]="{
+                      sku: opened.value.sku,
+                      revision: opened.value.revision ?? undefined,
+                      tenant: scopeQuery()?.tenant,
+                      organization: scopeQuery()?.organization,
+                    }"
+                  >
+                    <erp-action-icon action="edit" />
+                    {{ t()('stockCorrect') }}
+                  </a>
+                }
+              </div>
+            }
+            @if (canPrepare()) {
+              <div id="warehouse-movement-form" [hidden]="!movementFormOpen()">
+                <ng-container [ngTemplateOutlet]="movementForm" />
+              </div>
+            }
           }
         }
         <ng-template #movementForm>
@@ -698,8 +704,7 @@
                     <dt>{{ t()('warehouseSku') }}</dt>
                     <dd>
                       @if ('sku' in row.item) {
-                        {{ row.item.sku }} ·
-                        {{ row.item.revision ?? t()('stockNoRevision') }}
+                        {{ row.item.sku }}
                       } @else {
                         <code>{{ row.item.article_id }}</code>
                       }

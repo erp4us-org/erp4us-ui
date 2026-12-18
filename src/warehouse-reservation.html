@@ -14,8 +14,7 @@
     @if (evidence(); as balance) {
       <p>
         {{ binName(balance.value.location_id) }} · {{ balance.value.sku }} ·
-        {{ balance.value.revision ?? t()('stockNoRevision') }}
-        · {{ t()('warehouseLayoutRevision') }} {{ balance.layoutRevision }}
+        {{ t()('warehouseLayoutRevision') }} {{ balance.layoutRevision }}
       </p>
       @if (balance.value.total; as total) {
         <dl aria-label="EA">
@@ -107,10 +106,7 @@
           {{ t()('warehouseLayoutRevision') }}
           {{ review.body.expected_revision }}
         </p>
-        <p>
-          {{ review.evidence.article.name }} · {{ review.body.sku }} ·
-          {{ review.body.revision ?? t()('stockNoRevision') }}
-        </p>
+        <p>{{ review.evidence.article.name }} · {{ review.body.sku }}</p>
         <p>
           {{ t()('locatedQuantity') }}: {{ review.body.quantity }} EA ·
           {{ review.body.business_reference }}
@@ -125,8 +121,7 @@
       } @else {
         <p>
           {{ binName(review.allocation.location_id) }} ·
-          {{ review.allocation.sku }} ·
-          {{ review.allocation.revision ?? t()('stockNoRevision') }}
+          {{ review.allocation.sku }}
         </p>
         <p>
           {{ t()('locatedAllocated') }}: {{ review.allocation.allocated }} EA ·
@@ -211,7 +206,7 @@
         @if (article()?.name; as name) {
           {{ name }} ·
         }
-        {{ saved.sku }} · {{ saved.revision ?? t()('stockNoRevision') }}
+        {{ saved.sku }}
       </p>
       <dl>
         <dt>{{ t()('locatedQuantity') }}</dt>

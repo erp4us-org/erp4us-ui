@@ -424,8 +424,9 @@ export class WarehouseWorkspace {
           key: 'sku',
           label: t('warehouseStockArticle'),
           header: true,
-          value: (row) =>
-            `${row.sku} · ${row.revision ?? t('stockNoRevision')}`,
+          // Stock rows carry no article version; the version split is
+          // shown on the opened row.
+          value: (row) => row.sku,
           sort: (row) => row.sku,
         },
         {

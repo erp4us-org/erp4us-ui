@@ -50,6 +50,7 @@ import type { Stock } from './warehouse-api';
             <erp-record-list
               [caption]="t()('warehouseVersionPool') + ' · EA'"
               [rows]="result.rows"
+              [phoneSort]="false"
               key="id"
             >
               <ng-template
