@@ -55,6 +55,7 @@ import { salesOrderDe, salesOrderEn } from './sales-order-messages';
 import { releaseUpdateDe, releaseUpdateEn } from './release-update-messages';
 import { mailDe, mailEn } from './mail-messages';
 import { articleVersionDe, articleVersionEn } from './article-version-messages';
+import { deliveredUnitDe, deliveredUnitEn } from './delivered-unit-messages';
 import {
   orderPurchasingDe,
   orderPurchasingEn,
@@ -111,6 +112,7 @@ const en = {
   ...releaseUpdateEn,
   ...mailEn,
   ...articleVersionEn,
+  ...deliveredUnitEn,
   ...orderShippingEn,
   ...workspaceAssistantEn,
   ...logsV2En,
@@ -896,6 +898,7 @@ const en = {
   noPlanningGrant:
     'Sign in with permission to view manufacturing plans in this organization.',
   planningProduct: 'Article and revision',
+  salesArticleVersion: 'Article and version',
   planningPieces: 'Pieces',
   calculatePlan: 'Calculate gross needs',
   structure: 'Bill of materials',
@@ -1612,6 +1615,7 @@ const de: typeof en = {
   ...releaseUpdateDe,
   ...mailDe,
   ...articleVersionDe,
+  ...deliveredUnitDe,
   ...orderShippingDe,
   ...workspaceAssistantDe,
   ...logsV2De,
@@ -2437,6 +2441,7 @@ const de: typeof en = {
   noPlanningGrant:
     'Melde dich mit Leseberechtigung für die Fertigungsplanung dieser Organisation an.',
   planningProduct: 'Artikel und Revision',
+  salesArticleVersion: 'Artikel und Version',
   planningPieces: 'Stück',
   calculatePlan: 'Bruttobedarf berechnen',
   structure: 'Stückliste',

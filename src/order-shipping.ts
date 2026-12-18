@@ -13,7 +13,10 @@ import {
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { FormArray, FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
+import { deliveredUnitRead, deliveredUnitsRoute } from './delivered-unit-api';
+import { recordScopeQuery } from './record-links';
 import type { Message } from './messages';
 import {
   orderShippingGrants as grants,
@@ -78,6 +81,7 @@ const maxSerials = 200;
     StatusLabel,
     RecordCell,
     RecordList,
+    RouterLink,
   ],
   template: `
     <section
@@ -127,12 +131,33 @@ const maxSerials = 200;
                         </div>
                       }
                       @if (line.serialNumbers.length) {
-                        <small class="block text-muted-foreground">{{
-                          t()('orderShippingSerialList').replace(
-                            '{serials}',
-                            line.serialNumbers.join(', ')
-                          )
-                        }}</small>
+                        @if (unitQuery(); as query) {
+                          <small class="block text-muted-foreground"
+                            >{{
+                              t()('orderShippingSerialList').replace(
+                                '{serials}',
+                                ''
+                              )
+                            }}
+                            @for (
+                              serial of line.serialNumbers;
+                              track serial;
+                              let last = $last
+                            ) {
+                              <a
+                                [routerLink]="[deliveredUnits, serial]"
+                                [queryParams]="query"
+                                >{{ serial }}</a>{{ last ? '' : ', ' }}
+                            }
+                          </small>
+                        } @else {
+                          <small class="block text-muted-foreground">{{
+                            t()('orderShippingSerialList').replace(
+                              '{serials}',
+                              line.serialNumbers.join(', ')
+                            )
+                          }}</small>
+                        }
                       }
                     </li>
                   }
@@ -387,6 +412,15 @@ const maxSerials = 200;
 })
 export class OrderShipping {
   private readonly api = inject(ArticleApi);
+  protected readonly deliveredUnits = deliveredUnitsRoute;
+  // Shipped serial numbers open their delivered unit when Inventory lets
+  // this session read units.
+  protected readonly unitQuery = computed(() => {
+    const grant = this.api.grant();
+    return grant?.permissions.includes(deliveredUnitRead)
+      ? recordScopeQuery(grant)
+      : undefined;
+  });
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly String = String;

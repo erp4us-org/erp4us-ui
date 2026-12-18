@@ -139,6 +139,8 @@ import {
   productionRunRoute,
 } from './production-run-ref';
 import { ShipmentReview, ShipmentReviewGuide } from './shipment-review';
+import { DeliveredUnitGuide, DeliveredUnitPage } from './delivered-unit';
+import { deliveredUnitsRoute } from './delivered-unit-api';
 import {
   articleSearchRoute,
   assignmentSearchRoute,
@@ -558,6 +560,11 @@ const registration: ShellRegistration = {
       component: ShipmentReviewGuide,
     },
     {
+      id: 'delivered-unit-guide',
+      title: 'deliveredUnit',
+      component: DeliveredUnitGuide,
+    },
+    {
       id: 'purchase-supply-guide',
       title: 'purchaseSupplyGuide',
       component: PurchaseSupplyGuide,
@@ -663,6 +670,11 @@ const routes: Routes = [
     path: `${goodsReceiptRoute.slice(1)}/:id/:receipt`,
     loadComponent: loadGoodsReceipt,
     data: { module: 'inventory', panel: receiptHelp },
+  },
+  {
+    path: `${deliveredUnitsRoute.slice(1)}/:serial`,
+    component: DeliveredUnitPage,
+    data: { module: 'inventory', panel: 'delivered-unit-guide' },
   },
   {
     path: kanbanRoute.slice(1),

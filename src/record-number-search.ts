@@ -12,10 +12,12 @@ import {
   salesQuotationsRoute,
 } from './sales-quotation-api';
 
-export type RecordNumberKind = 'quotation' | 'sales-order' | 'purchase-order';
+type NumberKind = 'quotation' | 'sales-order' | 'purchase-order';
+/** Hits by business number, and delivered units by exact serial number. */
+export type RecordNumberKind = NumberKind | 'delivered-unit';
 
 export interface RecordNumberQuery {
-  kind: RecordNumberKind;
+  kind: NumberKind;
   // What was typed, normalized: `SQ-0000` matches every number it starts.
   prefix: string;
   // The one number the digits name once padded, such as SQ-00000012.
@@ -40,6 +42,7 @@ export const recordNumberTitles: Record<RecordNumberKind, Message> = {
   quotation: 'salesQuotations',
   'sales-order': 'salesOrders',
   'purchase-order': 'purchaseDirectory',
+  'delivered-unit': 'deliveredUnits',
 };
 
 // Business numbers typed into the Workspace search: SQ-, SO- or PO- with
@@ -66,7 +69,7 @@ const shown = 4;
 // Hits never claim a complete search.
 export async function readRecordHits(
   query: RecordNumberQuery,
-  can: Record<RecordNumberKind, boolean>,
+  can: Record<NumberKind, boolean>,
   scope: Record<string, string>,
   headers: Record<string, string>,
   signal: AbortSignal,

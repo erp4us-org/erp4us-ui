@@ -79,6 +79,12 @@ import { importAccept, importGrants } from './master-data-import-api';
 import { WorkspaceAssistant } from './workspace-assistant';
 import { WorkspaceAttentionFeed } from './workspace-attention';
 import { WorkspaceRecords } from './workspace-records';
+import {
+  deliveredUnitRead,
+  deliveredUnitsRoute,
+  readDeliveredUnits,
+  serialSearchTerm,
+} from './delivered-unit-api';
 import { validAssistantQuestion } from './workspace-assistant-api';
 import {
   missingWorkspaceField,
@@ -2045,7 +2051,10 @@ export class WorkspaceGoalInput {
       });
       return;
     }
-    const [articles, partners, classes] = await Promise.all([
+    const serial = this.api.grant()?.permissions.includes(deliveredUnitRead)
+      ? serialSearchTerm(query)
+      : null;
+    const [articles, partners, classes, units] = await Promise.all([
       this.api.canSearchArticles()
         ? readArticleCatalog(
             { kind: 'search', query },
@@ -2075,6 +2084,10 @@ export class WorkspaceGoalInput {
             query,
           ).catch(() => null)
         : null,
+      // A serial number opens its delivered unit; Inventory matches exactly.
+      serial
+        ? readDeliveredUnits(serial, { headers, signal: request.signal })
+        : null,
     ]);
     if (
       request.signal.aborted ||
@@ -2082,6 +2095,20 @@ export class WorkspaceGoalInput {
       !this.api.credentialStillCurrent()
     )
       return;
+    const unitScope = recordScopeQuery(this.api.grant()) ?? {};
+    const unitHits: RecordHit[] =
+      units?.kind === 'ok'
+        ? units.value.slice(0, 4).map((unit) => ({
+            kind: 'delivered-unit',
+            number: this.t()('unitSerial').replace('{serial}', unit.serial),
+            detail: [unit.sku, unit.version?.label].filter(Boolean).join(' · '),
+            route: [deliveredUnitsRoute, unit.serial],
+            query:
+              units.value.length > 1
+                ? { ...unitScope, unit: unit.id }
+                : unitScope,
+          }))
+        : [];
     const articleItems =
       articles && 'page' in articles ? articles.page.items : [];
     const partnerItems = partners?.kind === 'ready' ? partners.items : [];
@@ -2091,8 +2118,8 @@ export class WorkspaceGoalInput {
       articlesMore: articleItems.length > 4,
       partners: partnerItems.slice(0, 4),
       partnersMore: partnerItems.length > 4,
-      records: [],
-      recordsMore: false,
+      records: unitHits,
+      recordsMore: units?.kind === 'ok' && units.value.length > 4,
       classes: classes?.kind === 'ready' ? classes.value.matches : [],
     });
   }
