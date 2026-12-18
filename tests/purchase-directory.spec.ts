@@ -168,7 +168,9 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
   const main = page.getByRole('main');
   const today = main.getByRole('region', { name: 'Today' });
   await expect(
-    main.getByRole('heading', { name: 'Hello, Alex Meyer!' }),
+    main.getByRole('heading', {
+      name: /^Good (morning|afternoon|evening), Alex$/,
+    }),
   ).toBeVisible();
   await expect(today.getByRole('link')).toHaveCount(1);
   const link = today.getByRole('link', {
@@ -248,21 +250,20 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
   await expect(favorites).toBeVisible();
   await selectCompanyScope(picker, tenant, otherOrganization);
   await expect.poll(() => scopes.at(-1)).toBe(otherOrganization);
-  await expect(today).toHaveCount(0);
+  await expect(today).toContainText('Nothing needs your attention right now.');
+  await expect(today.getByRole('link')).toHaveCount(0);
   await expect(main).not.toContainText(number);
   await openWorkspaceSearch(page);
   await expect(options).toHaveCount(0);
   await closeWorkspaceSearch(page);
   response = 503;
   await selectCompanyScope(picker, tenant, organization);
-  await expect(today).toContainText('Could not load today');
+  await expect(today).toContainText('Some counts could not be loaded.');
   await expect(main).not.toContainText(number);
   response = 403;
-  await today
-    .getByRole('button', { name: 'Retry purchase order read' })
-    .click();
-  await expect(today).toContainText('You need permission');
-  await expect(today.getByRole('link')).toHaveCount(0);
+  await today.getByRole('button', { name: 'Try again' }).click();
+  // A denied count is not zero: Today says nothing rather than "nothing".
+  await expect(today).toHaveCount(0);
   await openWorkspaceSearch(page);
   await expect(options).toHaveCount(0);
   await closeWorkspaceSearch(page);

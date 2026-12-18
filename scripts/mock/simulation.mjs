@@ -1436,6 +1436,21 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         return send(response, result.status, result.json);
       });
     const purchasingAccess = orderPurchasingPermission(method, path);
+    // An empty company has nothing to reorder; Today shows that as zero.
+    if (
+      purchasingAccess &&
+      get &&
+      path === '/v1/procurement/reorder-proposal' &&
+      (activeMode === 'empty' || grant.tenant_id !== tenant)
+    )
+      return scoped(purchasingAccess, () =>
+        reply({
+          complete: true,
+          articles: [],
+          purchase_orders: [],
+          unresolved: [],
+        }),
+      );
     if (
       purchasingAccess &&
       activeMode !== 'empty' &&

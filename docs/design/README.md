@@ -6,8 +6,10 @@ This is the UI repository's reference for [the integrated Workspace](https://git
 
 Use the single search at the top for records, questions and the assistant.
 Lists lend it [their search context](../../src/page-search.ts). Choosing a
-reference returns you to the field you were filling. **Today** links to
-filtered lists; a single order may need attention for more than one reason.
+reference returns you to the field you were filling. The start page greets
+by first name. **Today** lists counts from each area the user may read, each
+with an icon and a link to the filtered list; a single order may need
+attention for more than one reason. With nothing open it says so in one line.
 
 The [sidebar](../../src/shell-sidebar.ts) holds modules and their text entries.
 The collapsed rail opens a popover. On phones **Menu** opens the same tree in a

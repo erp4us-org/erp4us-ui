@@ -65,7 +65,6 @@ import type { ModuleManifest } from './navigation';
 import { SearchHabits, searchDestinations } from './search-habits';
 import { SearchRanking } from './search-ranking';
 import { Preferences } from './preferences';
-import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { recordLinkScope, recordScopeQuery } from './record-links';
 import {
   readRecordHits,
@@ -568,7 +567,7 @@ function requestedArticleTerm(text: string) {
             @if (!input.value.trim() && !pageScoped()) {
               <details
                 class="group shortcuts"
-                [open]="!items().length && !attention.request()"
+                [open]="!items().length && !attention.enabled()"
               >
                 <summary>{{ t()('workspaceWorkflowLinks') }}</summary>
                 <ng-content />
@@ -1375,24 +1374,18 @@ export class WorkspaceGoalInput {
       );
     }
     if (this.showSuggestions()) {
-      const request = this.pageScoped() ? null : this.attention.request();
-      const today = request ? this.attention.response() : null;
-      if (
-        request &&
-        today?.kind === 'ok' &&
-        this.navigation.hasDestination('purchase-orders')
-      ) {
+      const today = this.pageScoped() ? [] : this.attention.today().items;
+      if (today.length)
         add(
           'today',
           t('attentionToday'),
-          today.value.map(({ count, view, label }) => ({
+          today.map(({ count, label, route, query }) => ({
             kind: 'task',
             title: `${count.toLocaleString(this.preferences.locale())} ${t(label)}`,
-            route: [purchaseDirectoryRoute],
-            query: { ...request.query, view },
+            route: [route],
+            query,
           })),
         );
-      }
       const path = this.url().split(/[?#]/u)[0];
       const [favorites, recent] = this.records.suggestions(
         path,

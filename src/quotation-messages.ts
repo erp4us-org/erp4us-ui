@@ -51,6 +51,7 @@ export const quotationEn = {
   quotationIdConflict:
     'Sales already holds a different quotation with this ID. Save again to use a new one.',
   quotationAnyStatus: 'Any status',
+  quotationExpiringSoon: 'Expires within 7 days',
   quotationSearchLoaded:
     'Search and status filters apply to all quotations loaded so far. Use the right arrow to load more when the list is incomplete.',
   quotationsUnavailable: 'Sales quotations could not be read.',
@@ -178,6 +179,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationIdConflict:
     'Sales führt bereits ein anderes Angebot mit dieser ID. Erneut speichern, um eine neue zu verwenden.',
   quotationAnyStatus: 'Alle Status',
+  quotationExpiringSoon: 'Läuft in 7 Tagen ab',
   quotationSearchLoaded:
     'Suche und Statusfilter berücksichtigen alle bisher geladenen Angebote. Ist die Liste unvollständig, lädst du mit dem Pfeil nach rechts weitere Angebote.',
   quotationsUnavailable: 'Angebote konnten nicht gelesen werden.',

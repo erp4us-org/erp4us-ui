@@ -236,7 +236,7 @@ export function createQuotationScenario(
           ],
           '2',
         ),
-        ...issued('SQ-00000005', 2, now + 21 * day, now - 2 * day),
+        ...issued('SQ-00000005', 2, now + 5 * day, now - 2 * day),
       },
       {
         id: '50000000-0000-4000-8000-000000000005',
