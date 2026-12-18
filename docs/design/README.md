@@ -90,6 +90,4 @@ Use [the UI audit](../ui-audit-31.md) for baseline comparisons. For a material v
 
 ## Sources
 
-Use [SAP Fiori](https://www.sap.com/design-system/fiori-design-web/v1-154/discover/sap-products/sap-s4hana-only/best-practices-for-designing-sap-fiori-apps) for enterprise page patterns, [Fluent 2](https://fluent2.microsoft.design/layout) for layout, [Carbon](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines) for table guidance, [Nielsen's heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) for feedback and recovery, [WCAG 2.2](https://www.w3.org/TR/WCAG22/) for accessibility, and [HAX](https://www.microsoft.com/en-us/haxtoolkit/ai-guidelines/) and [People + AI](https://pair.withgoogle.com/guidebook-v2/) for human control of assistance.
-
-Linear, Notion, Stripe, GitHub, Figma, ChatGPT, Raycast and Vercel inform ideas such as focused layouts, durable links and contextual tools. These are references to their respective products; ERP4US uses its own layouts, tokens and assets.
+Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) for accessibility and established usability heuristics for feedback, error recovery and keeping people in control of assistance. ERP4US uses its own layouts, tokens and assets; this guide and AGENTS.md describe them without reference to other products.
