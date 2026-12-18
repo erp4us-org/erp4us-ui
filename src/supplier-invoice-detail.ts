@@ -1,3 +1,4 @@
+import { MailConversation } from './mail-conversation';
 import {
   Component,
   computed,
@@ -102,6 +103,7 @@ const marks: Record<string, readonly string[]> = {
 // commands at the invoice's revision; nothing is posted.
 @Component({
   imports: [
+    MailConversation,
     ActionIcon,
     Feedback,
     HlmAlertImports,
@@ -499,6 +501,12 @@ const marks: Record<string, readonly string[]> = {
             </dd>
           </dl>
         </section>
+        <erp-mail-conversation
+          id="supplier-invoice-mail"
+          sectionId="supplier-invoice-mail"
+          [reference]="{ kind: 'supplier-invoice', id: saved.id }"
+          [partnerId]="saved.check.purchaseOrder?.supplier?.id ?? null"
+        />
         <details class="record-provenance">
           <summary>{{ t()('siId') }}</summary>
           <p>

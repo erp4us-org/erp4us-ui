@@ -1,197 +1,141 @@
 import { expect, test, type Page } from '@playwright/test';
+import { createMailScenario, mailPermission } from '../scripts/mock/mail.mjs';
 import { openFixtureWorkspace } from './walkthrough/fixture';
 
-// Administration → Mail (erp4us#727): mailbox status and the connection
-// test. Synthetic data only.
+// Administration → Mail (erp4us#820): the company's mailboxes with their
+// purposes, the connection test and the mailbox dialog. Synthetic data only.
 const visit = (page: Page, path: string) =>
   page.evaluate((target) => {
     history.pushState(null, '', target);
     dispatchEvent(new PopStateEvent('popstate'));
   }, path);
 
-test('fixture: the mailbox status and an explicit connection test', async ({
+test('fixture: an administrator tests, switches off and adds mailboxes', async ({
   page,
   baseURL,
 }) => {
-  let tests = 0;
+  const mail = createMailScenario(new Date().toISOString().slice(0, 10));
+  const saved: unknown[] = [];
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
-    ['documents.mail.read', 'documents.mailbox.manage'],
+    [
+      'documents.mail.read',
+      'documents.mail.configure',
+      'documents.mailbox.manage',
+    ],
     (route, url) => {
-      if (url.pathname === '/v1/documents/mailbox')
-        return route.fulfill({
-          json: {
-            configured: true,
-            imap: {
-              host: 'imap.example.com',
-              port: 993,
-              tls: 'tls',
-              user: 'office@example.com',
-            },
-            smtp: {
-              host: 'smtp.example.com',
-              port: 587,
-              tls: 'starttls',
-              user: 'office@example.com',
-              from: 'office@example.com',
-            },
-            last_poll_at: '2026-12-16T08:00:00Z',
-            last_success_at: '2026-12-16T07:00:00Z',
-            last_error: 'The inbox did not answer in time.',
-          },
-        });
-      if (url.pathname === '/v1/documents/mailbox/test') {
-        tests += 1;
-        return route.fulfill({
-          json: {
-            imap: { ok: true, error: null },
-            smtp: { ok: false, error: 'The server refused the password.' },
-          },
-        });
-      }
-      return undefined;
+      const method = route.request().method();
+      if (!mailPermission(method, url.pathname)) return undefined;
+      const body =
+        method === 'GET' ? undefined : route.request().postDataJSON();
+      if (method === 'POST' && url.pathname === '/v1/documents/mailboxes')
+        saved.push(body);
+      const result = mail(method, url.pathname, url.searchParams, body);
+      return route.fulfill({ status: result.status, json: result.json });
     },
   );
   await visit(page, '/administration/mail');
   const main = page.getByRole('main');
-  const inbox = main.getByRole('region', { name: 'Inbox (IMAP)' });
-  await expect(inbox).toContainText('imap.example.com:993');
-  await expect(inbox).toContainText('INBOX');
-  await expect(main).toContainText('The inbox did not answer in time.');
-  expect(tests).toBe(0);
-  await main.getByRole('button', { name: 'Test connection' }).click();
-  await expect(inbox).toContainText('Works');
-  const sending = main.getByRole('region', { name: /Sending \(SMTP\)/ });
-  await expect(sending).toContainText('Does not work');
-  await expect(sending).toContainText('The server refused the password.');
-  expect(tests).toBe(1);
+  const list = main.getByRole('table', { name: 'Mailboxes' });
+  const sales = list.getByRole('row', { name: /vertrieb@novamotion\.example/ });
+  const buying = list.getByRole('row', { name: /einkauf@novamotion\.example/ });
+  await expect(sales).toContainText('Sales');
+  await expect(sales).toContainText('General');
+  await expect(buying).toContainText('Incoming invoices');
+  await expect(buying).toContainText('did not answer');
+  await expect(main).toContainText(
+    'their mail goes through the general mailbox: Service.',
+  );
+  await expect(main).not.toContainText('password');
+
+  await buying
+    .getByRole('button', { name: 'Test connection: Einkauf' })
+    .click();
+  await expect(main).toContainText(/Einkauf – receiving: does not work/);
+  await sales.getByRole('button', { name: 'Switch off: Vertrieb' }).click();
+  await expect(sales).toContainText('Off');
+
+  await main.getByRole('button', { name: 'Add mailbox' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add mailbox' });
+  await dialog.getByLabel('Name').fill('Service');
+  await dialog.getByRole('checkbox', { name: 'Service' }).click();
+  const inbox = dialog.getByRole('group', { name: 'Receiving (IMAP)' });
+  const outbox = dialog.getByRole('group', { name: 'Sending (SMTP)' });
+  await inbox.getByLabel('Server').fill('imap.example.com');
+  await inbox.getByLabel('User').fill('service@novamotion.example');
+  await inbox.getByLabel('Password').fill('wrong');
+  await outbox.getByLabel('Server').fill('smtp.example.com');
+  await outbox.getByLabel('User').fill('service@novamotion.example');
+  await outbox.getByLabel('Password').fill('synthetic-secret');
+  await outbox.getByLabel('Sender address').fill('service@novamotion.example');
+  await dialog.getByRole('button', { name: 'Save mailbox' }).click();
+  await expect(dialog).toContainText('Not saved: Receiving (IMAP)');
+  await inbox.getByLabel('Password').fill('synthetic-secret');
+  await dialog.getByRole('button', { name: 'Save mailbox' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(main).toContainText('The mailbox was saved.');
+  await expect(
+    list.getByRole('row', { name: /service@novamotion\.example/ }),
+  ).toContainText('Service');
+  expect(saved).toHaveLength(2);
+  expect(saved[1]).toMatchObject({ name: 'Service', purposes: ['service'] });
   expect(unexpected).toEqual([]);
 });
 
-const endpoint = {
-  host: 'imap.example.com',
-  port: 993,
-  tls: 'tls',
-  user: 'office@example.com',
-  password_set: true,
-};
-const status = {
-  configured: true,
-  imap: null,
-  smtp: null,
-  last_poll_at: null,
-  last_success_at: null,
-  last_error: null,
-};
-
-test('fixture: an administrator saves and tests the mailbox settings', async ({
+test('fixture: mailboxes from the mail file are shown, not edited', async ({
   page,
   baseURL,
 }) => {
-  const saved: unknown[] = [];
+  const endpoint = {
+    host: 'imap.example.com',
+    port: 993,
+    tls: 'tls',
+    user: 'office@example.com',
+    password_set: true,
+  };
   const unexpected = await openFixtureWorkspace(
     page,
     baseURL,
     ['documents.mail.read', 'documents.mail.configure'],
     (route, url) => {
       if (url.pathname === '/v1/documents/mailbox')
-        return route.fulfill({ json: status });
-      if (url.pathname !== '/v1/documents/mailbox/settings') return undefined;
-      const settings = {
-        source: 'panel',
-        editable: true,
-        imap: { ...endpoint, folder: 'INBOX' },
-        smtp: {
-          ...endpoint,
-          host: 'smtp.example.com',
-          port: 587,
-          tls: 'starttls',
-          from: 'office@example.com',
-        },
-        updated_at: '2026-12-16T08:00:00Z',
-      };
-      if (route.request().method() === 'GET')
-        return route.fulfill({ json: settings });
-      saved.push(route.request().postDataJSON());
-      return saved.length === 1
-        ? route.fulfill({
-            status: 422,
-            contentType: 'application/problem+json',
-            body: JSON.stringify({
-              type: 'about:blank',
-              title: 'Unprocessable Entity',
-              status: 422,
-              detail: 'The settings were not saved.',
-              imap: {
-                ok: false,
-                error: 'The server rejected the user name or password',
+        return route.fulfill({
+          json: { configured: true, mailboxes: [], fallback_purposes: [] },
+        });
+      if (url.pathname === '/v1/documents/mailboxes')
+        return route.fulfill({
+          json: {
+            source: 'file',
+            editable: false,
+            fallback_purposes: [],
+            items: [
+              {
+                id: 'default',
+                name: null,
+                purposes: ['general'],
+                enabled: true,
+                imap: { ...endpoint, folder: 'INBOX' },
+                smtp: {
+                  ...endpoint,
+                  host: 'smtp.example.com',
+                  from: 'office@example.com',
+                },
               },
-              smtp: { ok: true, error: null },
-            }),
-          })
-        : route.fulfill({ json: settings });
+            ],
+          },
+        });
+      return undefined;
     },
   );
   await visit(page, '/administration/mail');
   const main = page.getByRole('main');
-  const inbox = main.getByRole('group', { name: 'Inbox (IMAP)' });
-  await expect(inbox.getByLabel('Server')).toHaveValue('imap.example.com');
-  await expect(inbox).toContainText('Set');
-  await inbox.getByRole('button', { name: 'Change password' }).click();
-  await expect(inbox.getByLabel('Password')).toHaveValue('');
-  await inbox.getByLabel('Password').fill('synthetic-new');
-  await main.getByRole('button', { name: 'Save and test' }).click();
-  await expect(inbox).toContainText(
-    'The server rejected the user name or password',
-  );
-  await expect(
-    main.getByRole('group', { name: 'Sending (SMTP)' }),
-  ).toContainText('Works');
-  await main.getByRole('button', { name: 'Save and test' }).click();
-  await expect(main).toContainText('Saved. Both connections work.');
-  const body = saved[0] as {
-    imap: Record<string, unknown>;
-    smtp: Record<string, unknown>;
-  };
-  expect(body.imap['password']).toBe('synthetic-new');
-  expect('password' in body.smtp).toBe(false);
-  expect(saved).toHaveLength(2);
-  expect(unexpected).toEqual([]);
-});
-
-test('fixture: a mailbox from the mail file is shown, not edited', async ({
-  page,
-  baseURL,
-}) => {
-  const unexpected = await openFixtureWorkspace(
-    page,
-    baseURL,
-    ['documents.mail.configure'],
-    (route, url) =>
-      url.pathname === '/v1/documents/mailbox/settings'
-        ? route.fulfill({
-            json: {
-              source: 'file',
-              editable: false,
-              imap: { ...endpoint, folder: 'INBOX' },
-              smtp: {
-                ...endpoint,
-                host: 'smtp.example.com',
-                from: 'office@example.com',
-              },
-              updated_at: null,
-            },
-          })
-        : undefined,
-  );
-  await visit(page, '/administration/mail');
-  const main = page.getByRole('main');
-  await expect(main).toContainText('Set on the server (mail file)');
-  await expect(main).toContainText('smtp.example.com:993');
-  await expect(main.getByRole('button', { name: 'Save and test' })).toHaveCount(
+  await expect(main).toContainText('come from the mail file on the server');
+  await expect(main).toContainText('office@example.com');
+  await expect(main.getByRole('button', { name: 'Add mailbox' })).toHaveCount(
     0,
   );
-  await expect(main.getByRole('textbox')).toHaveCount(0);
+  await expect(main.getByRole('button', { name: /^Edit/ })).toHaveCount(0);
+  await expect(main.getByRole('button', { name: /^Delete/ })).toHaveCount(0);
   expect(unexpected).toEqual([]);
 });

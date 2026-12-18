@@ -221,7 +221,7 @@ test('fixture: a shipped order reads as fulfilled and sends its confirmation to 
   // The conversation at the order is read by reference.
   await expect
     .poll(() => conversation)
-    .toContain(`?limit=10&reference=sales-order%3A${orderId}`);
+    .toContain(`?limit=50&reference=sales-order%3A${orderId}`);
   await main.getByRole('button', { name: 'Send to customer' }).click();
   const dialog = page.getByRole('dialog', {
     name: 'Send order confirmation SO-00000002',

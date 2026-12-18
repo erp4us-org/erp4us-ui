@@ -1,3 +1,4 @@
+import { MailConversation } from './mail-conversation';
 import { PriceBreakNote } from './price-break-note';
 import { ActionIcon, RowAction } from './action-icon';
 import { ActionGroup } from './action-group';
@@ -96,6 +97,7 @@ type ReadResult =
 
 @Component({
   imports: [
+    MailConversation,
     ActionIcon,
     PriceBreakNote,
     ActionGroup,
@@ -390,14 +392,13 @@ type ReadResult =
             saved.customer.id
           ) {
             <!-- The order confirmation goes to the customer's contact; the
-                 mails about the order show as its conversation. -->
+                 mails about the order show in the Mail section below. -->
             <erp-record-mail
               [record]="{ kind: 'sales-order', id: saved.id }"
               [number]="saved.orderNumber"
               [partnerId]="saved.customer.id"
               [attachmentPath]="orderPdfPath(saved.id)"
               [showButton]="false"
-              [conversation]="true"
               purpose="sales"
               [references]="[
                 {
@@ -602,6 +603,12 @@ type ReadResult =
             <code>{{ saved.id }}</code>
           </p>
         </details>
+        <erp-mail-conversation
+          id="sales-order-mail"
+          sectionId="sales-order-mail"
+          [reference]="{ kind: 'sales-order', id: saved.id }"
+          [partnerId]="saved.customer.id"
+        />
         @if (canReadDocuments()) {
           <erp-business-documents
             id="sales-order-documents"

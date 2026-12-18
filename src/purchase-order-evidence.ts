@@ -1,3 +1,5 @@
+import { MailConversation } from './mail-conversation';
+import { mailWorkGrants } from './mail-work-api';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -10,7 +12,7 @@ import {
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { Router, RouterLink } from '@angular/router';
-import { LucideFiles } from '@lucide/angular';
+import { LucideFiles, LucideMail } from '@lucide/angular';
 import { stepBy } from './actor-name';
 import { ArticleApi, salesOrderRead } from './article-api';
 import { partnersRoute } from './partner-api';
@@ -41,6 +43,7 @@ import { supplierConfirmationRoute } from './supplier-confirmation-api';
 @Component({
   selector: 'erp-purchase-order-evidence',
   imports: [
+    MailConversation,
     ActionIcon,
     HlmButtonImports,
     BusinessDocuments,
@@ -206,6 +209,14 @@ export class PurchaseOrderEvidence {
         fragment: receipt?.route ? undefined : 'purchase-order-lines',
       },
     ];
+    if (this.api.grant()?.permissions.includes(mailWorkGrants.read))
+      tasks.push({
+        id: 'mail',
+        label: t('mwSection'),
+        icon: LucideMail,
+        fragment: 'purchase-order-mail',
+        state: 'optional',
+      });
     if (this.canReadDocuments())
       tasks.push({
         id: 'documents',

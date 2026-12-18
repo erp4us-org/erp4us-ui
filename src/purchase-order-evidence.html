@@ -181,6 +181,14 @@
     </erp-record-list>
   </section>
 
+  <erp-mail-conversation
+    id="purchase-order-mail"
+    sectionId="purchase-order-mail"
+    [reference]="{ kind: 'order-purchase-order', id: order.purchase_order_id }"
+    [number]="saved.number"
+    [partnerId]="order.supplier.id"
+  />
+
   <details class="text-sm [overflow-wrap:anywhere]">
     <summary class="w-fit cursor-pointer text-muted-foreground">
       {{ t()('technicalIds') }}

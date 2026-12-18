@@ -60,6 +60,8 @@ import {
   LucideUnlink,
   LucideUpload,
   LucideWrench,
+  LucideReply,
+  LucideFlag,
 } from '@lucide/angular';
 
 const icons = {
@@ -101,9 +103,11 @@ const icons = {
   payment: LucideBanknoteArrowDown,
   power: LucidePower,
   preview: LucideEye,
+  priority: LucideFlag,
   publish: LucideFileCheck,
   receive: LucidePackageCheck,
   reorder: LucidePackagePlus,
+  reply: LucideReply,
   remove: LucideMinus,
   reserve: LucideWarehouse,
   reservation: LucideSearchCheck,

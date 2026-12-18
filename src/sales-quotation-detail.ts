@@ -1,3 +1,4 @@
+import { MailConversation } from './mail-conversation';
 import { PriceBreakNote } from './price-break-note';
 import { ActionIcon } from './action-icon';
 import { deliveryDateGrants } from './delivery-date-api';
@@ -67,6 +68,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 
 @Component({
   imports: [
+    MailConversation,
     ActionIcon,
     PriceBreakNote,
     RecordMail,
@@ -473,6 +475,12 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
             </dd>
           </dl>
         </details>
+        <erp-mail-conversation
+          id="quotation-mail"
+          sectionId="quotation-mail"
+          [reference]="{ kind: 'sales-quotation', id: saved.id }"
+          [partnerId]="saved.offer.customer.id"
+        />
         @if (canReadDocuments()) {
           <erp-business-documents
             id="quotation-documents"

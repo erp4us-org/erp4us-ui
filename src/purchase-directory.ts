@@ -1,3 +1,4 @@
+import { MailNewBlock } from './mail-new-block';
 import { ActionIcon } from './action-icon';
 import { PurchaseOrderChanges } from './purchase-order-changes';
 import {
@@ -59,6 +60,7 @@ type PurchaseListMode = 'issued' | 'sales' | 'overdue' | 'unconfirmed';
 
 @Component({
   imports: [
+    MailNewBlock,
     ActionIcon,
     HlmButtonImports,
     OrderPurchaseList,
