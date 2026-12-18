@@ -126,6 +126,11 @@ async function shipmentFixture(
   selectedScope = scope,
 ) {
   if (!baseURL) throw new Error('The fixture needs a workspace server');
+  // The execution origin opts in to browser fixtures like the default one,
+  // keeping the signed-out views these links are checked against.
+  await page.addInitScript(() =>
+    localStorage.setItem('erp4us.browser-fixture-access', 'enabled'),
+  );
   const fixture: {
     status: number;
     body: object;
