@@ -659,6 +659,9 @@ function requestedArticleTerm(text: string) {
         <div class="center-foot">
           <span><kbd>↑</kbd> <kbd>↓</kbd> {{ t()('searchKeysSelect') }}</span>
           <span><kbd>↵</kbd> {{ t()('searchKeysOpen') }}</span>
+          @if (assistantEnabled() && assistant()) {
+            <span><kbd>Ctrl ↵</kbd> {{ t()('searchKeysAsk') }}</span>
+          }
           <span><kbd>Esc</kbd> {{ t()('searchBack') }}</span>
           <span class="foot-scope">{{ t()('searchVerifiedScope') }}</span>
         </div>
@@ -1889,6 +1892,18 @@ export class WorkspaceGoalInput {
   }
 
   protected navigate(event: KeyboardEvent) {
+    if (
+      event.key === 'Enter' &&
+      (event.ctrlKey || event.metaKey) &&
+      !event.isComposing &&
+      this.assistantEnabled() &&
+      this.assistant()
+    ) {
+      // Ctrl/Cmd+Enter asks the assistant directly instead of searching.
+      event.preventDefault();
+      this.sendFollowUp();
+      return;
+    }
     const count = this.items().length;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       if (!count) return;

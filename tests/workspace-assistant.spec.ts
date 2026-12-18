@@ -149,6 +149,22 @@ test('fixture: receipt guidance cites only the installed handbook without sendin
   await expect(panel.getByText('Read Open on the line.')).toHaveCount(1);
 });
 
+test('fixture: Ctrl+Enter in the central search asks the assistant directly', async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  await intercept(page, (route) => {
+    asked.push((route.request().postDataJSON() as { text: string }).text);
+    return route.fulfill({ json: answer });
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { prompt, panel } = await open(page);
+  await prompt.fill('motor');
+  await prompt.press('Control+Enter');
+  await expect(panel.getByText(answer.answer, { exact: true })).toBeVisible();
+  expect(asked).toEqual(['motor']);
+});
+
 test('fixture: a question in the central search opens scoped owner evidence by keyboard', async ({
   page,
 }, testInfo) => {
