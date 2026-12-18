@@ -91,6 +91,18 @@ function conversation(day) {
     history: [],
     ...extra,
   });
+  const analysis = (type, step, purpose, role, summary, priority) => ({
+    type,
+    step,
+    purpose,
+    role,
+    priority,
+    summary,
+    customer_order_number: null,
+    source: 'model',
+    model_state: 'done',
+    analysed_at: day(0, '09:50:00'),
+  });
   const inbound = (number, mailbox, from, subject, created_at, extra) =>
     base(number, {
       direction: 'inbound',
@@ -133,6 +145,14 @@ function conversation(day) {
         attachments: [pdf('Auftragsbestaetigung-AB-2291.pdf')],
         references: [ref(po, 'thread'), ref(vector, 'sender', 'medium')],
         work: work('new', 'normal', 'purchasing'),
+        analysis: analysis(
+          'supplier_confirmation',
+          'purchase-orders',
+          'purchasing',
+          'purchasing',
+          'VectorDrive bestätigt PO-00000001 mit Liefertermin 08.01.2027.',
+          'normal',
+        ),
         purposes: ['purchasing', 'invoices_in'],
         text: 'Guten Tag,\n\nvielen Dank für Ihre Bestellung PO-00000001. Wir bestätigen 12 Stück NM-ENDPLATE zum Preis von 2,00 EUR je Stück.\nLiefertermin: KW 2, Anlieferung am 08.01.2027.\n\nDie Auftragsbestätigung AB-2291 liegt bei.\n\nMit freundlichen Grüßen\nJonas Weber\nVectorDrive Components GmbH',
       },
@@ -148,6 +168,14 @@ function conversation(day) {
         attachments: [pdf('Lieferschein-LS-55190.pdf', 31877)],
         references: [ref(po, 'number', 'medium')],
         work: work('new', 'normal', 'purchasing'),
+        analysis: analysis(
+          'delivery_note',
+          'goods-receipts',
+          'purchasing',
+          'purchasing',
+          'Ware zu PO-00000001 ist unterwegs, Lieferschein LS-55190 im Anhang.',
+          'normal',
+        ),
         purposes: ['purchasing', 'invoices_in'],
         text: 'Guten Tag,\n\ndie Ware zu Ihrer Bestellung PO-00000001 ist heute an Sie unterwegs. Den Lieferschein LS-55190 finden Sie im Anhang.\n\nMit freundlichen Grüßen\nVersand VectorDrive',
       },
@@ -162,6 +190,14 @@ function conversation(day) {
       {
         references: [ref(atlas, 'sender', 'medium')],
         work: work('new', 'normal', 'sales'),
+        analysis: analysis(
+          'customer_request',
+          'quotations',
+          'sales',
+          'sales',
+          'Atlas bittet um ein Angebot über 20 Antriebsmotoren bis Ende Februar.',
+          'normal',
+        ),
         purposes: ['sales', 'invoices_out', 'general'],
         text: 'Guten Tag,\n\nbitte senden Sie uns ein Angebot über 20 Antriebsmotoren NM-MOTOR-48, Lieferung bis Ende Februar.\n\nMit freundlichen Grüßen\nMara Lind\nAtlas Handling Technologies GmbH',
       },
@@ -176,6 +212,14 @@ function conversation(day) {
       {
         sender_known: false,
         work: work('new', 'normal', 'sales'),
+        analysis: analysis(
+          'customer_request',
+          'quotations',
+          'sales',
+          'sales',
+          'Neuer Interessent fragt nach einem Angebot für die NM-PACKER.',
+          'normal',
+        ),
         purposes: ['sales', 'invoices_out', 'general'],
         text: 'Hallo,\n\nwir suchen eine Verpackungsmaschine für Kleinteile. Können Sie uns ein Angebot für die NM-PACKER machen?\n\nViele Grüße\nKarla Brandt',
       },
