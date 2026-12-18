@@ -18,7 +18,6 @@ export const navigatorEn = {
   stagePurchase: 'Purchase',
   homeProcessTitle: 'Quotation to shipment',
   homeExamples: 'Try asking',
-  homeTasksPending: 'No tasks or favorites yet.',
   stageReceipt: 'Receipt',
   purchaseFlow: 'Purchase order steps',
   purchaseForSalesOrder: 'Planned for',
@@ -64,8 +63,6 @@ export const navigatorDe: Record<keyof typeof navigatorEn, string> = {
   stagePurchase: 'Einkauf',
   homeProcessTitle: 'Vom Angebot bis zum Versand',
   homeExamples: 'Zum Beispiel',
-  homeTasksPending:
-    'Deine Aufgaben und Favoriten erscheinen hier, sobald die Dienste sie bereitstellen.',
   stageReceipt: 'Wareneingang',
   purchaseFlow: 'Bestellschritte',
   purchaseForSalesOrder: 'Geplant für',

@@ -1,4 +1,5 @@
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import { AbsenceEntry } from './workspace-tasks';
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import {
@@ -121,6 +122,7 @@ const narrowScreen = '(max-width: 760px)';
     SearchRankingSettings,
     WorkspaceGoalInput,
     WorkspaceStatus,
+    AbsenceEntry,
   ],
   templateUrl: './shell.html',
 })

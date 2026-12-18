@@ -5,6 +5,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ArticleApi } from './article-api';
 import { WorkspaceAttention } from './workspace-attention';
+import { WorkspaceTasks } from './workspace-tasks';
 import { WorkspaceRecords } from './workspace-records';
 import { BrowserIdentity } from './browser-identity';
 import { Preferences } from './preferences';
@@ -21,6 +22,7 @@ import { recordReturnTarget } from './record-links';
     HlmButtonImports,
     PageHeading,
     WorkspaceAttention,
+    WorkspaceTasks,
     RouterLink,
   ],
   template: `
@@ -75,6 +77,7 @@ import { recordReturnTarget } from './record-links';
     }
     @if (api.freshCredential() && api.grant()) {
       <div class="goal-home">
+        <erp-workspace-tasks />
         <erp-workspace-attention />
         @for (group of records.groups(); track group.label) {
           @if (group.items.length) {

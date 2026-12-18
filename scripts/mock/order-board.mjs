@@ -33,19 +33,10 @@ const stages = [
   text,
 }));
 
-// number, customer, article, stage, due in days, price, pieces, assignee,
-// progress, severity reasons
+// number, customer, article, stage, due in days, price, pieces, progress.
+// Who took a step over comes from the task scenario (erp4us#826).
 const plan = [
-  [
-    null,
-    'Ostweg Anlagenbau',
-    'Hubachse HZ-200',
-    'received',
-    9,
-    '6120.00',
-    1,
-    'tilda',
-  ],
+  [null, 'Ostweg Anlagenbau', 'Hubachse HZ-200', 'received', 9, '6120.00', 1],
   [
     null,
     'Quellbach Automation',
@@ -54,7 +45,6 @@ const plan = [
     10,
     '1890.00',
     4,
-    'ravi',
   ],
   [
     'SO-00000141',
@@ -64,7 +54,6 @@ const plan = [
     6,
     '11250.00',
     1,
-    'jonas',
   ],
   [
     'SO-00000142',
@@ -74,7 +63,6 @@ const plan = [
     4,
     '8450.00',
     1,
-    'mira',
     [8, 12],
   ],
   [
@@ -85,7 +73,6 @@ const plan = [
     11,
     '2380.00',
     6,
-    'tilda',
     [5, 6],
   ],
   [
@@ -96,7 +83,6 @@ const plan = [
     8,
     '3960.00',
     2,
-    'ravi',
     [3, 4],
   ],
   [
@@ -107,7 +93,6 @@ const plan = [
     12,
     '5240.00',
     2,
-    'jonas',
     [8, 12],
   ],
   [
@@ -118,7 +103,6 @@ const plan = [
     19,
     '14700.00',
     1,
-    'mira',
   ],
   [
     'SO-00000147',
@@ -128,7 +112,6 @@ const plan = [
     -1,
     '9980.00',
     1,
-    'tilda',
   ],
   [
     'SO-00000148',
@@ -138,7 +121,6 @@ const plan = [
     25,
     '4410.00',
     3,
-    'ravi',
   ],
   [
     'SO-00000149',
@@ -148,7 +130,6 @@ const plan = [
     27,
     '7320.00',
     1,
-    'jonas',
   ],
   [
     'SO-00000150',
@@ -158,7 +139,6 @@ const plan = [
     28,
     '1260.00',
     10,
-    'mira',
   ],
 ];
 
@@ -186,12 +166,13 @@ function entry(record, fact, at, source, key, params, text, extra = {}) {
   };
 }
 
-export function createOrderBoardScenario() {
+export function createOrderBoardScenario(assignee = () => undefined) {
+  const withAssignee = (item) => {
+    const person = assignee(item.record);
+    return person ? { ...item, assignee: person } : item;
+  };
   const orders = plan.map(
-    (
-      [number, name, article, stage, dueIn, price, pieces, who, progress],
-      index,
-    ) => {
+    ([number, name, article, stage, dueIn, price, pieces, progress], index) => {
       const orderId = id(52100 + index);
       const lineId = id(52200 + index);
       const net = (Number(price) * pieces).toFixed(2);
@@ -229,7 +210,6 @@ export function createOrderBoardScenario() {
         severity: 'ok',
         reasons: [],
         due: date(dueIn),
-        assignee: people[who],
         ...(progress
           ? { progress: { done: progress[0], total: progress[1] } }
           : {}),
@@ -670,7 +650,7 @@ export function createOrderBoardScenario() {
           (!query.has('stage') || item.stage === query.get('stage')) &&
           (!query.has('severity') || item.severity === query.get('severity')),
       )
-      .map(({ item }) => item)
+      .map(({ item }) => withAssignee(item))
       .sort((a, b) => a.due.localeCompare(b.due));
     const count = (severity) =>
       matching.filter(({ item }) => item.severity === severity).length;
@@ -705,7 +685,7 @@ export function createOrderBoardScenario() {
       if (found)
         return {
           status: 200,
-          json: { stages, item: found.item, incomplete: [] },
+          json: { stages, item: withAssignee(found.item), incomplete: [] },
         };
       const filePath = /^\/v1\/sales\/orders\/([^/]+)\/file$/.exec(path);
       const recordFile = filePath && files.get(filePath[1]);

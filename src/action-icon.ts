@@ -63,9 +63,12 @@ import {
   LucideReply,
   LucideFlag,
   LucideSparkles,
+  LucideCalendarOff,
+  LucideUserCheck,
 } from '@lucide/angular';
 
 const icons = {
+  absent: LucideCalendarOff,
   back: LucideArrowLeft,
   calculate: LucideCalculator,
   deliveryDate: LucideCalendarCheck,
@@ -121,6 +124,7 @@ const icons = {
   send: LucideSend,
   service: LucideWrench,
   star: LucideStar,
+  takeOver: LucideUserCheck,
   stop: LucideBan,
   undo: LucideUndo2,
   unlink: LucideUnlink,
