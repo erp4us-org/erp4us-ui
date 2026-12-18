@@ -1,3 +1,4 @@
+import { MailNewBlock } from './mail-new-block';
 import {
   Component,
   computed,
@@ -55,6 +56,7 @@ export const supplierInvoiceViewLabels = {
 // receives an e-invoice file.
 @Component({
   imports: [
+    MailNewBlock,
     ActionIcon,
     Feedback,
     FilterBar,
@@ -80,6 +82,7 @@ export const supplierInvoiceViewLabels = {
       />
       <a routerLink="/local-access">{{ t()('access') }}</a>
     } @else {
+      <erp-mail-new class="mb-(--section-gap) block" step="supplier-invoices" />
       <section
         erpListPanel
         headingId="supplier-invoice-results"

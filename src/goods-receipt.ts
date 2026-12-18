@@ -1,3 +1,4 @@
+import { MailNewBlock } from './mail-new-block';
 import { ActionIcon } from './action-icon';
 import { WorkspaceRecords } from './workspace-records';
 import { Component, computed, effect, inject, signal } from '@angular/core';
@@ -57,6 +58,7 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
  */
 @Component({
   imports: [
+    MailNewBlock,
     ActionIcon,
     Feedback,
     HlmButtonImports,
@@ -313,6 +315,7 @@ type Loaded = { order: OrderPurchaseOrder; receipts: ReceiptStatus };
       </erp-record-layout>
     }
     @if (!orderId()) {
+      <erp-mail-new class="mb-(--section-gap) block" step="goods-receipts" />
       <section
         erpListPanel
         headingId="goods-receipt-list"

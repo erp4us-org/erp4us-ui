@@ -30,6 +30,7 @@
   <erp-purchase-order-evidence [entry]="saved" />
 } @else if (!detail && allowed()) {
   @let view = mode();
+  <erp-mail-new class="mb-(--section-gap) block" step="purchase-orders" />
   <section
     erpListPanel
     headingId="purchase-directory-results"

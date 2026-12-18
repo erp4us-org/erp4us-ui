@@ -1,3 +1,4 @@
+import { MailConversation } from './mail-conversation';
 import { PriceBreakNote } from './price-break-note';
 import { ActionIcon, RowAction } from './action-icon';
 import { ActionGroup } from './action-group';
@@ -96,6 +97,7 @@ type ReadResult =
 
 @Component({
   imports: [
+    MailConversation,
     ActionIcon,
     PriceBreakNote,
     ActionGroup,
@@ -602,6 +604,12 @@ type ReadResult =
             <code>{{ saved.id }}</code>
           </p>
         </details>
+        <erp-mail-conversation
+          id="sales-order-mail"
+          sectionId="sales-order-mail"
+          [reference]="{ kind: 'sales-order', id: saved.id }"
+          [partnerId]="saved.customer.id"
+        />
         @if (canReadDocuments()) {
           <erp-business-documents
             id="sales-order-documents"

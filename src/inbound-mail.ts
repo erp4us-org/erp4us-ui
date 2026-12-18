@@ -16,7 +16,6 @@ import { ArticleApi, isArticleId } from './article-api';
 import { DocumentTitle } from './document-title';
 import {
   inboundMailRoute,
-  listInboundMail,
   mailAttachmentPath,
   mailGrants,
   readMail,
@@ -31,6 +30,16 @@ import {
   recordScopeStatus,
 } from './record-links';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
+import { FilterBar, type ActiveFilter } from './filter-bar';
+import {
+  mailRecords,
+  mailWorkGrants,
+  readMailWork,
+  readReceived,
+  type MailWorkState,
+  type WorkMail,
+} from './mail-work-api';
+import { mailRecordLabel } from './mail-work-links';
 import { saveBlob } from './sales-invoice-api';
 import {
   readFile,
@@ -84,6 +93,7 @@ function attachmentText(
   imports: [
     ActionIcon,
     Feedback,
+    FilterBar,
     HlmButton,
     ListPanel,
     PageHeading,
@@ -104,6 +114,14 @@ function attachmentText(
         [showTitle]="false"
         [title]="t()('inboundMail')"
       >
+        <erp-filter-bar
+          [chipsOnly]="true"
+          [facets]="facets()"
+          [active]="activeFilters()"
+          (chosen)="show($event.value)"
+          (cleared)="show('all')"
+          (removed)="show('all')"
+        />
         @let state = loaded();
         @if (state.kind === 'loading') {
           <erp-feedback [message]="t()('busy')" />
@@ -155,6 +173,28 @@ function attachmentText(
                   }}</span>
                 }
               </ng-template>
+              <ng-template [erpCellOf]="items" erpCell="work" let-mail>
+                @if (mail.work; as work) {
+                  <span class="grid justify-items-start gap-0.5">
+                    <erp-status-label [tone]="workTone[work.state]">{{
+                      t()(workLabel[work.state])
+                    }}</erp-status-label>
+                    @if (work.state === 'deleted' && mail.trash; as trash) {
+                      <span class="text-xs text-muted-foreground">{{
+                        t()(trashLabel[trash.state])
+                      }}</span>
+                    } @else if (recordsOf(mail).length) {
+                      <span class="text-xs text-muted-foreground">{{
+                        recordText(mail)
+                      }}</span>
+                    } @else if (work.state !== 'done') {
+                      <span class="text-xs text-muted-foreground">{{
+                        t()('inboxUnassigned')
+                      }}</span>
+                    }
+                  </span>
+                }
+              </ng-template>
               <ng-template [erpCellOf]="items" erpCell="status" let-mail>
                 @if (mail.state === 'skipped') {
                   <span class="grid justify-items-start gap-0.5">
@@ -175,7 +215,7 @@ function attachmentText(
           } @else {
             <erp-feedback [message]="t()('inboxEmpty')" />
           }
-          @if (state.more) {
+          @if (state.more && view() === 'all') {
             <button
               hlmBtn
               variant="outline"
@@ -199,6 +239,78 @@ export class InboundMail {
   private readonly format = inject(Values).format;
   protected readonly attachmentText = attachmentText;
   protected readonly sentence = sentence;
+  private readonly router = inject(Router);
+  private readonly link = toSignal(inject(ActivatedRoute).queryParamMap, {
+    requireSync: true,
+  });
+  /** `unassigned`: new received mail that no record holds yet. */
+  protected readonly view = computed(() =>
+    this.link().get('view') === 'unassigned' &&
+    (this.api.grant()?.permissions.includes(mailWorkGrants.process) ?? false)
+      ? 'unassigned'
+      : 'all',
+  );
+  protected readonly workLabel = {
+    new: 'mwState_new',
+    assigned: 'mwState_assigned',
+    done: 'mwState_done',
+    deleted: 'mwState_deleted',
+  } as const satisfies Record<MailWorkState, Message>;
+  protected readonly workTone = {
+    new: 'warning',
+    assigned: 'neutral',
+    done: 'success',
+    deleted: 'neutral',
+  } as const;
+  protected readonly trashLabel = {
+    pending: 'inboxTrashPending',
+    moved: 'inboxTrashMoved',
+    not_found: 'inboxTrashNotFound',
+    failed: 'inboxTrashFailed',
+  } as const satisfies Record<string, Message>;
+  protected readonly facets = computed(() =>
+    this.api.grant()?.permissions.includes(mailWorkGrants.process)
+      ? [
+          {
+            key: 'view',
+            label: this.t()('inboxShow'),
+            options: [
+              { value: 'all', label: this.t()('inboxAll') },
+              {
+                value: 'unassigned',
+                label: this.t()('inboxFilterUnassigned'),
+              },
+            ],
+          },
+        ]
+      : [],
+  );
+  protected readonly activeFilters = computed((): ActiveFilter[] =>
+    this.view() === 'unassigned'
+      ? [
+          {
+            key: 'view',
+            label: `${this.t()('inboxShow')}: ${this.t()('inboxFilterUnassigned')}`,
+          },
+        ]
+      : [],
+  );
+  protected show(value: string) {
+    const view = value === 'unassigned' ? 'unassigned' : null;
+    void this.router.navigate([], {
+      queryParams: { view },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+  protected recordsOf(mail: WorkMail) {
+    return mailRecords(mail);
+  }
+  protected recordText(mail: WorkMail) {
+    return mailRecords(mail)
+      .map((ref) => mailRecordLabel(this.t(), ref))
+      .join(', ');
+  }
   protected readonly canRead = computed(
     () =>
       this.api.freshCredential() &&
@@ -210,11 +322,11 @@ export class InboundMail {
   private readonly reloads = signal(0);
   protected readonly loaded = signal<
     | { kind: 'loading' | 'denied' | 'failed' }
-    | { kind: 'ok'; items: Mail[]; more: boolean }
+    | { kind: 'ok'; items: WorkMail[]; more: boolean }
   >({ kind: 'loading' });
   protected readonly moreBusy = signal(false);
   private controller = new AbortController();
-  protected readonly columns = computed((): RecordColumn<Mail>[] => {
+  protected readonly columns = computed((): RecordColumn<WorkMail>[] => {
     const t = this.t();
     const format = this.format();
     const scope = this.scopeQuery();
@@ -245,6 +357,7 @@ export class InboundMail {
             : null,
       },
       { key: 'attachments', label: t('inboxAttachments') },
+      { key: 'work', label: t('inboxWork') },
       { key: 'status', summary: 'status', label: t('inboxStatus') },
     ];
   });
@@ -254,22 +367,44 @@ export class InboundMail {
     effect((onCleanup) => {
       this.api.scopedContext();
       this.reloads();
+      const view = this.view();
       if (!this.canRead() || !this.api.credentialStillCurrent()) return;
       const controller = new AbortController();
       this.controller = controller;
       onCleanup(() => controller.abort());
       this.loaded.set({ kind: 'loading' });
       this.moreBusy.set(false);
-      void listInboundMail(this.api.requestHeaders(), controller.signal).then(
-        (read) => {
+      const headers = this.api.requestHeaders();
+      if (view === 'unassigned') {
+        // New mail of every purpose; those without a record are unassigned.
+        void readMailWork(
+          { state: 'new', limit: 200 },
+          headers,
+          controller.signal,
+        ).then((read) => {
           if (controller.signal.aborted) return;
           this.loaded.set(
             read.kind === 'ok'
-              ? { kind: 'ok', items: read.value, more: read.value.length >= 50 }
+              ? {
+                  kind: 'ok',
+                  items: read.value.items
+                    .filter((mail) => !mailRecords(mail).length)
+                    .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+                  more: false,
+                }
               : { kind: read.kind === 'denied' ? 'denied' : 'failed' },
           );
-        },
-      );
+        });
+        return;
+      }
+      void readReceived(headers, controller.signal).then((read) => {
+        if (controller.signal.aborted) return;
+        this.loaded.set(
+          read.kind === 'ok'
+            ? { kind: 'ok', items: read.value, more: read.value.length >= 50 }
+            : { kind: read.kind === 'denied' ? 'denied' : 'failed' },
+        );
+      });
     });
   }
 
@@ -277,12 +412,12 @@ export class InboundMail {
     this.reloads.update((value) => value + 1);
   }
 
-  protected async more(items: Mail[]) {
+  protected async more(items: WorkMail[]) {
     const last = items.at(-1);
     if (!last || this.moreBusy()) return;
     const controller = this.controller;
     this.moreBusy.set(true);
-    const read = await listInboundMail(
+    const read = await readReceived(
       this.api.requestHeaders(),
       controller.signal,
       last.createdAt,

@@ -1,3 +1,4 @@
+import { MailNewBlock } from './mail-new-block';
 import { ActionIcon, RowAction } from './action-icon';
 import { ActionGroup } from './action-group';
 import {
@@ -132,6 +133,7 @@ class SalesDirectoryHistory {
 
 @Component({
   imports: [
+    MailNewBlock,
     ActionIcon,
     RowAction,
     ActionGroup,
@@ -327,6 +329,7 @@ class SalesDirectoryHistory {
       @if (api.canCreateSalesDraft() && partialOpen()) {
         <erp-partial-order-draft (closed)="partialOpen.set(false)" />
       }
+      <erp-mail-new class="mb-(--section-gap) block" step="sales-orders" />
       <section
         erpListPanel
         headingId="sales-saved-orders"

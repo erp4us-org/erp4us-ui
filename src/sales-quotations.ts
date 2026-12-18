@@ -1,3 +1,4 @@
+import { MailNewBlock } from './mail-new-block';
 import {
   afterNextRender,
   Component,
@@ -73,6 +74,7 @@ type Loaded =
     ActionIcon,
     Feedback,
     FilterBar,
+    MailNewBlock,
     ListPanel,
     HlmButtonImports,
     HlmLabelImports,
@@ -110,6 +112,7 @@ type Loaded =
           (cancelled)="closeDraft()"
         />
       }
+      <erp-mail-new class="mb-(--section-gap) block" step="quotations" />
       <section
         erpListPanel
         headingId="sales-quotation-results"

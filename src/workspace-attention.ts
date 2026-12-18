@@ -40,6 +40,13 @@ import {
   salesInvoicesRoute,
 } from './sales-invoice-api';
 import { pendingUpdates, ServiceReleases } from './service-releases-api';
+import { inboundMailRoute } from './mail-api';
+import {
+  mailWorkGrants,
+  readMailWork,
+  type MailCount,
+  type MailPurpose,
+} from './mail-work-api';
 import {
   readSupplierInvoiceAttention,
   supplierInvoiceGrants,
@@ -55,9 +62,16 @@ export type TodayItem = {
   tone: 'error' | 'warning' | 'info';
   route: string;
   query: Record<string, string>;
+  /** A short addition, such as how many of them have high priority. */
+  note?: { label: Message; count: number };
 };
 type Source =
-  'purchasing' | 'supplierInvoices' | 'reorder' | 'quotations' | 'invoices';
+  | 'purchasing'
+  | 'supplierInvoices'
+  | 'reorder'
+  | 'quotations'
+  | 'invoices'
+  | 'mail';
 type Read = OwnerRead<TodayItem[]>;
 
 const views = ['overdue', 'unconfirmed'] as const;
@@ -147,6 +161,18 @@ function decodePurchasing(body: unknown): Record<string, number> | null {
                     <span hlmItemTitle class="font-semibold">{{
                       t()(item.label)
                     }}</span>
+                    @if (item.note; as note) {
+                      <span
+                        class="text-sm font-medium"
+                        [class]="tones[item.tone]"
+                        >{{
+                          t()(note.label).replace(
+                            '{count}',
+                            note.count.toLocaleString(locale())
+                          )
+                        }}</span
+                      >
+                    }
                   </div>
                   <span hlmItemActions class="text-primary"
                     ><erp-action-icon action="next"
@@ -248,6 +274,7 @@ export class WorkspaceAttentionFeed {
       )
     )
       sources.push('reorder');
+    if (this.has(mailWorkGrants.process)) sources.push('mail');
     return sources;
   });
   private readonly reads = signal<{
@@ -461,6 +488,7 @@ export class WorkspaceAttentionFeed {
           : [],
       };
     }
+    if (source === 'mail') return this.readMail(query, headers, signal);
     if (source === 'reorder') {
       const read = await readReorderProposal(headers, signal);
       if (read.kind !== 'ok') return read;
@@ -514,5 +542,66 @@ export class WorkspaceAttentionFeed {
       after = read.next;
     }
     return { kind: 'ok', value: [] };
+  }
+
+  // New received mail per role (erp4us#820), linked into the step that
+  // shows it; high priority mail colours the line and is named.
+  private async readMail(
+    query: Record<string, string>,
+    headers: Record<string, string>,
+    signal: AbortSignal,
+  ): Promise<Read> {
+    const read = await readMailWork(
+      { state: 'new', limit: 1 },
+      headers,
+      signal,
+    );
+    if (read.kind !== 'ok') return read;
+    // Per role the step that most needs a look: high priority first,
+    // then the most new mail.
+    const roles = new Map<
+      string,
+      { fresh: number; high: number; lead: MailCount | null }
+    >();
+    for (const count of read.value.counts) {
+      const role = roles.get(count.role) ?? { fresh: 0, high: 0, lead: null };
+      role.fresh += count.fresh;
+      role.high += count.high;
+      if (
+        count.fresh &&
+        (!role.lead ||
+          count.high > role.lead.high ||
+          (count.high === role.lead.high && count.fresh > role.lead.fresh))
+      )
+        role.lead = count;
+      roles.set(count.role, role);
+    }
+    const steps: Partial<Record<MailPurpose, string>> = {
+      sales: salesQuotationsRoute,
+      purchasing: purchaseDirectoryRoute,
+      invoices_in: supplierInvoicesRoute,
+      invoices_out: salesInvoicesRoute,
+    };
+    const items: TodayItem[] = [];
+    for (const role of ['sales', 'purchasing', 'administrator'] as const) {
+      const count = roles.get(role);
+      if (!count?.fresh) continue;
+      items.push({
+        key: `mail-${role}`,
+        icon: 'mail',
+        count: count.fresh,
+        label: `attentionMail_${role}`,
+        tone: count.high ? 'error' : 'info',
+        route: (count.lead && steps[count.lead.purpose]) || inboundMailRoute,
+        query:
+          count.lead && steps[count.lead.purpose]
+            ? query
+            : { ...query, view: 'unassigned' },
+        note: count.high
+          ? { label: 'attentionMailHigh', count: count.high }
+          : undefined,
+      });
+    }
+    return { kind: 'ok', value: items };
   }
 }

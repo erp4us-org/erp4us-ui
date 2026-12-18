@@ -1,14 +1,19 @@
 // The company mailbox (erp4us#727) in the NovaMotion simulation: status,
 // connection test, stored mail and sending a printable record. Nothing
 // leaves the machine. Synthetic only.
+import { createMailWork, mailWorkPermission } from './mail-work.mjs';
+
 export const mailPermissions = [
   'documents.mail.read',
   'documents.mail.send',
   'documents.mailbox.manage',
   'documents.mail.configure',
+  'documents.mail.process',
 ];
 
 export function mailPermission(method, path) {
+  const work = mailWorkPermission(method, path);
+  if (work) return work;
   if (path === '/v1/documents/mailbox/test')
     return ['documents.mailbox.manage'];
   if (path === '/v1/documents/mailbox/settings')
@@ -279,7 +284,11 @@ export function createMailScenario(today, documentVersion = () => null) {
     mailbox.last_error = null;
     return { status: 200, json: settings };
   };
+  // Mailboxes with purposes, conversations and mail as work (erp4us#820).
+  const mailWork = createMailWork(mail, today);
   return (method, path, query, body) => {
+    const handled = mailWork(method, path, query, body);
+    if (handled) return handled;
     if (path === '/v1/documents/mailbox/settings') {
       if (method === 'GET') return { status: 200, json: settings };
       if (method === 'PUT') return saveSettings(body);

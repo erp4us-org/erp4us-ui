@@ -67,6 +67,7 @@ const permissions = [
   'documents.mail.send',
   'documents.mailbox.manage',
   'documents.mail.configure',
+  'documents.mail.process',
   modelAdmin,
   modelPolicyWriter,
 ];

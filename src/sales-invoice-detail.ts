@@ -1,3 +1,4 @@
+import { MailConversation } from './mail-conversation';
 import {
   afterNextRender,
   Component,
@@ -74,6 +75,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 // payment is the person's confirmed command.
 @Component({
   imports: [
+    MailConversation,
     ActionIcon,
     Feedback,
     HlmButtonImports,
@@ -428,6 +430,12 @@ const today = () => new Date().toISOString().slice(0, 10);
             />
           }
         </section>
+        <erp-mail-conversation
+          id="sales-invoice-mail"
+          sectionId="sales-invoice-mail"
+          [reference]="{ kind: 'sales-invoice', id: saved.id }"
+          [partnerId]="saved.customer.id"
+        />
         <details class="record-provenance">
           <summary>{{ t()('invoiceId') }}</summary>
           <p>
