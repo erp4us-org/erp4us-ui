@@ -727,7 +727,8 @@ export class WorkspaceAssistant {
 
   // A file is a spreadsheet to import (erp4us#682): Master Data checks it
   // first, then the assistant answers with the dry run and a proposal.
-  async ask(text: string, file?: File) {
+  // `label` is shown in place of a question a page's action composed.
+  async ask(text: string, file?: File, label?: string) {
     const context = this.context();
     const question = text.trim();
     if (
@@ -745,7 +746,8 @@ export class WorkspaceAssistant {
       this.context() === context &&
       this.api.credentialStillCurrent();
     this.pending.set(controller);
-    this.asking.set(file ? `${question}: ${file.name}` : question);
+    const shown = label ?? (file ? `${question}: ${file.name}` : question);
+    this.asking.set(shown);
     this.steps.set([]);
     this.announcement.set(null);
     this.settle();
@@ -811,7 +813,6 @@ export class WorkspaceAssistant {
     if (!isCurrent()) return;
     this.pending.set(null);
     this.settle();
-    const shown = file ? `${question}: ${file.name}` : question;
     this.transcript.set({
       context,
       turns: [

@@ -1798,10 +1798,8 @@ export class WorkspaceGoalInput {
       untracked(() => {
         this.openCenter(request.ask ? '' : request.text || undefined);
         // A page's action (such as "Prepare" on a mail) asks the assistant.
-        if (request.ask && this.assistantEnabled()) {
-          this.input.setValue(request.text);
-          this.sendFollowUp();
-        }
+        if (request.ask && this.assistantEnabled())
+          this.sendFollowUp(request.text, request.label);
       });
     });
     effect((onCleanup) => {
@@ -2164,11 +2162,12 @@ export class WorkspaceGoalInput {
     this.sendFollowUp();
   }
 
-  protected sendFollowUp() {
+  // A page's action passes its own question and the label shown for it.
+  protected sendFollowUp(asked?: string, label?: string) {
     const assistant = this.assistant();
     if (!assistant || assistant.working() || this.busy()) return;
     // The assistant contract accepts one line; keep pasted paragraphs readable.
-    const text = this.input.value.replace(/[\r\n]+/g, ' ').trim();
+    const text = (asked ?? this.input.value).replace(/[\r\n]+/g, ' ').trim();
     if (!text) return;
     if (!validAssistantQuestion(text)) {
       this.notice.set('assistantInputInvalid');
@@ -2182,7 +2181,7 @@ export class WorkspaceGoalInput {
     this.expanded.set(true);
     this.input.reset();
     this.focusInput();
-    void assistant.ask(text);
+    void assistant.ask(text, undefined, label);
   }
 
   protected remember(entry: { text: string; message: Message }) {

@@ -27,7 +27,8 @@ export class SearchCenter {
   );
   private readonly requests = linkedSignal({
     source: this.context,
-    computation: (): { text: string; ask?: true } | null => null,
+    computation: (): { text: string; ask?: true; label?: string } | null =>
+      null,
   });
   readonly openRequest = this.requests.asReadonly();
   private readonly recentEntries = linkedSignal({
@@ -52,9 +53,10 @@ export class SearchCenter {
     this.requests.set({ text });
   }
 
-  /** Opens the central search and sends the question to the assistant. */
-  ask(text: string) {
-    this.requests.set({ text, ask: true });
+  /** Opens the central search and sends the question to the assistant;
+   * the conversation shows `label` in its place. */
+  ask(text: string, label?: string) {
+    this.requests.set({ text, ask: true, label });
   }
 
   remember(text: string) {

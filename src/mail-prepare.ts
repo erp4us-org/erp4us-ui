@@ -48,6 +48,10 @@ export class MailPrepare {
   }
 
   prepare(mail: WorkMail) {
-    this.center.ask(this.t()('mwPrepareQuestion').replace('{id}', mail.id));
+    const t = this.t();
+    this.center.ask(
+      t('mwPrepareQuestion').replace('{id}', mail.id),
+      `${t('mwPrepare')}: ${mail.subject}`,
+    );
   }
 }

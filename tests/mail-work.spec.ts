@@ -250,6 +250,12 @@ test('fixture: a customer request is prepared by the assistant from the new-mail
   await expect(
     proposal.getByRole('button', { name: /Confirm/ }).first(),
   ).toBeVisible();
+  // The conversation shows the mail's subject; the owner gets its id.
+  await expect(proposal).toContainText(
+    'Prepare: Anfrage: 20 Antriebsmotoren NM-MOTOR-48',
+  );
+  await expect(proposal).not.toContainText(id(7203));
+  await expect(proposal).toContainText('Total: EUR 5,380.00');
   expect(asked).toEqual([`prepare mail ${id(7203)}`]);
   expect(unexpected).toEqual([]);
 });
