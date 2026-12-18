@@ -54,6 +54,38 @@ export const articleCommercialEn = {
   articleCommercialDenied:
     'The change was refused. You may no longer be allowed to change prices.',
   articleCommercialSaved: 'Prices and supplier saved.',
+  articleSalesBreaks: 'Sales price by quantity (optional)',
+  articlePurchaseBreaks: 'Purchase price by quantity (optional)',
+  articleSalesBreaksTitle: 'Sales price by quantity',
+  articlePurchaseBreaksTitle: 'Purchase price by quantity',
+  articleBreakFrom: 'From quantity',
+  articleBreakUnitPrice: 'Unit price',
+  articleBreakFromInput: 'From quantity',
+  articleBreakPriceInput: 'Unit price in EUR per EA',
+  articleBreakPriceHour: 'Unit price in EUR per hour',
+  articleBreakActions: 'Actions',
+  articleBreakRow: 'row',
+  articleBreakSinglePrice: 'The price above',
+  articleBreakRemoveRow: 'Remove quantity price',
+  articleBreakRemove: 'Remove',
+  articleBreakAdd: 'Add quantity price',
+  articleBreakHelp:
+    'From a quantity on, another unit price can apply: whole quantities above 1, ascending, up to 10 per price.',
+  articleBreaksNeedPrice:
+    'Prices by quantity need the price from the first unit. Enter it above them.',
+  articleBreaksMax: 'At most 10 prices by quantity per price.',
+  articleBreaksSameUnit:
+    'Prices by quantity use the currency and unit of their price.',
+  articleBreaksAscend:
+    'Each quantity must be above 1 and above the quantity before it.',
+  articleBreakFromInvalid: 'Enter each quantity as a whole number above 1.',
+  articleBreakPriceInvalid:
+    'Enter each price by quantity in EUR with up to six decimals.',
+  articleCommercialReason: 'Reason',
+  linePriceFrom: 'Price from {quantity}',
+  linePriceManual: 'Price entered manually',
+  purchaseCheaperBreak:
+    'Buying {from} instead of {quantity} costs {cheaper} instead of {net}.',
   supplierDiscovery: 'Supplier name or code',
   supplierFind: 'Find supplier',
   supplierRefine: 'More suppliers match. Narrow the name or code if needed.',
@@ -122,6 +154,38 @@ export const articleCommercialDe: Record<
   articleCommercialDenied:
     'Die Änderung wurde abgelehnt. Möglicherweise dürfen Sie Preise nicht mehr ändern.',
   articleCommercialSaved: 'Preise und Lieferant gespeichert.',
+  articleSalesBreaks: 'Verkaufspreis nach Menge (optional)',
+  articlePurchaseBreaks: 'Einkaufspreis nach Menge (optional)',
+  articleSalesBreaksTitle: 'Verkaufspreis nach Menge',
+  articlePurchaseBreaksTitle: 'Einkaufspreis nach Menge',
+  articleBreakFrom: 'Ab Menge',
+  articleBreakUnitPrice: 'Stückpreis',
+  articleBreakFromInput: 'Ab Menge',
+  articleBreakPriceInput: 'Stückpreis in EUR pro EA',
+  articleBreakPriceHour: 'Preis in EUR pro Stunde',
+  articleBreakActions: 'Aktionen',
+  articleBreakRow: 'Zeile',
+  articleBreakSinglePrice: 'Der Preis oben',
+  articleBreakRemoveRow: 'Mengenpreis entfernen',
+  articleBreakRemove: 'Entfernen',
+  articleBreakAdd: 'Mengenpreis hinzufügen',
+  articleBreakHelp:
+    'Ab einer Menge kann ein anderer Stückpreis gelten: ganze Mengen über 1, aufsteigend, bis zu 10 je Preis.',
+  articleBreaksNeedPrice:
+    'Preise nach Menge brauchen den Preis ab dem ersten Stück. Tragen Sie ihn darüber ein.',
+  articleBreaksMax: 'Höchstens 10 Preise nach Menge je Preis.',
+  articleBreaksSameUnit:
+    'Preise nach Menge nutzen Währung und Einheit ihres Preises.',
+  articleBreaksAscend:
+    'Jede Menge muss über 1 und über der Menge davor liegen.',
+  articleBreakFromInvalid: 'Geben Sie jede Menge als ganze Zahl über 1 ein.',
+  articleBreakPriceInvalid:
+    'Geben Sie jeden Preis nach Menge in EUR mit bis zu sechs Nachkommastellen ein.',
+  articleCommercialReason: 'Grund',
+  linePriceFrom: 'Preis ab {quantity}',
+  linePriceManual: 'Preis manuell eingegeben',
+  purchaseCheaperBreak:
+    '{from} statt {quantity} zu kaufen kostet {cheaper} statt {net}.',
   supplierDiscovery: 'Lieferantenname oder -code',
   supplierFind: 'Lieferant suchen',
   supplierRefine:

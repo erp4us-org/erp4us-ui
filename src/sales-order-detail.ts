@@ -1,3 +1,4 @@
+import { PriceBreakNote } from './price-break-note';
 import { ActionIcon, RowAction } from './action-icon';
 import { ActionGroup } from './action-group';
 import { NgTemplateOutlet } from '@angular/common';
@@ -94,6 +95,7 @@ type ReadResult =
 @Component({
   imports: [
     ActionIcon,
+    PriceBreakNote,
     ActionGroup,
     NgTemplateOutlet,
     RowAction,
@@ -468,6 +470,21 @@ type ReadResult =
                 <span class="block font-mono text-xs text-muted-foreground">{{
                   salesArticle(line)
                 }}</span>
+              </ng-template>
+              <ng-template [erpCellOf]="saved.lines" erpCell="price" let-line>
+                {{
+                  format().unitPrice(
+                    line.unit_price,
+                    line.price_per,
+                    line.unit,
+                    saved.currency
+                  )
+                }}
+                <erp-price-break-note
+                  [from]="line.price_break_from"
+                  [unit]="line.unit"
+                  [manual]="line.manual_price"
+                />
               </ng-template>
               <ng-template [erpCellOf]="saved.lines" erpCell="links" let-line>
                 @if (line.id && line.unit === 'EA' && lineLinks(); as links) {

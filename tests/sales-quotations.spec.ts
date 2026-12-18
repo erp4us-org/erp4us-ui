@@ -115,6 +115,14 @@ const multiLineOffer = {
     },
     ...(discount ? { discount_percent: discount } : {}),
     net: money(net!),
+    // Line 2 reached a quantity break; line 3 has a price entered for it
+    // (erp4us#803).
+    ...(id === '51000000-0000-4000-8000-000000000012'
+      ? { price_break_from: { value: '5', unit: 'EA' } }
+      : {}),
+    ...(id === '51000000-0000-4000-8000-000000000013'
+      ? { manual_price: true }
+      : {}),
   })),
   currency: 'EUR',
   subtotal: money('12922.85'),
@@ -697,6 +705,10 @@ test('Multi-line quotations show lines and totals and convert as a whole', async
     'EUR 10.50 / 100 EA',
   );
   await expect(lines.getByRole('row').nth(3)).toContainText('0.10');
+  await expect(lines.getByRole('row').nth(2)).toContainText(/Price from 5\sEA/);
+  await expect(lines.getByRole('row').nth(3)).toContainText(
+    'Price entered manually',
+  );
   // The totals follow the owner's figures, not a browser recalculation.
   const totals = main.getByRole('region', { name: 'Lines' }).locator('dl');
   await expect(totals).toHaveText(

@@ -21,6 +21,7 @@ import {
   type UnresolvedReason,
 } from './order-purchasing-api';
 import { Preferences } from './preferences';
+import { PriceBreakNote } from './price-break-note';
 import { RecordList, type RecordColumn } from './record-list';
 import { StockPurchaseOrders } from './stock-purchase-orders';
 import { Feedback, ListPanel, PageHeading } from './ui';
@@ -33,6 +34,7 @@ import { Values } from './values';
   imports: [
     ActionIcon,
     HlmButtonImports,
+    PriceBreakNote,
     Feedback,
     ListPanel,
     PageHeading,
@@ -134,6 +136,13 @@ import { Values } from './values';
                     }}
                     · {{ t()('orderPurchasingNet') }}
                     {{ format().money(line.net, order.currency) }}
+                    <erp-price-break-note
+                      [from]="line.priceBreakFrom"
+                      [cheaper]="line.cheaperBreak"
+                      [quantity]="line.quantity"
+                      [net]="line.net"
+                      [currency]="order.currency"
+                    />
                   </li>
                 }
               </ul>

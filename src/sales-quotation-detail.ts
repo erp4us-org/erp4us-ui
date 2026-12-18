@@ -1,3 +1,4 @@
+import { PriceBreakNote } from './price-break-note';
 import { ActionIcon } from './action-icon';
 import { deliveryDateGrants } from './delivery-date-api';
 import { DeliveryDateProposal } from './delivery-date-proposal';
@@ -67,6 +68,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 @Component({
   imports: [
     ActionIcon,
+    PriceBreakNote,
     RecordMail,
     BusinessDocuments,
     DeliveryDateProposal,
@@ -354,6 +356,25 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
               <span class="block font-mono text-xs text-muted-foreground">{{
                 salesArticle(line)
               }}</span>
+            </ng-template>
+            <ng-template
+              [erpCellOf]="saved.offer.lines"
+              erpCell="price"
+              let-line
+            >
+              {{
+                format().unitPrice(
+                  line.unit_price,
+                  line.price_per,
+                  line.unit,
+                  saved.offer.currency
+                )
+              }}
+              <erp-price-break-note
+                [from]="line.price_break_from"
+                [unit]="line.unit"
+                [manual]="line.manual_price"
+              />
             </ng-template>
           </erp-record-list>
           <dl

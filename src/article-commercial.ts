@@ -11,7 +11,17 @@ import {
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import {
+  FormArray,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+} from '@angular/forms';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { HlmTableImports } from '@spartan-ng/helm/table';
 import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { ArticleApi, type Article } from './article-api';
@@ -21,6 +31,7 @@ import {
   eurPerEach,
   isEurPerEach,
   isSupplierArticleNumber,
+  maxPriceBreaks,
   readArticleCommercial,
   setArticleCommercial,
   type ArticleCommercial,
@@ -28,6 +39,7 @@ import {
   type CommercialInput,
   type CommercialPrice,
   type CommercialRead,
+  type PriceBreak,
 } from './article-commercial-api';
 import type { Message } from './messages';
 import {
@@ -36,10 +48,29 @@ import {
   type PartnerReference,
 } from './partner-api';
 import { Preferences } from './preferences';
+import { RecordList, type RecordColumn } from './record-list';
 import { SalesCustomerSearch } from './sales-customer-search';
 import { Feedback, Section } from './ui';
+import { Values } from './values';
 
 type Supplier = Pick<PartnerReference, 'id' | 'code' | 'name'>;
+type PriceField = 'salesPrice' | 'purchasePrice';
+/** One row of a price-by-quantity table; the single price is "from 1". */
+type BreakRow = { from: string; unit: string; price: CommercialPrice };
+const breakRow = () =>
+  new FormGroup({
+    from: new FormControl('', { nonNullable: true }),
+    price: new FormControl('', { nonNullable: true }),
+  });
+type BreakRowForm = ReturnType<typeof breakRow>;
+// Master Data's plain reasons for refused breaks (erp4us#803), translated.
+const breakDetails: Record<string, Message> = {
+  'Price breaks need a price from the first unit': 'articleBreaksNeedPrice',
+  'At most 10 price breaks per price': 'articleBreaksMax',
+  'A price break uses the currency and unit of its price':
+    'articleBreaksSameUnit',
+  'Price breaks start above one unit and ascend': 'articleBreaksAscend',
+};
 const kindLabels: Record<ArticleKind, Message> = {
   machine: 'articleKindMachine',
   spare_part: 'articleKindSparePart',
@@ -55,7 +86,13 @@ const kindLabels: Record<ArticleKind, Message> = {
   imports: [
     ActionIcon,
     Feedback,
+    HlmButtonImports,
+    HlmInputImports,
+    HlmLabelImports,
+    HlmNativeSelectImports,
+    HlmTableImports,
     ReactiveFormsModule,
+    RecordList,
     RouterLink,
     SalesCustomerSearch,
     Section,
@@ -149,11 +186,38 @@ const kindLabels: Record<ArticleKind, Message> = {
             </dd>
           }
         </dl>
+        @if (breakLists().length) {
+          <div class="price-breaks">
+            @for (list of breakLists(); track list.key) {
+              <div class="min-w-0">
+                <h3
+                  [id]="'article-breaks-' + list.key"
+                  class="mt-4 mb-2 text-sm font-semibold"
+                >
+                  {{ t()(list.title) }}
+                </h3>
+                <erp-record-list
+                  [caption]="t()(list.title)"
+                  [hideCaption]="true"
+                  [phoneSort]="false"
+                  [columns]="breakColumns()"
+                  [rows]="list.rows"
+                  key="from"
+                />
+              </div>
+            }
+          </div>
+        }
       }
       @if (canWrite() && !editing() && state() !== 'loading') {
         @if (state() !== 'unavailable' && state() !== 'invalid') {
-          <div class="actions">
-            <button type="button" (click)="startEdit()">
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="startEdit()"
+            >
               <erp-action-icon action="edit" />
               {{ t()('articleCommercialEdit') }}
             </button>
@@ -161,41 +225,178 @@ const kindLabels: Record<ArticleKind, Message> = {
         }
       }
       @if (editing()) {
-        <form class="form-width" [formGroup]="form" (ngSubmit)="save()">
-          <label for="article-commercial-kind">{{ t()('articleKind') }}</label>
-          <select id="article-commercial-kind" formControlName="kind">
-            @for (kind of kinds; track kind) {
-              <option [value]="kind">{{ t()(kindLabels[kind]) }}</option>
-            }
-          </select>
-          @for (field of priceFields; track field.control) {
-            <label [for]="'article-commercial-' + field.control"
-              >{{ t()(field.label) }}
-              @if (service()) {
-                ({{ t()('articlePerHour') }})
+        <form
+          class="form-width mt-4 grid gap-4"
+          [formGroup]="form"
+          (ngSubmit)="save()"
+        >
+          <div class="field">
+            <label hlmLabel for="article-commercial-kind">{{
+              t()('articleKind')
+            }}</label>
+            <hlm-native-select
+              selectId="article-commercial-kind"
+              class="min-w-0 max-w-full"
+              formControlName="kind"
+            >
+              @for (kind of kinds; track kind) {
+                <option hlmNativeSelectOption [value]="kind">
+                  {{ t()(kindLabels[kind]) }}
+                </option>
               }
-            </label>
-            @if (kept()[field.control]; as saved) {
-              <p [id]="'article-commercial-' + field.control">
-                {{ price(saved) }} · {{ t()('articlePriceKept') }}
-              </p>
-            } @else {
-              <input
-                [id]="'article-commercial-' + field.control"
-                [formControlName]="field.control"
-                inputmode="decimal"
-                autocomplete="off"
-                aria-describedby="article-commercial-price-help"
-              />
-            }
+            </hlm-native-select>
+          </div>
+          @for (field of priceFields; track field.control) {
+            <div class="field">
+              <label hlmLabel [for]="'article-commercial-' + field.control"
+                >{{ t()(field.label) }}
+                @if (service()) {
+                  ({{ t()('articlePerHour') }})
+                }
+              </label>
+              @if (kept()[field.control]; as saved) {
+                <p class="m-0" [id]="'article-commercial-' + field.control">
+                  {{ price(saved) }} · {{ t()('articlePriceKept') }}
+                </p>
+              } @else {
+                <input
+                  hlmInput
+                  [id]="'article-commercial-' + field.control"
+                  [formControlName]="field.control"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  aria-describedby="article-commercial-price-help"
+                />
+                @let rows = breaks[field.control].controls;
+                <div
+                  class="break-editor"
+                  role="group"
+                  [attr.aria-labelledby]="
+                    'article-commercial-' + field.control + '-breaks'
+                  "
+                >
+                  <span
+                    class="text-sm font-medium"
+                    [id]="'article-commercial-' + field.control + '-breaks'"
+                    >{{ t()(field.breaks) }}</span
+                  >
+                  @if (rows.length) {
+                    <table hlmTable class="w-auto">
+                      <thead hlmTHead>
+                        <tr hlmTr>
+                          <th hlmTh scope="col" class="whitespace-normal">
+                            {{ t()('articleBreakFromInput') }}
+                            ({{ service() ? 'h' : 'EA' }})
+                          </th>
+                          <th hlmTh scope="col" class="whitespace-normal">
+                            {{
+                              t()(
+                                service()
+                                  ? 'articleBreakPriceHour'
+                                  : 'articleBreakPriceInput'
+                              )
+                            }}
+                          </th>
+                          <th hlmTh scope="col" class="whitespace-normal">
+                            <span class="sr-only">{{
+                              t()('articleBreakActions')
+                            }}</span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody hlmTBody>
+                        <tr hlmTr>
+                          <td hlmTd>1</td>
+                          <td hlmTd class="text-muted-foreground">
+                            {{ t()('articleBreakSinglePrice') }}
+                          </td>
+                          <td hlmTd></td>
+                        </tr>
+                        @for (row of rows; track row; let i = $index) {
+                          <tr hlmTr>
+                            <td hlmTd>
+                              <input
+                                hlmInput
+                                class="w-24"
+                                [formControl]="row.controls.from"
+                                inputmode="numeric"
+                                autocomplete="off"
+                                [attr.aria-label]="
+                                  t()('articleBreakFromInput') +
+                                  ', ' +
+                                  t()('articleBreakRow') +
+                                  ' ' +
+                                  (i + 2)
+                                "
+                              />
+                            </td>
+                            <td hlmTd>
+                              <input
+                                hlmInput
+                                class="w-28"
+                                [formControl]="row.controls.price"
+                                inputmode="decimal"
+                                autocomplete="off"
+                                [attr.aria-label]="
+                                  t()('articleBreakUnitPrice') +
+                                  ', ' +
+                                  t()('articleBreakRow') +
+                                  ' ' +
+                                  (i + 2)
+                                "
+                              />
+                            </td>
+                            <td hlmTd>
+                              <button
+                                hlmBtn
+                                variant="ghost"
+                                size="sm"
+                                type="button"
+                                [attr.aria-label]="
+                                  t()('articleBreakRemoveRow') + ' ' + (i + 2)
+                                "
+                                [disabled]="busy()"
+                                (click)="removeBreak(field.control, i)"
+                              >
+                                <erp-action-icon action="delete" />
+                                <span class="max-sm:sr-only">{{
+                                  t()('articleBreakRemove')
+                                }}</span>
+                              </button>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  }
+                  <div>
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      [disabled]="busy() || rows.length >= maxBreaks"
+                      (click)="addBreak(field.control)"
+                    >
+                      <erp-action-icon action="create" />
+                      {{ t()('articleBreakAdd') }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
           }
-          <small id="article-commercial-price-help">{{
-            t()('articlePriceHelp')
-          }}</small>
+          <small
+            id="article-commercial-price-help"
+            class="-mt-2 text-muted-foreground"
+            >{{ t()('articlePriceHelp') }} {{ t()('articleBreakHelp') }}</small
+          >
           <!-- A service is never bought from a supplier. -->
-          <fieldset [hidden]="service()">
-            <legend>{{ t()('articlePreferredSupplier') }}</legend>
-            <p>
+          <fieldset class="field" [hidden]="service()">
+            <legend class="text-sm font-semibold">
+              {{ t()('articlePreferredSupplier') }}
+            </legend>
+            <p class="m-0">
               @if (chosen(); as picked) {
                 <bdi>{{ picked.code }}</bdi> · <bdi>{{ picked.name }}</bdi>
               } @else if (keepRecorded()) {
@@ -211,74 +412,101 @@ const kindLabels: Record<ArticleKind, Message> = {
               (selected)="chooseSupplier($event)"
             />
             @if (chosen() || keepRecorded()) {
-              <div class="actions">
-                <button type="button" (click)="removeSupplier()">
+              <div>
+                <button
+                  hlmBtn
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  (click)="removeSupplier()"
+                >
                   <erp-action-icon action="remove" />
                   {{ t()('articleSupplierRemove') }}
                 </button>
               </div>
-              <label for="article-commercial-lead-time">{{
+              <label hlmLabel for="article-commercial-lead-time">{{
                 t()('articleLeadTimeInput')
               }}</label>
               <input
+                hlmInput
                 id="article-commercial-lead-time"
                 formControlName="leadTime"
                 inputmode="numeric"
                 autocomplete="off"
                 aria-describedby="article-commercial-lead-help"
               />
-              <small id="article-commercial-lead-help">{{
-                t()('articleLeadTimeHelp')
-              }}</small>
-              <label for="article-commercial-supplier-number">{{
+              <small
+                id="article-commercial-lead-help"
+                class="text-muted-foreground"
+                >{{ t()('articleLeadTimeHelp') }}</small
+              >
+              <label hlmLabel for="article-commercial-supplier-number">{{
                 t()('articleSupplierArticleNumberInput')
               }}</label>
               <input
+                hlmInput
                 id="article-commercial-supplier-number"
                 formControlName="supplierNumber"
                 maxlength="64"
                 autocomplete="off"
                 aria-describedby="article-commercial-supplier-number-help"
               />
-              <small id="article-commercial-supplier-number-help">{{
-                t()('articleSupplierArticleNumberHelp')
-              }}</small>
+              <small
+                id="article-commercial-supplier-number-help"
+                class="text-muted-foreground"
+                >{{ t()('articleSupplierArticleNumberHelp') }}</small
+              >
             }
           </fieldset>
           @if (!service()) {
-            <label for="article-commercial-minimum">{{
-              t()('articleMinimumStockInput')
-            }}</label>
-            <input
-              id="article-commercial-minimum"
-              formControlName="minimumStock"
-              inputmode="numeric"
-              autocomplete="off"
-              aria-describedby="article-commercial-minimum-help"
-            />
-            <small id="article-commercial-minimum-help">{{
-              t()('articleMinimumStockHelp')
-            }}</small>
-            <label class="check" for="article-commercial-serial">
+            <div class="field">
+              <label hlmLabel for="article-commercial-minimum">{{
+                t()('articleMinimumStockInput')
+              }}</label>
               <input
-                id="article-commercial-serial"
-                type="checkbox"
-                formControlName="serialNumbered"
-                aria-describedby="article-commercial-serial-help"
+                hlmInput
+                id="article-commercial-minimum"
+                formControlName="minimumStock"
+                inputmode="numeric"
+                autocomplete="off"
+                aria-describedby="article-commercial-minimum-help"
               />
-              {{ t()('articleSerialNumbered') }}
-            </label>
-            <small id="article-commercial-serial-help">{{
-              t()('articleSerialNumberedHelp')
-            }}</small>
+              <small
+                id="article-commercial-minimum-help"
+                class="text-muted-foreground"
+                >{{ t()('articleMinimumStockHelp') }}</small
+              >
+            </div>
+            <div class="field">
+              <label class="check" for="article-commercial-serial">
+                <input
+                  id="article-commercial-serial"
+                  type="checkbox"
+                  formControlName="serialNumbered"
+                  aria-describedby="article-commercial-serial-help"
+                />
+                {{ t()('articleSerialNumbered') }}
+              </label>
+              <small
+                id="article-commercial-serial-help"
+                class="text-muted-foreground"
+                >{{ t()('articleSerialNumberedHelp') }}</small
+              >
+            </div>
           }
-          <p>{{ t()('articleCommercialReplaces') }}</p>
-          <div class="actions">
-            <button type="submit" class="primary" [disabled]="busy()">
+          <p class="m-0">{{ t()('articleCommercialReplaces') }}</p>
+          <div class="flex flex-wrap gap-2">
+            <button hlmBtn type="submit" [disabled]="busy()">
               <erp-action-icon action="save" />
               {{ t()('articleCommercialSave') }}
             </button>
-            <button type="button" (click)="cancel()" [disabled]="busy()">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              (click)="cancel()"
+              [disabled]="busy()"
+            >
               <erp-action-icon action="cancel" />
               {{ t()('cancel') }}
             </button>
@@ -291,15 +519,25 @@ const kindLabels: Record<ArticleKind, Message> = {
             ? 'neutral'
             : 'error'
         "
-        [message]="message() ? t()(message()!) : ''"
+        [message]="feedback()"
       />
     </erp-section>
   `,
   styles: `
+    .field {
+      display: grid;
+      gap: var(--space-2);
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .field small {
+      margin: 0;
+    }
     .check {
       display: flex;
       align-items: center;
       gap: var(--space-2);
+      font-weight: 500;
+      margin: 0;
     }
     .check input {
       inline-size: 1.1rem;
@@ -310,10 +548,19 @@ const kindLabels: Record<ArticleKind, Message> = {
       flex: none;
     }
     fieldset {
+      margin: 0;
+    }
+    .break-editor {
       display: grid;
       gap: var(--space-2);
-      grid-template-columns: minmax(0, 1fr);
-      margin-block: var(--space-3);
+      justify-items: start;
+      padding-inline-start: var(--space-3);
+      border-inline-start: var(--border-width) solid var(--edge);
+    }
+    /* Wide enough for RecordList's table layout; a phone shows cards. */
+    .price-breaks {
+      display: grid;
+      max-inline-size: 36rem;
     }
   `,
 })
@@ -327,10 +574,25 @@ export class ArticleCommercialFacts {
   protected readonly kinds = articleKinds;
   protected readonly kindLabels = kindLabels;
   protected readonly partnersRoute = partnersRoute;
+  private readonly format = inject(Values).format;
+  protected readonly maxBreaks = maxPriceBreaks;
   protected readonly priceFields = [
-    { control: 'salesPrice', label: 'articleSalesPriceInput' },
-    { control: 'purchasePrice', label: 'articlePurchasePriceInput' },
+    {
+      control: 'salesPrice',
+      label: 'articleSalesPriceInput',
+      breaks: 'articleSalesBreaks',
+    },
+    {
+      control: 'purchasePrice',
+      label: 'articlePurchasePriceInput',
+      breaks: 'articlePurchaseBreaks',
+    },
   ] as const;
+  // Quantity breaks being edited, one list per price.
+  protected readonly breaks: Record<PriceField, FormArray<BreakRowForm>> = {
+    salesPrice: new FormArray<BreakRowForm>([]),
+    purchasePrice: new FormArray<BreakRowForm>([]),
+  };
   private readonly read = signal<CommercialRead | 'loading' | 'unavailable'>(
     'loading',
   );
@@ -346,6 +608,75 @@ export class ArticleCommercialFacts {
   protected readonly editing = signal(false);
   protected readonly busy = signal(false);
   protected readonly message = signal<Message | null>(null);
+  // Master Data's reason for a refusal it did not explain in known terms.
+  private readonly detail = signal<string | null>(null);
+  protected readonly feedback = computed(() => {
+    const message = this.message();
+    if (!message) return '';
+    const detail = this.detail();
+    return detail
+      ? `${this.t()(message)} ${this.t()('articleCommercialReason')}: ${detail}`
+      : this.t()(message);
+  });
+  /** The saved prices by quantity, only for a price that has breaks. */
+  protected readonly breakLists = computed(() => {
+    const facts = this.facts();
+    if (!facts) return [];
+    const lists = [
+      {
+        key: 'sales',
+        title: 'articleSalesBreaksTitle' as Message,
+        price: facts.salesPrice,
+        breaks: facts.salesPriceBreaks,
+      },
+      {
+        key: 'purchase',
+        title: 'articlePurchaseBreaksTitle' as Message,
+        price: facts.purchasePrice,
+        breaks: facts.purchasePriceBreaks,
+      },
+    ];
+    return lists
+      .filter((list) => list.breaks.length)
+      .map((list) => ({
+        key: list.key,
+        title: list.title,
+        rows: [
+          ...(list.price
+            ? [{ from: '1', unit: list.price.per.unit, price: list.price }]
+            : []),
+          ...list.breaks.map((step): BreakRow => ({
+            from: step.from.value,
+            unit: step.from.unit,
+            price: step.price,
+          })),
+        ],
+      }));
+  });
+  protected readonly breakColumns = computed((): RecordColumn<BreakRow>[] => {
+    const t = this.t();
+    const format = this.format();
+    return [
+      {
+        key: 'from',
+        label: t('articleBreakFrom'),
+        header: true,
+        value: (row) => format.quantity(row.from, row.unit),
+      },
+      {
+        key: 'price',
+        label: t('articleBreakUnitPrice'),
+        numeric: true,
+        value: (row) =>
+          format.unitPrice(
+            row.price.amount,
+            row.price.per.value,
+            row.price.per.unit,
+            row.price.currency,
+          ),
+      },
+    ];
+  });
   protected readonly chosen = signal<Supplier | null>(null);
   // The recorded supplier stays unless the actor removes or replaces it.
   protected readonly keepRecorded = signal(false);
@@ -390,9 +721,14 @@ export class ArticleCommercialFacts {
       this.api.scopedContext();
       untracked(() => void this.load(id, revision));
     });
-    this.form.valueChanges.subscribe(() => {
-      if (!this.busy()) this.message.set(null);
-    });
+    const clear = () => {
+      if (this.busy()) return;
+      this.message.set(null);
+      this.detail.set(null);
+    };
+    this.form.valueChanges.subscribe(clear);
+    for (const rows of Object.values(this.breaks))
+      rows.valueChanges.subscribe(clear);
   }
 
   private async load(id: string, revision: number) {
@@ -473,6 +809,19 @@ export class ArticleCommercialFacts {
       minimumStock: facts?.minimumStock ?? '',
       serialNumbered: facts?.serialNumbered ?? false,
     });
+    const fill = (field: PriceField, steps: PriceBreak[] | undefined) => {
+      const rows = this.breaks[field];
+      rows.clear({ emitEvent: false });
+      // Breaks of a kept price stay as saved and are not edited here.
+      if (this.kept()[field]) return;
+      for (const step of steps ?? []) {
+        const row = breakRow();
+        row.setValue({ from: step.from.value, price: step.price.amount });
+        rows.push(row, { emitEvent: false });
+      }
+    };
+    fill('salesPrice', facts?.salesPriceBreaks);
+    fill('purchasePrice', facts?.purchasePriceBreaks);
     this.chosen.set(facts?.preferredSupplier ? this.supplier() : null);
     this.keepRecorded.set(!!facts?.preferredSupplier && !this.supplier());
     this.message.set(null);
@@ -482,6 +831,16 @@ export class ArticleCommercialFacts {
   protected cancel() {
     this.editing.set(false);
     this.message.set(null);
+    this.detail.set(null);
+  }
+
+  protected addBreak(field: PriceField) {
+    const rows = this.breaks[field];
+    if (rows.length < maxPriceBreaks) rows.push(breakRow());
+  }
+
+  protected removeBreak(field: PriceField, index: number) {
+    this.breaks[field].removeAt(index);
   }
 
   protected chooseSupplier(partner: PartnerReference) {
@@ -499,7 +858,36 @@ export class ArticleCommercialFacts {
     this.form.controls.supplierNumber.reset('');
   }
 
-  private input(facts: ArticleCommercial | null): CommercialInput | null {
+  // The breaks to send for a price: omitted (kept) when nothing was or is
+  // set, else the complete ascending list, or why the rows cannot be sent.
+  private steps(
+    field: PriceField,
+    price: CommercialPrice | null,
+    stored: PriceBreak[],
+  ): PriceBreak[] | undefined | Message {
+    if (this.kept()[field]) return undefined;
+    const rows = this.breaks[field]
+      .getRawValue()
+      .map((row) => ({ from: row.from.trim(), price: row.price.trim() }))
+      .filter((row) => row.from || row.price);
+    if (!rows.length) return stored.length ? [] : undefined;
+    if (!price) return 'articleBreaksNeedPrice';
+    if (rows.length > maxPriceBreaks) return 'articleBreaksMax';
+    const unit = price.per.unit === 'H' ? 'H' : 'EA';
+    let previous = 1;
+    const steps: PriceBreak[] = [];
+    for (const row of rows) {
+      if (!/^[1-9]\d{0,8}$/.test(row.from)) return 'articleBreakFromInvalid';
+      if (Number(row.from) <= previous) return 'articleBreaksAscend';
+      const stepPrice = eurPerEach(row.price, unit);
+      if (!stepPrice) return 'articleBreakPriceInvalid';
+      previous = Number(row.from);
+      steps.push({ from: { value: row.from, unit }, price: stepPrice });
+    }
+    return steps;
+  }
+
+  private input(facts: ArticleCommercial | null): CommercialInput | Message {
     const value = this.form.getRawValue();
     const priced = (
       control: 'salesPrice' | 'purchasePrice',
@@ -513,16 +901,31 @@ export class ArticleCommercialFacts {
     };
     const sales = priced('salesPrice');
     const purchase = priced('purchasePrice');
-    if (sales === 'invalid' || purchase === 'invalid') return null;
+    if (sales === 'invalid' || purchase === 'invalid')
+      return 'articleCommercialInvalid';
+    const salesSteps = this.steps(
+      'salesPrice',
+      sales,
+      facts?.salesPriceBreaks ?? [],
+    );
+    if (typeof salesSteps === 'string') return salesSteps;
+    const purchaseSteps = this.steps(
+      'purchasePrice',
+      purchase,
+      facts?.purchasePriceBreaks ?? [],
+    );
+    if (typeof purchaseSteps === 'string') return purchaseSteps;
     const partnerId =
       this.chosen()?.id.toLowerCase() ??
       (this.keepRecorded() ? facts?.preferredSupplier?.partnerId : undefined);
     let supplier: CommercialInput['preferred_supplier'];
     if (partnerId && value.kind !== 'service') {
       const days = value.leadTime.trim();
-      if (!/^(?:\d|[1-9]\d|[12]\d\d|3[0-5]\d|36[0-5])$/.test(days)) return null;
+      if (!/^(?:\d|[1-9]\d|[12]\d\d|3[0-5]\d|36[0-5])$/.test(days))
+        return 'articleCommercialInvalid';
       const number = value.supplierNumber.trim();
-      if (number && !isSupplierArticleNumber(number)) return null;
+      if (number && !isSupplierArticleNumber(number))
+        return 'articleCommercialInvalid';
       supplier = {
         partner_id: partnerId,
         lead_time_days: Number(days),
@@ -531,7 +934,8 @@ export class ArticleCommercialFacts {
     }
     // Empty clears the minimum; a service is never stocked.
     const minimum = value.kind === 'service' ? '' : value.minimumStock.trim();
-    if (minimum && !/^(?:0|[1-9]\d{0,8})$/.test(minimum)) return null;
+    if (minimum && !/^(?:0|[1-9]\d{0,8})$/.test(minimum))
+      return 'articleCommercialInvalid';
     return {
       kind: value.kind,
       minimum_stock: minimum ? { value: minimum, unit: 'EA' } : null,
@@ -539,6 +943,8 @@ export class ArticleCommercialFacts {
       serial_numbered: value.kind !== 'service' && value.serialNumbered,
       ...(sales ? { sales_price: sales } : {}),
       ...(purchase ? { purchase_price: purchase } : {}),
+      ...(salesSteps ? { sales_price_breaks: salesSteps } : {}),
+      ...(purchaseSteps ? { purchase_price_breaks: purchaseSteps } : {}),
       ...(supplier ? { preferred_supplier: supplier } : {}),
     };
   }
@@ -547,8 +953,9 @@ export class ArticleCommercialFacts {
     if (this.busy() || !this.canWrite() || !this.api.credentialStillCurrent())
       return;
     const input = this.input(this.facts());
-    if (!input) {
-      this.message.set('articleCommercialInvalid');
+    this.detail.set(null);
+    if (typeof input === 'string') {
+      this.message.set(input);
       return;
     }
     const controller = this.controller;
@@ -572,16 +979,22 @@ export class ArticleCommercialFacts {
       this.refreshedArticle.emit(result.article);
       return;
     }
+    if (result.kind === 'invalid') {
+      // A known reason reads in the actor's language; another is shown as
+      // Master Data gave it.
+      const known = result.detail ? breakDetails[result.detail] : undefined;
+      this.message.set(known ?? 'articleCommercialInvalid');
+      this.detail.set(known ? null : result.detail);
+      return;
+    }
     this.message.set(
       result.kind === 'conflict'
         ? 'articleCommercialConflict'
-        : result.kind === 'invalid'
-          ? 'articleCommercialInvalid'
-          : result.kind === 'denied'
-            ? 'articleCommercialDenied'
-            : result.kind === 'missing'
-              ? 'missing'
-              : 'unavailable',
+        : result.kind === 'denied'
+          ? 'articleCommercialDenied'
+          : result.kind === 'missing'
+            ? 'missing'
+            : 'unavailable',
     );
   }
 }

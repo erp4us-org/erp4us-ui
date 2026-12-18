@@ -1,4 +1,5 @@
 import { actorName } from './actor-name';
+import { priceBreakFrom, type CheaperBreak } from './price-breaks';
 import {
   ownerRead,
   ownerWrite,
@@ -232,7 +233,23 @@ function decodeLine(value: unknown, code: string, textAllowed = false) {
         leadTimeDays: lead as number,
         supplierArticleNumber: (supplierNumber as string | undefined) ?? null,
         version: version as LineVersion | null,
+        // The purchase quantity break that priced the line (erp4us#803).
+        priceBreakFrom: priceBreakFrom(value['price_break_from'], 'EA'),
+        cheaperBreak: decodeCheaperBreak(value['cheaper_break'], code),
       }
+    : null;
+}
+
+// Procurement's hint that buying a higher break's quantity costs less
+// overall. A hint it reports in a shape this Workspace cannot read is left
+// out; the line itself stays as priced.
+function decodeCheaperBreak(value: unknown, code: string): CheaperBreak | null {
+  if (!object(value)) return null;
+  const from = count(value['from']);
+  const price = unitPrice(value['unit_price'], code);
+  const net = money(value['net'], code);
+  return from && from !== '0' && price && net !== null
+    ? { from, unitPrice: price.amount, pricePer: price.per, net }
     : null;
 }
 

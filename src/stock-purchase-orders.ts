@@ -1,3 +1,4 @@
+import { PriceBreakNote } from './price-break-note';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -26,7 +27,14 @@ import { statuses, Values } from './values';
 // the explicit Issue command. Every figure is Procurement's answer.
 @Component({
   selector: 'erp-stock-purchase-orders',
-  imports: [ActionIcon, HlmButtonImports, Feedback, RecordMail, StatusLabel],
+  imports: [
+    ActionIcon,
+    HlmButtonImports,
+    Feedback,
+    PriceBreakNote,
+    RecordMail,
+    StatusLabel,
+  ],
   template: `
     <ul class="orders">
       @for (order of orders(); track order.id) {
@@ -65,6 +73,13 @@ import { statuses, Values } from './values';
                     order.currency
                   )
                 }}
+                <erp-price-break-note
+                  [from]="line.priceBreakFrom"
+                  [cheaper]="line.cheaperBreak"
+                  [quantity]="line.quantity"
+                  [net]="line.net"
+                  [currency]="order.currency"
+                />
               </li>
             }
           </ul>

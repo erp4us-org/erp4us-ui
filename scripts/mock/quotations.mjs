@@ -114,6 +114,11 @@ export function priceOffer(customer, lines, documentDiscount) {
       },
       ...(line.discount ? { discount_percent: line.discount } : {}),
       net,
+      // A quantity break or a price entered for the line (erp4us#803).
+      ...(line.breakFrom
+        ? { price_break_from: { value: line.breakFrom, unit: 'EA' } }
+        : {}),
+      ...(line.manual ? { manual_price: true } : {}),
     };
   });
   const subtotal = priced.reduce((sum, line) => sum + line.net, 0n);
@@ -231,8 +236,18 @@ export function createQuotationScenario(
           customer,
           [
             catalogLine('NM-DRIVE', '2', { key: 101 }),
-            catalogLine('NM-MOTOR-48', '8', { key: 102, discount: '5' }),
-            catalogLine('NM-MOTOR-24', '4', { key: 103 }),
+            // 8 EA reach the article's quantity break from 5 EA.
+            catalogLine('NM-MOTOR-48', '8', {
+              key: 102,
+              discount: '5',
+              price: '279',
+              breakFrom: '5',
+            }),
+            catalogLine('NM-MOTOR-24', '4', {
+              key: 103,
+              price: '139',
+              manual: true,
+            }),
           ],
           '2',
         ),

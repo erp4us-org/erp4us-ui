@@ -367,7 +367,38 @@ export function createOrderPurchasingScenario(
   // Reorder to the minimum stock (erp4us#717/#720): one sensor below its
   // minimum from the same supplier, one cable ferrule without a supplier.
   const sensor = { sku: 'NM-SENSOR', name: 'Inductive sensor M12' };
-  const sensorPrice = '18.5';
+  const sensorPrice = '12.4';
+  // The sensor's purchase quantity breaks in Master Data (erp4us#803).
+  const sensorBreaks = [
+    [40, '11.2'],
+    [100, '10.5'],
+  ];
+  // The break the quantity reaches, and a higher break that costs less
+  // overall, as Procurement prices a proposed line.
+  const sensorPricing = (pieces) => {
+    const reached = sensorBreaks.filter(([from]) => from <= pieces).at(-1);
+    const price = reached?.[1] ?? sensorPrice;
+    const net = pieces * Number(price);
+    const cheaper = sensorBreaks
+      .filter(([from]) => from > pieces)
+      .map(([from, amount]) => ({ from, amount, net: from * Number(amount) }))
+      .filter((step) => step.net < net)
+      .sort((a, b) => a.net - b.net)[0];
+    return {
+      unit_price: { ...eur(price), per: ea(1) },
+      net: eur(net.toFixed(2)),
+      ...(reached ? { price_break_from: ea(reached[0]) } : {}),
+      ...(cheaper
+        ? {
+            cheaper_break: {
+              from: ea(cheaper.from),
+              unit_price: { ...eur(cheaper.amount), per: ea(1) },
+              net: eur(cheaper.net.toFixed(2)),
+            },
+          }
+        : {}),
+    };
+  };
   const onOrder = () =>
     purchaseOrders
       .filter(
@@ -386,8 +417,7 @@ export function createOrderPurchasingScenario(
       product_revision: 'A',
       name: sensor.name,
       quantity: ea(pieces),
-      unit_price: { ...eur(sensorPrice), per: ea(1) },
-      net: eur((pieces * Number(sensorPrice)).toFixed(2)),
+      ...sensorPricing(pieces),
       lead_time_days: 10,
       supplier_article_number: 'VD-IS-M12',
     };

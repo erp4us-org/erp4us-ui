@@ -1296,6 +1296,35 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               supplier.lead_time_days > 365))
         )
           return reject(400, 'invalid_commercial_facts');
+        // Quantity breaks as Master Data checks them (erp4us#803).
+        const breakProblem = (base, steps) => {
+          if (!steps?.length) return null;
+          if (!base) return 'Price breaks need a price from the first unit';
+          if (steps.length > 10) return 'At most 10 price breaks per price';
+          let previous = 1;
+          for (const step of steps) {
+            if (
+              step?.price?.currency !== base.currency ||
+              step.price.per?.unit !== base.per.unit ||
+              step.from?.unit !== base.per.unit
+            )
+              return 'A price break uses the currency and unit of its price';
+            if (!(Number(step.from.value) > previous))
+              return 'Price breaks start above one unit and ascend';
+            previous = Number(step.from.value);
+          }
+          return null;
+        };
+        const detail =
+          breakProblem(body.sales_price, body.sales_price_breaks) ??
+          breakProblem(body.purchase_price, body.purchase_price_breaks);
+        if (detail)
+          return send(response, 422, {
+            type: 'about:blank',
+            title: 'Unprocessable Entity',
+            status: 422,
+            detail,
+          });
         if (
           activeMode === 'conflict' ||
           found.revision !== body.expected_revision
@@ -1311,6 +1340,15 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           return reject(422, 'preferred_supplier_not_a_supplier');
         const { expected_revision: _expected, ...facts } = body;
         void _expected;
+        // Omitted breaks stay while their price stays; [] or null clears.
+        for (const [list, price] of [
+          ['sales_price_breaks', 'sales_price'],
+          ['purchase_price_breaks', 'purchase_price'],
+        ]) {
+          if (!(list in facts) && facts[price] && found.commercial?.[list])
+            facts[list] = found.commercial[list];
+          if (!facts[list]?.length) delete facts[list];
+        }
         found.commercial = {
           ...facts,
           updated_at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
