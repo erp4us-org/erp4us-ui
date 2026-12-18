@@ -123,6 +123,11 @@ async function runFixture(
   runFields: typeof fields | typeof automationFields = fields,
 ) {
   if (!baseURL) throw new Error('The browser fixture needs a workspace server');
+  // The execution origin opts in to browser fixtures like the default one,
+  // keeping the signed-out views these links are checked against.
+  await page.addInitScript(() =>
+    localStorage.setItem('erp4us.browser-fixture-access', 'enabled'),
+  );
   const reads: string[] = [];
   const unexpected: string[] = [];
   const runOwner = owner.replace(`/${sku}/`, `/${runFields.sku}/`);

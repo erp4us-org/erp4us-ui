@@ -8,7 +8,6 @@ import {
 } from './support/preview-browser';
 import {
   holdWorkspaceAccessOnLoad,
-  openWorkspaceAccess,
   personalSettings,
   selectCompanyScope,
   openProductsPage,
@@ -64,13 +63,13 @@ async function login(
     readFileSync(accountsPath, 'utf8'),
   );
   const sessionCall = page.waitForRequest(`${workspace}/v1/session`);
-  const authorizationRequest = page.waitForRequest(
-    (request) =>
-      new URL(request.url()).pathname ===
-      '/realms/erp4us-preview/protocol/openid-connect/auth',
-  );
+  // A signed-out tab opens the login form by itself; Keycloak renders it at
+  // the authorization URL.
+  await page.waitForURL(`${issuer}/protocol/openid-connect/auth?**`, {
+    waitUntil: 'commit',
+  });
+  const params = new URL(page.url()).searchParams;
   await fillKeycloakLogin(page, issuer, user, accounts[user], beforeEntry);
-  const params = new URL((await authorizationRequest).url()).searchParams;
   expect(params.get('redirect_uri')).toBe(`${workspace}/auth/callback`);
   expect(params.get('code_challenge_method')).toBe('S256');
   await expect(page).toHaveURL(target);
@@ -93,8 +92,6 @@ test('real HTTPS: sign-in returns to a scoped attribute authoring link and still
   });
   await page.goto(target);
   const main = page.getByRole('main');
-  await expect(main).toContainText('Sign in through Workspace access');
-  await openWorkspaceAccess(page, { hosted: true });
   await login(page, 'auditor', target);
   await expect(
     main.getByRole('heading', { name: 'Create a reusable attribute' }),
@@ -114,9 +111,6 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
   await page.goto(workspace);
   expect((await configResponse).headers()['cache-control']).toBe('no-store');
   const settings = personalSettings(page);
-  await expect(settings).toHaveAccessibleName('Personal settings');
-  await openWorkspaceAccess(page, { hosted: true });
-  await expect(page.locator('#credential')).toHaveCount(0);
   await login(page, 'production', undefined, async () => {
     const sourceSha = process.env.ERP4US_HTTPS_UI_SHA;
     const setup =
@@ -219,11 +213,10 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
     await expect(main.getByRole('textbox')).toHaveCount(0);
     searchBookmark = page.url();
     expect(new URL(searchBookmark).searchParams.get('q')).toBe('https');
+    // Without the tab's hint the page goes through the provider's login
+    // form, which its session skips, and back.
     await forgetWorkspaceSignIn(page);
     await page.reload();
-    await expect(result).toHaveCount(0);
-    await openWorkspaceAccess(page, { hosted: true });
-    await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
     await expect(page).toHaveURL(searchBookmark);
     await expect(result).toBeVisible();
   }
@@ -245,10 +238,6 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
   const detail = page.url();
   await forgetWorkspaceSignIn(page);
   await page.reload();
-  await expect(article).toHaveCount(0);
-  await expect(settings).toHaveAccessibleName('Personal settings');
-  await openWorkspaceAccess(page, { hosted: true });
-  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   await expect(page).toHaveURL(detail);
   await expect(article).toBeVisible();
   const help = page.getByRole('button', { name: 'View help' });
@@ -330,11 +319,12 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
   await expect(page).toHaveURL(
     new RegExp(`^${issuer}/protocol/openid-connect/auth\\?`),
   );
+  await login(page, 'auditor');
+  // A reload restores the auditor's session on the record link.
+  const sessionCall = page.waitForRequest(`${workspace}/v1/session`);
   await page.goto(detail);
-  await expect(page.getByLabel('Company and organization')).toHaveCount(0);
-  await expect(settings).toHaveAccessibleName('Personal settings');
-  await openWorkspaceAccess(page, { hosted: true });
-  const authorization = await login(page, 'auditor', detail);
+  await expect(page).toHaveURL(detail);
+  const authorization = (await (await sessionCall).allHeaders()).authorization;
   await expect(settings).toHaveAccessibleName('Personal settings · Signed in');
   await expect(page.getByRole('main')).toContainText(
     'This link does not identify a company and organization where you have permission to open this record.',
@@ -446,10 +436,10 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
       )
         searchRequests.push(pathname);
     });
+    // A new tab goes through the login form, which the provider session
+    // skips, straight back to the bookmark.
     await forgetWorkspaceSignIn(page);
     await page.goto(searchBookmark);
-    await openWorkspaceAccess(page, { hosted: true });
-    await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
     await expect(page).toHaveURL(searchBookmark);
     await expect(page.getByRole('main')).toContainText(
       'This link does not identify a company and organization where you have permission to open this record.',
@@ -476,8 +466,6 @@ test('real HTTPS: sign-in returns to a purchase draft link and denies the foreig
   });
   await page.goto(target);
   const main = page.getByRole('main');
-  await expect(main).toContainText('Sign in to open this purchase draft.');
-  await openWorkspaceAccess(page, { hosted: true });
   await login(page, 'auditor', target);
   await expect(main).toContainText(
     'where you have permission to open this record',
@@ -503,7 +491,6 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   test.skip(!partnerSearchEnabled, 'Requires the pinned partner search owner');
   test.setTimeout(60_000);
   await page.goto(workspace);
-  await openWorkspaceAccess(page, { hosted: true });
   const authorization = await login(page, 'production');
   const seeded = await page.evaluate(
     async ({ authorization, novaMotion }) => {
@@ -574,8 +561,6 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   await expect(page).toHaveURL(detail);
   await forgetWorkspaceSignIn(page);
   await page.reload();
-  await openWorkspaceAccess(page, { hosted: true });
-  await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
   await expect(page).toHaveURL(detail);
   await expect(
     page.getByRole('heading', { name: 'Synthetic HTTPS Partner 026' }),
@@ -606,7 +591,6 @@ test('real HTTPS: browse classification catalogs and deny a foreign organization
     'Requires the pinned south Master Data owner',
   );
   await page.goto(workspace);
-  await openWorkspaceAccess(page, { hosted: true });
   const authorization = await login(page, 'production');
 
   const goal = await openWorkspaceSearch(page);
@@ -679,7 +663,6 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     ...config,
     workspaceAssistant: true,
   });
-  await openWorkspaceAccess(page, { hosted: true });
   const operatorBearer = await login(page, 'model-operator');
   const company = page.getByLabel('Company and organization');
   await selectNovaMotion(company);
@@ -977,7 +960,6 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   try {
     const reader = await businessUser.newPage();
     await reader.goto(workspace + modelsPage);
-    await openWorkspaceAccess(reader, { hosted: true });
     const readerBearer = await login(
       reader,
       'production',
@@ -1016,7 +998,6 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   try {
     const reader = await readOnly.newPage();
     await reader.goto(workspace + modelsPage);
-    await openWorkspaceAccess(reader, { hosted: true });
     const authorization = await login(
       reader,
       'model-reader',
@@ -1107,6 +1088,7 @@ test('real HTTPS: invalid, missing and redirected runtime config cannot enable s
   await expect(
     page.getByRole('button', { name: 'Sign in with Keycloak' }),
   ).toBeVisible();
+  await expect(page.locator('#credential')).toHaveCount(0);
   await page.unroute('**/demo-oidc.json');
   await page.route('**/public-alternative.json', (route) =>
     route.fulfill({ json: config }),

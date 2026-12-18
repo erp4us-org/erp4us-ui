@@ -129,9 +129,11 @@ export async function openOrderReservation(page: Page, orderNumber: string) {
 }
 
 // Opening a bookmark in a new tab has no tab-scoped sign-in hint, so the
-// Workspace does not attempt a silent provider sign-in. Model that here.
+// Workspace does not attempt a silent provider sign-in; outside browser
+// fixtures it opens the login form instead. Model that here.
 export async function forgetWorkspaceSignIn(page: Page) {
-  await page.evaluate(() =>
-    sessionStorage.removeItem('erp4us.workspace-signed-in'),
-  );
+  await page.evaluate(() => {
+    sessionStorage.removeItem('erp4us.workspace-signed-in');
+    sessionStorage.removeItem('erp4us.workspace-resume-sign-in');
+  });
 }

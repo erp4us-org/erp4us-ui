@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { fixtureAuthorizationRedirect } from './support/fixture-provider';
 import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
@@ -15,7 +16,7 @@ const scope = {
 // Only reviewed return targets survive the provider round trip.
 const destination = '/administration/users';
 
-async function signIn(page: Page, prompts: (string | null)[]) {
+async function stubProvider(page: Page, prompts: (string | null)[]) {
   await stubWorkspaceSignIn(page, 'synthetic-session-restore', undefined, {
     providerSession: true,
   });
@@ -32,6 +33,10 @@ async function signIn(page: Page, prompts: (string | null)[]) {
     if (request.url().startsWith(`${issuer}/protocol/openid-connect/auth`))
       prompts.push(new URL(request.url()).searchParams.get('prompt'));
   });
+}
+
+async function signIn(page: Page, prompts: (string | null)[]) {
+  await stubProvider(page, prompts);
   await holdWorkspaceAccessOnLoad(page);
   await page.goto('/local-access');
   await page.getByRole('button', { name: 'Sign in with Keycloak' }).click();
@@ -99,4 +104,52 @@ test('an ended provider session goes straight to the login form and back to the 
   );
   await expect(page.getByText('Sign-in failed')).toHaveCount(0);
   expect(prompts).toEqual([null, 'none', null]);
+});
+
+// Without the browser fixture opt-in a new tab behaves like an installation.
+async function openAsNewTab(page: Page) {
+  await page.addInitScript(() =>
+    localStorage.removeItem('erp4us.browser-fixture-access'),
+  );
+}
+const discovery = `${issuer}/.well-known/openid-configuration`;
+
+test('a new tab without a session opens the login form and returns to the requested page', async ({
+  page,
+}) => {
+  const prompts: (string | null)[] = [];
+  await openAsNewTab(page);
+  await stubProvider(page, prompts);
+  await page.route(discovery, (route) => route.fulfill({ json: {} }));
+  await page.goto(destination);
+  await expect(page).toHaveURL(destination);
+  await expect(personalSettings(page)).toHaveAccessibleName(
+    'Personal settings · Robin Example',
+  );
+  expect(prompts).toEqual([null]);
+});
+
+test('an unreachable provider shows one plain message with a retry', async ({
+  page,
+}) => {
+  const prompts: (string | null)[] = [];
+  await openAsNewTab(page);
+  await stubProvider(page, prompts);
+  await page.route(discovery, (route) => route.abort());
+  await page.goto(destination);
+  await expect(page.getByRole('alert')).toHaveText(
+    'Sign-in cannot be reached right now. Try again in a moment; if it stays like this, contact your administrator.',
+  );
+  await expect(page.getByRole('banner')).toBeHidden();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(prompts).toEqual([]);
+
+  await page.unroute(discovery);
+  await page.route(discovery, (route) => route.fulfill({ json: {} }));
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page).toHaveURL(destination);
+  await expect(personalSettings(page)).toHaveAccessibleName(
+    'Personal settings · Robin Example',
+  );
+  expect(prompts).toEqual([null]);
 });
