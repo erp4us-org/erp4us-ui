@@ -244,6 +244,8 @@ test('fixture: a saved material plan link restores scoped evidence with history 
   await expect(link).toBeVisible();
   await page.goForward();
   await expect(material).toBeVisible();
+  // A reload in a signed-in tab would first try a silent provider sign-in.
+  await forgetWorkspaceSignIn(page);
   await page.reload();
   await expect(main).toContainText('Sign in through Workspace access');
   await expect(material).toHaveCount(0);
@@ -494,6 +496,8 @@ test('a direct reservation link waits for its verified company and organization 
     },
   );
   await connectStockReader(page, 'synthetic-reservation-reader');
+  // Opening a link in a signed-in tab would first try a silent provider sign-in.
+  await forgetWorkspaceSignIn(page);
   await page.goto(reservation);
   const heading = page.getByRole('heading', { name: 'LINK-RECORD · A' });
   await expect(page.getByRole('main')).toContainText(
