@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
 import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
@@ -25,15 +26,15 @@ import {
   sendRecordMail,
   type Mail,
   type MailLetter,
+  type MailPrint,
   type MailPurpose,
   type MailRecord,
   type MailReference,
 } from './mail-api';
-import { UploadTask } from './document-upload-task';
-import type { DocumentSubject } from './documents-api';
 import type { Message } from './messages';
 import { openPdfBlob, readOwnerPdf, type OwnerPdf } from './owner-pdf';
 import { readPartner } from './partner-api';
+import { readInvoiceXml } from './sales-invoice-api';
 import { versionAttachments } from './article-versions-api';
 import { Preferences } from './preferences';
 import { Feedback } from './ui';
@@ -41,13 +42,12 @@ import { Values } from './values';
 
 const subjectPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 
-/** A PDF read from its owner and kept in Documents before it is sent. */
-export type StoredPdf = {
-  /** Stable per PDF, such as the shipment ID. */
-  key: string;
+/** The delivery note of an order's shipment. Documents prints it from
+ * Sales for the mail (documents-v1 1.10); the dialog reads it to preview. */
+export type DeliveryNoteMail = {
+  shipmentId: string;
+  /** As Sales names it, such as DN-00000002.pdf. */
   fileName: string;
-  title: string;
-  subject: DocumentSubject;
   read: (
     headers: Record<string, string>,
     signal: AbortSignal,
@@ -63,6 +63,7 @@ export type StoredPdf = {
   imports: [
     ActionIcon,
     HlmButtonImports,
+    HlmCheckbox,
     HlmDialogImports,
     HlmInputImports,
     HlmLabelImports,
@@ -109,7 +110,7 @@ export type StoredPdf = {
         <hlm-dialog-header>
           <h2 hlmDialogTitle>{{ dialogTitle() }}</h2>
           <p hlmDialogDescription [id]="id('help')">
-            {{ t()(stored() ? 'mailSendStoredHelp' : 'mailSendHelp') }}
+            {{ t()('mailSendHelp') }}
           </p>
         </hlm-dialog-header>
         @if (draft(); as mail) {
@@ -142,6 +143,28 @@ export type StoredPdf = {
                   </button>
                 }
               </dd>
+              @if (mail.xml !== 'off') {
+                <dt>{{ t()('mailEInvoice') }}</dt>
+                <dd class="m-0 grid gap-1">
+                  <label hlmLabel class="font-normal">
+                    <hlm-checkbox
+                      [checked]="withXml()"
+                      [disabled]="busy() || mail.xml !== 'ready'"
+                      (checkedChange)="withXml.set($event)"
+                    />
+                    {{ t()('mailAttachXml') }}
+                  </label>
+                  @if (mail.xml === 'ready') {
+                    <span class="text-sm text-muted-foreground">{{
+                      number() + '.xml'
+                    }}</span>
+                  } @else {
+                    <span class="text-sm text-muted-foreground">{{
+                      t()('mailXmlUnavailable')
+                    }}</span>
+                  }
+                </dd>
+              }
               @if (mail.files.length) {
                 <dt>{{ t()('mailMoreAttachments') }}</dt>
                 <dd class="m-0">
@@ -206,41 +229,14 @@ export type StoredPdf = {
       <erp-feedback [tone]="tone()" [message]="message()" />
     }
     @if (history().length) {
-      @if (conversation()) {
-        <div class="grid gap-1">
-          <h3 class="m-0 text-sm font-semibold">
-            {{ t()('mailConversation') }}
-          </h3>
-          <ul class="m-0 grid list-none gap-1 p-0 text-sm">
-            @for (mail of history(); track mail.id) {
-              <li class="flex flex-wrap items-baseline gap-x-2">
-                <erp-action-icon
-                  [action]="mail.direction === 'inbound' ? 'mail' : 'send'"
-                />
-                <span class="font-medium">{{
-                  t()(stateLabel[mail.state])
-                }}</span>
-                <span class="text-muted-foreground">{{
-                  format().instant(mail.sentAt ?? mail.createdAt)
-                }}</span>
-                <bdi>{{
-                  mail.direction === 'inbound' ? mail.from : mail.to.join(', ')
-                }}</bdi>
-                <span class="text-muted-foreground">· {{ mail.subject }}</span>
-              </li>
-            }
-          </ul>
-        </div>
-      } @else {
-        <p class="m-0 text-sm text-muted-foreground">
-          {{ t()('mailHistory') }}:
-          @for (mail of history(); track mail.id; let last = $last) {
-            {{ t()(stateLabel[mail.state]) }}
-            {{ format().instant(mail.sentAt ?? mail.createdAt) }} ·
-            <bdi>{{ mail.to.join(', ') }}</bdi>{{ last ? '' : ';' }}
-          }
-        </p>
-      }
+      <p class="m-0 text-sm text-muted-foreground">
+        {{ t()('mailHistory') }}:
+        @for (mail of history(); track mail.id; let last = $last) {
+          {{ t()(stateLabel[mail.state]) }}
+          {{ format().instant(mail.sentAt ?? mail.createdAt) }} ·
+          <bdi>{{ mail.to.join(', ') }}</bdi>{{ last ? '' : ';' }}
+        }
+      </p>
     }
   `,
   styles: `
@@ -278,12 +274,11 @@ export class RecordMail {
   readonly purpose = input<MailPurpose | null>(null);
   /** More records the mail belongs to, such as the customer. */
   readonly references = input<MailReference[]>([]);
-  /** Show the conversation at the record (both directions) instead of the
-   * last sent mail. */
-  readonly conversation = input(false);
-  /** A PDF that Documents cannot print itself, such as a delivery note.
-   * It is stored at the record in Documents and sent as that version. */
-  readonly stored = input<StoredPdf | null>(null);
+  /** Send the delivery note of this shipment instead of the order's PDF. */
+  readonly deliveryNote = input<DeliveryNoteMail | null>(null);
+  /** Offer the sales invoice's EN 16931 XML as a second attachment, on by
+   * default when Sales renders it (documents-v1 1.10). */
+  readonly eInvoice = input(false);
   /** Article versions the record orders; their drawings go with the PDF. */
   readonly articleVersions = input<{ articleId: string; versionId: string }[]>(
     [],
@@ -302,10 +297,7 @@ export class RecordMail {
     () =>
       this.sendable() &&
       this.permissions().includes(mailGrants.send) &&
-      this.api.canReadPartners() &&
-      (!this.stored() ||
-        (this.permissions().includes('documents.upload') &&
-          this.permissions().includes('documents.document.read'))),
+      this.api.canReadPartners(),
   );
   protected readonly sendLabel = computed(
     () =>
@@ -330,16 +322,19 @@ export class RecordMail {
     return this.t()(key).replace('{number}', this.number());
   });
   protected readonly attachmentName = computed(
-    () => this.stored()?.fileName ?? `${this.number()}.pdf`,
+    () => this.deliveryNote()?.fileName ?? `${this.number()}.pdf`,
   );
   protected readonly canPreview = computed(
-    () => !!this.stored() || !!(this.attachmentPath() ?? this.pdfPath()),
+    () => !!this.deliveryNote() || !!(this.attachmentPath() ?? this.pdfPath()),
   );
   private readonly dialog = viewChild<HlmDialog>('mailDialog');
   protected readonly draft = signal<{
     to: string;
     files: { document_id: string; version: number }[];
+    /** off: no e-invoice is offered; missing: Sales cannot render it. */
+    xml: 'off' | 'ready' | 'missing';
   } | null>(null);
+  protected readonly withXml = signal(false);
   protected readonly subject = new FormControl('', { nonNullable: true });
   protected readonly text = new FormControl('', { nonNullable: true });
   readonly busy = signal(false);
@@ -363,19 +358,12 @@ export class RecordMail {
   protected readonly history = signal<Mail[]>([]);
   private lifetime = new AbortController();
   private retry: { key: string; id: string } | null = null;
-  // The stored delivery note, so that a retry does not store it twice.
-  private storedVersion: {
-    key: string;
-    document_id: string;
-    version: number;
-  } | null = null;
 
   constructor() {
     effect(() => {
       const record = this.record();
       this.api.scopedContext();
       const canRead = this.permissions().includes(mailGrants.read);
-      const conversation = this.conversation();
       untracked(() => {
         this.lifetime.abort();
         this.lifetime = new AbortController();
@@ -383,39 +371,36 @@ export class RecordMail {
         this.draft.set(null);
         this.notice.set(null);
         this.history.set([]);
-        this.storedVersion = null;
-        if (canRead) void this.loadHistory(record, conversation);
+        if (canRead) void this.loadHistory(record);
       });
     });
     inject(DestroyRef).onDestroy(() => this.lifetime.abort());
   }
 
   protected id(part: string) {
-    const stored = this.stored();
-    return `record-mail-${this.record().id}${stored ? '-' + stored.key : ''}-${part}`;
+    const note = this.deliveryNote();
+    return `record-mail-${this.record().id}${note ? '-' + note.shipmentId : ''}-${part}`;
   }
 
-  private async loadHistory(record: MailRecord, conversation: boolean) {
+  private async loadHistory(record: MailRecord) {
     const signal = this.lifetime.signal;
     const result = await listMail(
-      conversation ? { reference: record } : { about: record },
+      { about: record },
       this.api.requestHeaders(),
       signal,
     );
     if (signal.aborted || result.kind !== 'ok') return;
-    const stored = this.stored();
+    const note = this.deliveryNote();
     this.history.set(
       result.value
         .filter(
           (mail) =>
-            (conversation || mail.direction === 'outbound') &&
+            mail.direction === 'outbound' &&
             // A delivery note's mails are the ones that carried it.
-            (!stored ||
-              mail.attachments.some(
-                (file) => file.fileName === stored.fileName,
-              )),
+            (!note ||
+              mail.attachments.some((file) => file.fileName === note.fileName)),
         )
-        .slice(0, conversation ? 5 : 3),
+        .slice(0, 3),
     );
   }
 
@@ -449,6 +434,19 @@ export class RecordMail {
       4,
     );
     if (signal.aborted) return;
+    // The e-invoice is offered when Sales renders it for this invoice.
+    const record = this.record();
+    let xml: 'off' | 'ready' | 'missing' = 'off';
+    if (this.eInvoice() && record.kind === 'sales-invoice') {
+      const probe = await readInvoiceXml(
+        record.id,
+        this.number(),
+        this.api.requestHeaders(),
+        signal,
+      );
+      if (signal.aborted) return;
+      xml = probe.kind === 'ready' ? 'ready' : 'missing';
+    }
     this.busy.set(false);
     const { partner } = result;
     const to = partner.profile ? mailAddress(partner.profile.contact) : null;
@@ -465,43 +463,9 @@ export class RecordMail {
     this.subject.setValue(template.subject);
     this.text.setValue(template.text);
     this.notice.set(null);
-    this.draft.set({ to, files });
+    this.withXml.set(xml === 'ready');
+    this.draft.set({ to, files, xml });
     this.dialog()?.open();
-  }
-
-  // A PDF that Documents cannot print is stored at the record first.
-  private async storedAttachment(
-    stored: StoredPdf,
-    signal: AbortSignal,
-  ): Promise<{ document_id: string; version: number } | Message> {
-    if (this.storedVersion?.key === stored.key) return this.storedVersion;
-    const pdf = await stored.read(this.api.requestHeaders(), signal);
-    if (signal.aborted) return 'busy';
-    if (pdf.kind !== 'ready') return 'mailPdfUnavailable';
-    const file = new File([pdf.pdf], stored.fileName, {
-      type: 'application/pdf',
-    });
-    const task = new UploadTask(
-      {
-        headers: () => this.api.requestHeaders(),
-        current: () => !signal.aborted && this.api.credentialStillCurrent(),
-        signal,
-      },
-      file,
-      'application/pdf',
-    );
-    await task.start({
-      document: { title: stored.title, references: [stored.subject] },
-    });
-    const state = task.state();
-    if (state.kind !== 'done')
-      return ('message' in state && state.message) || 'mailStoreFailed';
-    this.storedVersion = {
-      key: stored.key,
-      document_id: state.documentId,
-      version: state.version,
-    };
-    return this.storedVersion;
   }
 
   protected async send() {
@@ -517,22 +481,33 @@ export class RecordMail {
     const signal = this.lifetime.signal;
     this.busy.set(true);
     this.notice.set({ key: 'busy', tone: 'neutral' });
-    const stored = this.stored();
-    let files = draft.files;
-    if (stored) {
-      const attachment = await this.storedAttachment(stored, signal);
-      if (signal.aborted) return;
-      if (typeof attachment === 'string') {
-        this.busy.set(false);
-        this.notice.set({ key: attachment, tone: 'error' });
-        return;
-      }
-      files = [
-        { document_id: attachment.document_id, version: attachment.version },
-        ...files,
-      ];
-    }
-    const key = JSON.stringify([record, draft, files, subject, text]);
+    const note = this.deliveryNote();
+    const prints: MailPrint[] =
+      note && record.kind === 'sales-order'
+        ? [
+            {
+              kind: 'sales-order',
+              id: record.id,
+              print: 'delivery-note',
+              shipment_id: note.shipmentId,
+            },
+          ]
+        : [
+            record,
+            ...(record.kind === 'sales-invoice' &&
+            draft.xml === 'ready' &&
+            this.withXml()
+              ? [
+                  {
+                    kind: 'sales-invoice',
+                    id: record.id,
+                    print: 'xml',
+                  } as const,
+                ]
+              : []),
+          ];
+    const files = draft.files;
+    const key = JSON.stringify([record, draft, prints, subject, text]);
     if (this.retry?.key !== key) this.retry = { key, id: crypto.randomUUID() };
     const result = await sendRecordMail(
       this.retry.id,
@@ -544,7 +519,7 @@ export class RecordMail {
       {
         purpose: this.purpose(),
         references: this.references(),
-        printable: !stored,
+        prints,
       },
     );
     if (signal.aborted) return;
@@ -585,20 +560,17 @@ export class RecordMail {
       });
     }
     this.history.update((list) =>
-      [mail, ...list.filter((entry) => entry.id !== mail.id)].slice(
-        0,
-        this.conversation() ? 5 : 3,
-      ),
+      [mail, ...list.filter((entry) => entry.id !== mail.id)].slice(0, 3),
     );
   }
 
   protected async previewPdf() {
-    const stored = this.stored();
-    if (stored) {
+    const note = this.deliveryNote();
+    if (note) {
       if (this.busy()) return;
       const signal = this.lifetime.signal;
       this.busy.set(true);
-      const result = await stored.read(this.api.requestHeaders(), signal);
+      const result = await note.read(this.api.requestHeaders(), signal);
       if (signal.aborted) return;
       this.busy.set(false);
       if (result.kind === 'ready') openPdfBlob(result.pdf);

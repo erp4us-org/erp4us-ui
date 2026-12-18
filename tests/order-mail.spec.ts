@@ -1,10 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
 // A fully shipped single-line order (erp4us-ui#515): the supply panel names
-// what was ordered and what is still needed, the order confirmation goes to
-// the customer from a dialog, and an order without documents shows an empty
-// list. Synthetic data only.
+// what was ordered and what is still needed, the order confirmation and the
+// delivery note go to the customer from a dialog, and an order without
+// documents shows an empty list. Synthetic data only.
 const id = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const orderId = id(5101);
@@ -76,10 +76,13 @@ const grants = [
 ];
 const detail = `/sales/orders/${orderId}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
 
-test('fixture: a shipped order reads as fulfilled and sends its confirmation to the customer', async ({
-  page,
-  baseURL,
-}) => {
+async function serve(
+  page: Page,
+  baseURL: string | undefined,
+  // inventory-v1 1.21 reports what was ordered and shipped; Sales' own
+  // figures are the fallback for an older Inventory.
+  options: { order: object; counted: boolean },
+) {
   const sent: Record<string, unknown>[] = [];
   const conversation: string[] = [];
   const unexpected = await openFixtureWorkspace(
@@ -92,7 +95,7 @@ test('fixture: a shipped order reads as fulfilled and sends its confirmation to 
       if (method === 'GET' && path === '/v1/sales/order-directory')
         return route.fulfill({
           json: {
-            items: [{ order_number: 'SO-00000002', order }],
+            items: [{ order_number: 'SO-00000002', order: options.order }],
             next_after: null,
           },
         });
@@ -112,6 +115,7 @@ test('fixture: a shipped order reads as fulfilled and sends its confirmation to 
             requested: '0',
             reserved: '0',
             outstanding: '0',
+            ...(options.counted ? { ordered: '2', shipped: '2' } : {}),
             source_event_id: id(5106),
           },
         });
@@ -209,7 +213,17 @@ test('fixture: a shipped order reads as fulfilled and sends its confirmation to 
     history.pushState(null, '', target);
     dispatchEvent(new PopStateEvent('popstate'));
   }, detail);
-  const main = page.getByRole('main');
+  return { sent, conversation, unexpected, main: page.getByRole('main') };
+}
+
+test('fixture: a shipped order reads as fulfilled and sends its confirmation and delivery note to the customer', async ({
+  page,
+  baseURL,
+}) => {
+  const { sent, conversation, unexpected, main } = await serve(page, baseURL, {
+    order,
+    counted: false,
+  });
 
   const supply = main.getByRole('region', { name: 'Supply' });
   await expect(supply.getByText('Fulfilled')).toBeVisible();
@@ -246,11 +260,47 @@ test('fixture: a shipped order reads as fulfilled and sends its confirmation to 
     ],
   });
 
+  // Documents prints the delivery note from Sales: nothing is stored first.
+  await main
+    .getByRole('button', { name: 'Send delivery note DN-00000002' })
+    .click();
+  const note = page.getByRole('dialog', {
+    name: 'Send delivery note DN-00000002',
+  });
+  await expect(note).toContainText('DN-00000002.pdf');
+  await note.getByRole('button', { name: 'Send mail' }).click();
+  await expect(note).toHaveCount(0);
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toMatchObject({
+    attachments: [
+      { ...record, print: 'delivery-note', shipment_id: shipmentId },
+    ],
+    about: record,
+  });
+
   await expect(
     main.getByText('No documents for this record yet.'),
   ).toBeVisible();
   await expect(main).not.toContainText(
     'The document or its record link is unavailable',
   );
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: the supply panel reads ordered and shipped from Inventory', async ({
+  page,
+  baseURL,
+}) => {
+  // Without Sales' fulfillment the panel still knows the line is done.
+  const { fulfillment: _, ...unshipped } = order;
+  const { unexpected, main } = await serve(page, baseURL, {
+    order: unshipped,
+    counted: true,
+  });
+  const supply = main.getByRole('region', { name: 'Supply' });
+  await expect(supply.getByText('Fulfilled')).toBeVisible();
+  await expect(supply).toContainText('Ordered by the customer2 EA');
+  await expect(supply).toContainText('Shipped2 EA');
+  await expect(supply).toContainText('Still needed0 EA');
   expect(unexpected).toEqual([]);
 });

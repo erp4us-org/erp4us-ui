@@ -35,7 +35,7 @@ import {
 import { openPdfBlob } from './owner-pdf';
 import { NgTemplateOutlet } from '@angular/common';
 import type { MailRecord, MailReference } from './mail-api';
-import { RecordMail, type StoredPdf } from './record-mail';
+import { RecordMail, type DeliveryNoteMail } from './record-mail';
 import { Preferences } from './preferences';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { statuses, Values } from './values';
@@ -198,7 +198,7 @@ const maxSerials = 200;
                     letter="delivery-note"
                     purpose="sales"
                     [references]="mail.references"
-                    [stored]="mail.stored"
+                    [deliveryNote]="mail.note"
                     audience="customer"
                   >
                     <ng-container
@@ -515,8 +515,8 @@ export class OrderShipping {
   readonly retryHistory = output<void>();
   /** The shipment Inventory last recorded here, kept across Sales re-reads. */
   readonly recorded = input<Shipment | null>(null);
-  // Per shipment: what mailing its delivery note needs. Documents cannot
-  // print a delivery note, so the PDF is kept at the order and sent.
+  // Per shipment: what mailing its delivery note needs. Documents prints it
+  // from Sales for the mail (documents-v1 1.10).
   protected readonly noteMail = computed(() => {
     const order = this.order();
     const customer = order.customer?.id;
@@ -527,7 +527,7 @@ export class OrderShipping {
         record: MailRecord;
         customer: string;
         references: MailReference[];
-        stored: StoredPdf;
+        note: DeliveryNoteMail;
       }
     >();
     if (order.status !== 'confirmed' || !customer || !order.orderNumber)
@@ -542,11 +542,9 @@ export class OrderShipping {
         record,
         customer,
         references,
-        stored: {
-          key: shipment.id,
+        note: {
+          shipmentId: shipment.id,
           fileName: `${shipment.note}.pdf`,
-          title: this.t()('orderShippingNote').replace('{note}', shipment.note),
-          subject: record,
           read: (headers, signal) =>
             readDeliveryNote(order.id, shipment.id, headers, signal),
         },
