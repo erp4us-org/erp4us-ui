@@ -641,6 +641,14 @@ export function quotationOpen(quotation: Quotation, now = Date.now()) {
   );
 }
 
+/** An open offer whose cutoff falls within the next seven days. */
+export function quotationExpiringSoon(quotation: Quotation, now = Date.now()) {
+  return (
+    quotationOpen(quotation, now) &&
+    Date.parse(quotation.issuance?.validUntil ?? '') <= now + 7 * 86_400_000
+  );
+}
+
 /** A Master Data article Sales can quote as it is, without a product
  * revision: Sales prices it from its EUR sales price per N EA (erp4us#671,
  * erp4us#673). */

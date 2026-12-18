@@ -4,41 +4,68 @@ import {
   effect,
   inject,
   Injectable,
-  linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCard } from '@spartan-ng/helm/card';
-import { ActionIcon } from './action-icon';
+import { HlmItemImports } from '@spartan-ng/helm/item';
+import { ActionIcon, type ActionName } from './action-icon';
+import { systemRoute } from './administration-routes';
+import { ApplicationHealth } from './application-health';
 import { ArticleApi } from './article-api';
 import { BrowserIdentity } from './browser-identity';
+import type { Message } from './messages';
+import {
+  orderPurchasingGrants,
+  readReorderProposal,
+  reorderRoute,
+} from './order-purchasing-api';
 import { ownerRead, type OwnerRead } from './owner-client';
 import { Preferences } from './preferences';
+import { Feedback } from './ui';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { PurchaseOrderChanges } from './purchase-order-changes';
 import { recordScopeQuery } from './record-links';
+import {
+  listQuotations,
+  quotationExpiringSoon,
+  quotationGrants,
+  salesQuotationsRoute,
+} from './sales-quotation-api';
+import { pendingUpdates, ServiceReleases } from './service-releases-api';
+
+/** One count that needs attention, linked to the list that shows it. */
+export type TodayItem = {
+  key: string;
+  icon: ActionName;
+  count: number;
+  label: Message;
+  tone: 'error' | 'warning' | 'info';
+  route: string;
+  query: Record<string, string>;
+};
+type Source = 'purchasing' | 'reorder' | 'quotations';
+type Read = OwnerRead<TodayItem[]>;
 
 const views = ['overdue', 'unconfirmed'] as const;
-type Attention = {
-  view: (typeof views)[number];
-  count: number;
-  label: 'purchaseDirectoryOverdueTitle' | 'attentionUnconfirmed';
-};
+// Sales lists quotations by ID only: a count needs every page.
+const quotationPages = 8;
 
 function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 // Only known owner filters can become links. An incomplete read is not zero.
-function decodeAttention(body: unknown): Attention[] | null {
+function decodePurchasing(body: unknown): Record<string, number> | null {
   if (
     !object(body) ||
     !Array.isArray(body['items']) ||
     body['items'].length !== views.length
   )
     return null;
-  const pending: Attention[] = [];
+  const counts: Record<string, number> = {};
   for (const [index, view] of views.entries()) {
     const item: unknown = body['items'][index];
     if (!object(item) || item['key'] !== `${view}_purchase_orders`) return null;
@@ -52,123 +79,108 @@ function decodeAttention(body: unknown): Attention[] | null {
       Object.keys(filter).length !== 1
     )
       return null;
-    if (count)
-      pending.push({
-        view,
-        count,
-        label:
-          view === 'overdue'
-            ? 'purchaseDirectoryOverdueTitle'
-            : 'attentionUnconfirmed',
-      });
+    counts[view] = count;
   }
-  return pending;
+  return counts;
 }
 
 @Component({
   selector: 'erp-workspace-attention',
-  imports: [RouterLink, ActionIcon, HlmButton, HlmCard],
+  imports: [
+    RouterLink,
+    ActionIcon,
+    Feedback,
+    HlmButton,
+    HlmCard,
+    HlmItemImports,
+  ],
   template: `
-    @if (request(); as scope) {
-      @let result = response();
-      @if (result?.kind !== 'ok' || result?.value?.length) {
-        <section aria-labelledby="today-title">
-          <h2 id="today-title">{{ t()('attentionToday') }}</h2>
-          @if (!result) {
-            <p role="status">{{ t()('busy') }}</p>
-          } @else if (result.kind === 'ok') {
-            <ul hlmCard class="gap-0 border p-0 ring-0">
-              @for (item of result.value; track item.view) {
-                <li>
-                  <a
-                    [routerLink]="route"
-                    [queryParams]="{ ...scope.query, view: item.view }"
-                  >
-                    <strong [class.late]="item.view === 'overdue'">{{
-                      item.count.toLocaleString(locale())
-                    }}</strong>
-                    <span>{{ t()(item.label) }}</span>
-                    <erp-action-icon action="next" />
-                  </a>
-                </li>
-              }
-            </ul>
-          } @else if (result.kind === 'denied') {
-            <p role="status">{{ t()('attentionDenied') }}</p>
-          } @else {
-            <p role="status">{{ t()('attentionFailed') }}</p>
-            <button
-              hlmBtn
-              variant="outline"
-              type="button"
-              (click)="retry.update(increment)"
-            >
-              <erp-action-icon action="retry" />{{
-                t()('purchaseDirectoryRetry')
-              }}
-            </button>
-          }
-        </section>
-      }
+    @let today = feed.today();
+    @if (
+      feed.enabled() &&
+      (today.items.length || today.loading || today.failed || today.quiet)
+    ) {
+      <section aria-labelledby="today-title">
+        <h2 id="today-title" class="mb-2 text-lg font-semibold">
+          {{ t()('attentionToday') }}
+        </h2>
+        @if (today.items.length) {
+          <ul
+            hlmCard
+            hlmItemGroup
+            class="gap-0 overflow-hidden border p-0 ring-0"
+          >
+            @for (item of today.items; track item.key) {
+              <li class="flex flex-col">
+                @if (!$first) {
+                  <hlm-item-separator />
+                }
+                <a
+                  hlmItem
+                  size="sm"
+                  class="rounded-none px-3 py-2 text-foreground no-underline"
+                  [routerLink]="item.route"
+                  [queryParams]="item.query"
+                >
+                  <span hlmItemMedia
+                    ><erp-action-icon
+                      [class]="tones[item.tone]"
+                      [action]="item.icon"
+                  /></span>
+                  <div hlmItemContent class="flex-row items-baseline gap-3">
+                    <strong
+                      class="min-w-8 text-end text-lg tabular-nums"
+                      [class]="tones[item.tone]"
+                      >{{ item.count.toLocaleString(locale()) }}</strong
+                    >
+                    <span hlmItemTitle class="font-semibold">{{
+                      t()(item.label)
+                    }}</span>
+                  </div>
+                  <span hlmItemActions class="text-primary"
+                    ><erp-action-icon action="next"
+                  /></span>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else if (today.loading) {
+          <erp-feedback [message]="t()('busy')" />
+        } @else if (today.quiet) {
+          <erp-feedback [message]="t()('attentionNothing')" />
+        }
+        @if (today.failed && !today.loading) {
+          <erp-feedback tone="error" [message]="t()('attentionFailed')" />
+          <button
+            hlmBtn
+            variant="outline"
+            size="sm"
+            type="button"
+            (click)="feed.retry.update(increment)"
+          >
+            <erp-action-icon action="retry" />{{ t()('attentionRetry') }}
+          </button>
+        }
+      </section>
     }
   `,
   styles: `
-    :host:empty {
-      display: none;
-    }
-    h2 {
-      margin: 0 0 var(--space-2);
-      font-size: 1.15rem;
-    }
-    ul {
-      list-style: none;
-      margin: 0;
-    }
-    li + li {
-      border-block-start: var(--border-width) solid var(--edge);
-    }
     a {
-      display: flex;
-      align-items: center;
-      gap: var(--space-3);
-      padding: var(--space-3);
-      color: var(--ink);
-      font-weight: 600;
-      text-decoration: none;
+      --action-icon-size: 1.15rem;
       overflow-wrap: anywhere;
-    }
-    a:is(:hover, :focus-visible) {
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-    a:focus-visible {
-      outline-offset: calc(-1 * var(--focus-width));
-    }
-    strong {
-      text-align: center;
-      min-inline-size: 2.25rem;
-      font-size: 1.3rem;
-      font-variant-numeric: tabular-nums;
-      color: var(--warning);
-    }
-    .late {
-      color: var(--error);
-    }
-    erp-action-icon {
-      margin-inline-start: auto;
-      color: var(--accent);
     }
   `,
 })
 export class WorkspaceAttention {
-  private readonly feed = inject(WorkspaceAttentionFeed);
+  protected readonly tones = {
+    error: 'text-destructive',
+    warning: 'text-warning',
+    info: 'text-primary',
+  } as const;
+  protected readonly feed = inject(WorkspaceAttentionFeed);
   private readonly preferences = inject(Preferences);
   protected readonly locale = this.preferences.locale;
   protected readonly t = this.preferences.t;
-  protected readonly route = purchaseDirectoryRoute;
-  protected readonly request = this.feed.request;
-  protected readonly response = this.feed.response;
-  protected readonly retry = this.feed.retry;
   protected readonly increment = (n: number) => n + 1;
 
   constructor() {
@@ -176,22 +188,27 @@ export class WorkspaceAttention {
   }
 }
 
-/** Home and the open search share one scoped read, including refreshes. */
+/** Home and the open search share one scoped read per area, including
+ * refreshes. Each area is read only with the grants its list needs. */
 @Injectable({ providedIn: 'root' })
 export class WorkspaceAttentionFeed {
   private readonly api = inject(ArticleApi);
   private readonly identity = inject(BrowserIdentity);
   private readonly changes = inject(PurchaseOrderChanges);
+  private readonly health = inject(ApplicationHealth);
+  private readonly releases = inject(ServiceReleases);
   private readonly readers = signal(0);
+  // Another reader (the open search) must not start a second read.
   private readonly visible = computed(() => this.readers() > 0);
   readonly retry = signal(0);
+  private readonly has = (...names: string[]) => {
+    const granted = this.api.grant()?.permissions ?? [];
+    return names.every((name) => granted.includes(name));
+  };
   readonly request = computed(() => {
-    if (!this.visible()) return null;
+    if (!this.visible() || !this.api.freshCredential()) return null;
     const query = recordScopeQuery(this.api.grant());
-    return query &&
-      this.api.freshCredential() &&
-      this.api.canReadPurchaseOrders() &&
-      this.identity.available()?.workspaceAttention
+    return query
       ? {
           context: this.api.scopedContext(),
           query,
@@ -200,12 +217,94 @@ export class WorkspaceAttentionFeed {
         }
       : null;
   });
-  readonly response = linkedSignal<
-    ReturnType<WorkspaceAttentionFeed['request']>,
-    OwnerRead<Attention[]> | null
-  >({
-    source: this.request,
-    computation: () => null,
+  private readonly sources = computed(() => {
+    // Sales first, then purchasing, stock and administration.
+    const sources: Source[] = [];
+    if (this.has(quotationGrants.read)) sources.push('quotations');
+    if (
+      this.api.canReadPurchaseOrders() &&
+      this.identity.available()?.workspaceAttention
+    )
+      sources.push('purchasing');
+    if (
+      this.has(
+        orderPurchasingGrants.read,
+        orderPurchasingGrants.reservation,
+        orderPurchasingGrants.article,
+        orderPurchasingGrants.partner,
+      )
+    )
+      sources.push('reorder');
+    return sources;
+  });
+  private readonly reads = signal<{
+    request: ReturnType<WorkspaceAttentionFeed['request']>;
+    results: Partial<Record<Source, Read>>;
+  }>({ request: null, results: {} });
+
+  /** Whether this account can see any area of Today in this scope. */
+  readonly enabled = computed(
+    () =>
+      !!this.request() &&
+      (this.sources().length > 0 ||
+        this.health.allowed() ||
+        this.releases.allowed()),
+  );
+
+  readonly today = computed(() => {
+    const request = this.request();
+    if (!request)
+      return { items: [], loading: false, failed: false, quiet: false };
+    const reads = this.reads();
+    const results = reads.request === request ? reads.results : {};
+    const items: TodayItem[] = [];
+    let loading = false;
+    let failed = false;
+    let denied = false;
+    for (const source of this.sources()) {
+      const read = results[source];
+      if (!read) loading = true;
+      else if (read.kind === 'ok') items.push(...read.value);
+      // A denied area stays out of Today; its list explains access.
+      else if (read.kind === 'denied') denied = true;
+      else failed = true;
+    }
+    items.push(...this.administration());
+    // "Nothing" needs every area's answer; a denied one is not zero.
+    const quiet = !loading && !failed && !denied;
+    return { items, loading, failed, quiet };
+  });
+
+  private readonly administration = computed((): TodayItem[] => {
+    const items: TodayItem[] = [];
+    const health = this.health.state();
+    if (health.kind === 'observed') {
+      const count = health.report.application_checks.filter(
+        (check) => check.readiness !== 'ready',
+      ).length;
+      if (count)
+        items.push({
+          key: 'checks',
+          icon: 'warning',
+          count,
+          label: 'attentionChecks',
+          tone: 'error',
+          route: systemRoute,
+          query: {},
+        });
+    }
+    const pending = pendingUpdates(this.releases.state());
+    if (pending?.release || pending?.services)
+      items.push({
+        key: 'updates',
+        icon: 'update',
+        count: pending.release ? 1 : pending.services,
+        label: pending.release ? 'attentionRelease' : 'attentionServiceUpdates',
+        tone: 'info',
+        route: systemRoute,
+        query: {},
+      });
+    return items;
   });
 
   watch(visible: () => boolean) {
@@ -219,26 +318,129 @@ export class WorkspaceAttentionFeed {
   constructor() {
     effect((cleanup) => {
       const request = this.request();
+      const sources = this.sources();
       if (!request || !this.api.credentialStillCurrent()) return;
       const controller = new AbortController();
       cleanup(() => controller.abort());
-      void ownerRead(
-        '/v1/workspace/attention-today',
-        {
-          headers: this.api.requestHeaders(),
-          signal: controller.signal,
-          credentials: 'omit',
-          limit: 2048,
-        },
-        decodeAttention,
-      ).then((result) => {
-        if (
-          !controller.signal.aborted &&
-          this.request() === request &&
-          this.api.credentialStillCurrent()
-        )
-          this.response.set(result);
+      const headers = untracked(() => this.api.requestHeaders());
+      const reads = untracked(() => this.reads());
+      // A source granted later in the same scope keeps the other answers.
+      this.reads.set({
+        request,
+        results: reads.request === request ? reads.results : {},
       });
+      for (const source of sources) {
+        if (reads.request === request && reads.results[source]) continue;
+        void this.read(source, request.query, headers, controller.signal).then(
+          (result) => {
+            if (
+              controller.signal.aborted ||
+              this.request() !== request ||
+              !this.api.credentialStillCurrent()
+            )
+              return;
+            this.reads.update((current) =>
+              current.request === request
+                ? {
+                    request,
+                    results: { ...current.results, [source]: result },
+                  }
+                : current,
+            );
+          },
+        );
+      }
     });
+  }
+
+  private async read(
+    source: Source,
+    query: Record<string, string>,
+    headers: Record<string, string>,
+    signal: AbortSignal,
+  ): Promise<Read> {
+    if (source === 'purchasing') {
+      const read = await ownerRead(
+        '/v1/workspace/attention-today',
+        { headers, signal, credentials: 'omit', limit: 2048 },
+        decodePurchasing,
+      );
+      if (read.kind !== 'ok') return read;
+      const items: TodayItem[] = [];
+      if (read.value['overdue'])
+        items.push({
+          key: 'overdue',
+          icon: 'late',
+          count: read.value['overdue'],
+          label: 'purchaseDirectoryOverdueTitle',
+          tone: 'error',
+          route: purchaseDirectoryRoute,
+          query: { ...query, view: 'overdue' },
+        });
+      if (read.value['unconfirmed'])
+        items.push({
+          key: 'unconfirmed',
+          icon: 'waiting',
+          count: read.value['unconfirmed'],
+          label: 'attentionUnconfirmed',
+          tone: 'warning',
+          route: purchaseDirectoryRoute,
+          query: { ...query, view: 'unconfirmed' },
+        });
+      return { kind: 'ok', value: items };
+    }
+    if (source === 'reorder') {
+      const read = await readReorderProposal(headers, signal);
+      if (read.kind !== 'ok') return read;
+      const count = read.value.articles.length;
+      // More articles than Procurement checks: no honest count.
+      return {
+        kind: 'ok',
+        value:
+          read.value.complete && count
+            ? [
+                {
+                  key: 'reorder',
+                  icon: 'reorder',
+                  count,
+                  label: 'attentionReorder',
+                  tone: 'warning',
+                  route: reorderRoute,
+                  query,
+                },
+              ]
+            : [],
+      };
+    }
+    let count = 0;
+    let after: string | undefined;
+    for (let page = 0; page < quotationPages; page++) {
+      const read = await listQuotations(headers, signal, after);
+      if (read.kind !== 'ready')
+        return { kind: read.kind === 'denied' ? 'denied' : 'unavailable' };
+      const now = Date.now();
+      count += read.items.filter((item) =>
+        quotationExpiringSoon(item, now),
+      ).length;
+      if (!read.next)
+        return {
+          kind: 'ok',
+          value: count
+            ? [
+                {
+                  key: 'quotations',
+                  icon: 'file',
+                  count,
+                  label: 'attentionQuotations',
+                  tone: 'warning',
+                  route: salesQuotationsRoute,
+                  query: { ...query, view: 'expiring' },
+                },
+              ]
+            : [],
+        };
+      after = read.next;
+    }
+    return { kind: 'ok', value: [] };
   }
 }

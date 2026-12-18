@@ -30,6 +30,7 @@ import { salesArticle } from './sales-api';
 import {
   createQuotation,
   listQuotations,
+  quotationExpiringSoon,
   quotationGrants,
   quotationStatuses,
   salesQuotationsRoute,
@@ -276,6 +277,7 @@ export class SalesQuotations {
   private readonly pageContext = computed(() => [
     this.query(),
     this.status(),
+    this.expiring(),
     this.size(),
     this.reloads(),
     this.api.scopedContext(),
@@ -315,6 +317,8 @@ export class SalesQuotations {
     nonNullable: true,
   });
   private readonly status = signal<QuotationStatus | ''>('');
+  // `view=expiring` from Today: open offers whose cutoff is within 7 days.
+  private readonly expiring = signal(false);
   protected readonly facets = computed(() => {
     const loaded = this.loaded();
     const complete = loaded.kind === 'ready' && !loaded.next;
@@ -343,7 +347,7 @@ export class SalesQuotations {
     }
   }
   protected readonly filtered = computed(
-    () => !!this.query() || !!this.status(),
+    () => !!this.query() || !!this.status() || this.expiring(),
   );
   protected readonly nextCursor = computed(() => {
     const loaded = this.loaded();
@@ -356,9 +360,12 @@ export class SalesQuotations {
     if (loaded.kind !== 'ready') return null;
     const term = this.query().toLocaleLowerCase();
     const status = this.status();
+    const expiring = this.expiring();
+    const now = Date.now();
     return loaded.items.filter(
       (item) =>
         (!status || item.status === status) &&
+        (!expiring || quotationExpiringSoon(item, now)) &&
         (!term ||
           [
             item.issuance?.number ?? '',
@@ -370,6 +377,8 @@ export class SalesQuotations {
   });
   protected readonly activeFilters = computed<ActiveFilter[]>(() => {
     const filters: ActiveFilter[] = [];
+    if (this.expiring())
+      filters.push({ key: 'view', label: this.t()('quotationExpiringSoon') });
     const status = this.status();
     if (status)
       filters.push({
@@ -458,9 +467,23 @@ export class SalesQuotations {
     });
     effect(() => {
       const q = link().get('q');
+      const expiring = link().get('view') === 'expiring';
       untracked(() => {
+        this.expiring.set(expiring);
         if (q && bookmarkSearchTerm(q) && q !== this.query()) this.search(q);
       });
+    });
+    // The expiring view needs every loaded offer; Sales lists by ID only.
+    effect(() => {
+      const loaded = this.loaded();
+      if (
+        this.expiring() &&
+        loaded.kind === 'ready' &&
+        loaded.next &&
+        loaded.items.length < 500 &&
+        !this.loadingMore()
+      )
+        void this.more(loaded.next);
     });
     // Retrying a directory read must not cancel a save or forget the ID of
     // an offer whose response was lost. Only the verified session owns it.
@@ -548,14 +571,26 @@ export class SalesQuotations {
     this.query.set('');
     this.status.set('');
     this.statusFilter.reset();
+    this.leaveExpiring();
   }
 
   protected remove(key: string) {
+    if (key === 'view') this.leaveExpiring();
     if (key === 'search') this.query.set('');
     if (key === 'status') {
       this.status.set('');
       this.statusFilter.reset();
     }
+  }
+
+  private leaveExpiring() {
+    if (!this.expiring()) return;
+    this.expiring.set(false);
+    void this.router.navigate([], {
+      queryParams: { view: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   protected openDraft() {

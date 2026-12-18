@@ -27,8 +27,8 @@ import { recordReturnTarget } from './record-links';
     @if (api.freshCredential() && api.grant()) {
       <section class="search-home" aria-labelledby="search-home-title">
         <h1 id="search-home-title">
-          @if (api.displayName(); as name) {
-            {{ t()('homeGreeting') }} <bdi>{{ name }}</bdi>!
+          @if (api.firstName(); as name) {
+            {{ t()(greeting) }}, <bdi>{{ name }}</bdi>
           } @else {
             {{ t()('searchHomeTitle') }}
           }
@@ -234,6 +234,14 @@ export class Workspace {
   protected readonly api = inject(ArticleApi);
   protected readonly search = inject(SearchCenter);
   protected readonly records = inject(WorkspaceRecords);
+  // Chosen when the page opens; the greeting does not need to tick.
+  private readonly hour = new Date().getHours();
+  protected readonly greeting =
+    this.hour < 12
+      ? 'greetingMorning'
+      : this.hour < 18
+        ? 'greetingAfternoon'
+        : 'greetingEvening';
 }
 
 @Component({

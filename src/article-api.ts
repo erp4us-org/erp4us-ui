@@ -113,20 +113,30 @@ function sessionDisplayName(value: unknown): string | undefined {
   return name;
 }
 
-function accessTokenDeadline(token: string): number | undefined {
-  // Used for browser expiry only. The owner verifies the token and its grants.
+// For browser expiry and display only. The owner verifies the token.
+function tokenClaims(token: string): Record<string, unknown> {
   try {
     const part = token.split('.')[1];
-    if (!part) return undefined;
-    const { exp } = JSON.parse(
+    if (!part) return {};
+    const bytes = Uint8Array.from(
       atob(part.replace(/-/g, '+').replace(/_/g, '/')),
+      (char) => char.charCodeAt(0),
     );
-    if (typeof exp === 'number' && Number.isSafeInteger(exp * 1000))
-      return exp * 1000;
+    const claims: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    return claims && typeof claims === 'object' && !Array.isArray(claims)
+      ? (claims as Record<string, unknown>)
+      : {};
   } catch {
-    // Opaque fixture tokens have no local deadline.
+    // Opaque fixture tokens carry no claims.
+    return {};
   }
-  return undefined;
+}
+
+function accessTokenDeadline(token: string): number | undefined {
+  const { exp } = tokenClaims(token);
+  return typeof exp === 'number' && Number.isSafeInteger(exp * 1000)
+    ? exp * 1000
+    : undefined;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -208,6 +218,16 @@ export class ArticleApi {
   readonly displayName = computed(() =>
     this.freshCredential() ? this.verifiedSession()?.displayName : undefined,
   );
+  /** The first name for a greeting: the token's given name, otherwise the
+   * first word of the verified display name. */
+  readonly firstName = computed(() => {
+    const name = this.displayName();
+    if (!name) return undefined;
+    return (
+      sessionDisplayName(tokenClaims(this.credential())['given_name']) ??
+      name.split(/\s+/u)[0]
+    );
+  });
   readonly actorId = computed(() =>
     this.freshCredential() ? this.verifiedSession()?.actorId : undefined,
   );

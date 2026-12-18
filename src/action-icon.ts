@@ -4,6 +4,11 @@ import {
   LucideArrowLeft,
   LucideCalculator,
   LucideCalendarCheck,
+  LucideCalendarClock,
+  LucideCircleArrowUp,
+  LucideHourglass,
+  LucidePackagePlus,
+  LucideTriangleAlert,
   LucideX,
   LucideCheckCheck,
   LucideCheck,
@@ -71,6 +76,7 @@ const icons = {
   filter: LucideListFilter,
   history: LucideHistory,
   info: LucideInfo,
+  late: LucideCalendarClock,
   link: LucideLink2,
   lock: LucideLockKeyhole,
   login: LucideLogIn,
@@ -86,6 +92,7 @@ const icons = {
   preview: LucideEye,
   publish: LucideFileCheck,
   receive: LucidePackageCheck,
+  reorder: LucidePackagePlus,
   remove: LucideMinus,
   reserve: LucideWarehouse,
   reservation: LucideSearchCheck,
@@ -99,7 +106,10 @@ const icons = {
   stop: LucideBan,
   undo: LucideUndo2,
   unlink: LucideUnlink,
+  update: LucideCircleArrowUp,
   upload: LucideUpload,
+  waiting: LucideHourglass,
+  warning: LucideTriangleAlert,
 };
 
 export type ActionName = keyof typeof icons;
