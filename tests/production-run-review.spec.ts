@@ -12,6 +12,7 @@ import {
 import { scope } from './walkthrough/fixture';
 import { fixtureAuthorizationRedirect } from './support/fixture-provider';
 import { enterWorkspaceGoal } from './support/workspace-search';
+import { fulfillFromServer } from './support/static-proxy';
 
 const origin = 'http://127.0.0.1:14200';
 const issuer = 'https://127.0.0.1:19443/realms/erp4us-execution';
@@ -215,11 +216,7 @@ async function runFixture(
       return route.abort();
     }
     // Serve the same source/static UI under the reviewed execution origin.
-    const response = await route.fetch({
-      url: new URL(pathname + search, baseURL).href,
-      maxRedirects: 0,
-    });
-    await route.fulfill({ response });
+    await fulfillFromServer(route, new URL(pathname + search, baseURL).href);
   });
   await page.route(`${issuer}/protocol/openid-connect/auth?**`, (route) => {
     const result = fixtureAuthorizationRedirect(

@@ -1474,10 +1474,23 @@ export class WorkspaceGoalInput {
   protected readonly items = computed(() =>
     this.groups().flatMap((group) => group.items),
   );
-  // A late owner response must never move Enter onto a different option.
-  protected readonly active = linkedSignal(() => {
-    this.items();
-    return -1;
+  // A late owner response must never move Enter onto a different option,
+  // but one that leaves the chosen option in its place keeps it chosen.
+  protected readonly active = linkedSignal<readonly SearchItem[], number>({
+    source: this.items,
+    computation: (items, previous) => {
+      const before = previous?.source[previous.value];
+      const now = previous ? items[previous.value] : undefined;
+      return before &&
+        now &&
+        before.kind === now.kind &&
+        before.title === now.title &&
+        before.detail === now.detail &&
+        JSON.stringify([before.route, before.query]) ===
+          JSON.stringify([now.route, now.query])
+        ? now.index
+        : -1;
+    },
   });
   protected readonly hasPreviewResults = computed(
     () =>
