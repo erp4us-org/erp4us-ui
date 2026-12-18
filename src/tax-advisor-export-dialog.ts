@@ -1,0 +1,574 @@
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCheckbox } from '@spartan-ng/helm/checkbox';
+import { HlmDialog, HlmDialogImports } from '@spartan-ng/helm/dialog';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
+import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
+import { ActionIcon } from './action-icon';
+import { ArticleApi } from './article-api';
+import type { Message } from './messages';
+import {
+  overlaps,
+  startExport,
+  type Direction,
+  type ExportFile,
+  type ExportRun,
+  type ExportSettings,
+} from './open-items-api';
+import { Preferences } from './preferences';
+import { Feedback } from './ui';
+import { Values } from './values';
+
+export const presets = [
+  'lastMonth',
+  'thisMonth',
+  'lastQuarter',
+  'custom',
+] as const;
+export type Preset = (typeof presets)[number];
+const presetLabels = {
+  lastMonth: 'taxExportPresetLastMonth',
+  thisMonth: 'taxExportPresetThisMonth',
+  lastQuarter: 'taxExportPresetLastQuarter',
+  custom: 'taxExportPresetCustom',
+} as const satisfies Record<Preset, Message>;
+export const kindLabels = {
+  receivable: 'taxExportReceivable',
+  payable: 'taxExportPayable',
+} as const satisfies Record<Direction, Message>;
+const kindHelp = {
+  receivable: 'taxExportReceivableHelp',
+  payable: 'taxExportPayableHelp',
+} as const satisfies Record<Direction, Message>;
+
+type Translate = (key: Message) => string;
+type Format = { date: (date: string) => string };
+export const exportPeriod = (
+  format: Format,
+  run: { from: string; to: string },
+) => `${format.date(run.from)} – ${format.date(run.to)}`;
+/** The accessible name of a download button: file, kind and period. */
+export const exportFileLabel = (
+  t: Translate,
+  format: Format,
+  run: ExportRun,
+  file: ExportFile,
+) =>
+  t(file === 'archive' ? 'taxExportZipLabel' : 'taxExportCsvLabel')
+    .replace('{kind}', t(kindLabels[run.side]))
+    .replace('{period}', exportPeriod(format, run));
+
+const iso = (date: Date) => date.toISOString().slice(0, 10);
+const utc = (year: number, month: number, day: number) =>
+  new Date(Date.UTC(year, month, day));
+
+/** The period of a preset, as of `today` (UTC, as the owners check it). */
+export function presetPeriod(preset: Preset, today: string) {
+  const [year, month] = today.split('-').map(Number);
+  const index = month - 1;
+  if (preset === 'thisMonth')
+    return { from: iso(utc(year, index, 1)), to: today };
+  if (preset === 'lastQuarter') {
+    const start = Math.floor(index / 3) * 3 - 3;
+    return {
+      from: iso(utc(year, start, 1)),
+      to: iso(utc(year, start + 3, 0)),
+    };
+  }
+  return { from: iso(utc(year, index - 1, 1)), to: iso(utc(year, index, 0)) };
+}
+
+/** The owners accept a period within one calendar year that has ended. */
+export const validPeriod = (from: string, to: string, today: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(from) &&
+  /^\d{4}-\d{2}-\d{2}$/.test(to) &&
+  from <= to &&
+  to <= today &&
+  from.slice(0, 4) === to.slice(0, 4);
+
+type SideState =
+  | { kind: 'done'; run: ExportRun }
+  | { kind: 'overlap'; earlier: ExportRun[] }
+  | { kind: 'failed'; message: Message };
+type Overlap = 'skip_exported' | 'repeat';
+
+// Create one export run per chosen kind of invoices (erp4us#805). Each
+// owner logs its run; a period exported before needs the person's choice
+// between only new invoices and all again.
+@Component({
+  selector: 'erp-tax-advisor-export-dialog',
+  imports: [
+    ActionIcon,
+    Feedback,
+    HlmButtonImports,
+    HlmCheckbox,
+    HlmDialogImports,
+    HlmInputImports,
+    HlmLabelImports,
+    HlmNativeSelectImports,
+    ReactiveFormsModule,
+  ],
+  template: `
+    <hlm-dialog #dialog>
+      <hlm-dialog-content
+        *hlmDialogPortal="let ctx"
+        class="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl"
+        [closeLabel]="t()('shellClose')"
+      >
+        <hlm-dialog-header>
+          <h2 hlmDialogTitle>{{ t()('taxExportCreate') }}</h2>
+          <p hlmDialogDescription>{{ t()('taxExportDialogHelp') }}</p>
+        </hlm-dialog-header>
+        <form
+          id="tax-export-form"
+          class="grid gap-4"
+          [formGroup]="form"
+          (submit)="$event.preventDefault(); start()"
+        >
+          <div class="grid gap-3 sm:grid-cols-3">
+            <div class="grid gap-1.5">
+              <label hlmLabel for="tax-export-preset">{{
+                t()('taxExportPreset')
+              }}</label>
+              <hlm-native-select
+                selectId="tax-export-preset"
+                formControlName="preset"
+              >
+                @for (preset of presets; track preset) {
+                  <option hlmNativeSelectOption [value]="preset">
+                    {{ t()(presetLabels[preset]) }}
+                  </option>
+                }
+              </hlm-native-select>
+            </div>
+            <div class="grid gap-1.5">
+              <label hlmLabel for="tax-export-from">{{
+                t()('taxExportFrom')
+              }}</label>
+              <input
+                hlmInput
+                id="tax-export-from"
+                type="date"
+                [max]="today()"
+                formControlName="from"
+              />
+            </div>
+            <div class="grid gap-1.5">
+              <label hlmLabel for="tax-export-to">{{
+                t()('taxExportTo')
+              }}</label>
+              <input
+                hlmInput
+                id="tax-export-to"
+                type="date"
+                [max]="today()"
+                formControlName="to"
+              />
+            </div>
+          </div>
+          <fieldset class="m-0 grid gap-2 border-0 p-0">
+            <legend class="mb-1 text-sm font-medium">
+              {{ t()('taxExportContents') }}
+            </legend>
+            @for (side of sides(); track side) {
+              <label hlmLabel class="items-start font-normal">
+                <hlm-checkbox
+                  [checked]="chosen().includes(side)"
+                  [disabled]="busy() || states().get(side)?.kind === 'done'"
+                  (checkedChange)="toggle(side, $event)"
+                />
+                <span class="grid gap-0.5">
+                  <span>{{ t()(kindLabels[side]) }}</span>
+                  <span class="text-xs text-muted-foreground">{{
+                    t()(kindHelp[side])
+                  }}</span>
+                </span>
+              </label>
+            }
+          </fieldset>
+          <fieldset class="m-0 grid gap-2 border-0 p-0">
+            <legend class="mb-1 text-sm font-medium">
+              {{ t()('taxExportNumbers') }}
+            </legend>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div class="grid gap-1.5">
+                <label hlmLabel for="tax-export-advisor">{{
+                  t()('taxExportAdvisor')
+                }}</label>
+                <input
+                  hlmInput
+                  id="tax-export-advisor"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  maxlength="7"
+                  formControlName="advisor"
+                />
+              </div>
+              <div class="grid gap-1.5">
+                <label hlmLabel for="tax-export-client">{{
+                  t()('taxExportClient')
+                }}</label>
+                <input
+                  hlmInput
+                  id="tax-export-client"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  maxlength="5"
+                  formControlName="client"
+                />
+              </div>
+            </div>
+            <p class="m-0 text-xs text-muted-foreground">
+              {{ t()('taxExportNumbersHelp') }}
+              @if (takenOver()) {
+                {{ t()('taxExportNumbersTaken') }}
+              }
+            </p>
+          </fieldset>
+          @if (overlapping().length) {
+            <fieldset
+              class="m-0 grid gap-2 rounded-md border border-solid border-border p-3"
+            >
+              <legend class="px-1 text-sm font-medium">
+                {{ t()('taxExportOverlapChoice') }}
+              </legend>
+              @for (side of overlapping(); track side) {
+                <p class="m-0 text-sm text-muted-foreground">
+                  {{ overlapText(side) }}
+                </p>
+              }
+              @for (choice of overlapChoices; track choice.value) {
+                <label class="m-0 flex items-center gap-2 text-sm font-normal">
+                  <input
+                    type="radio"
+                    name="tax-export-overlap"
+                    class="m-0 size-4 min-h-0 w-auto shrink-0 p-0 accent-(--accent)"
+                    [value]="choice.value"
+                    [checked]="overlap() === choice.value"
+                    [disabled]="busy()"
+                    (change)="overlap.set(choice.value)"
+                  />
+                  {{ t()(choice.label) }}
+                </label>
+              }
+            </fieldset>
+          }
+          <erp-feedback
+            [tone]="invalid() ? 'error' : 'neutral'"
+            [message]="
+              invalid() ? t()(invalid()!) : busy() ? t()('taxExportBusy') : ''
+            "
+          />
+          @for (side of sides(); track side) {
+            @if (doneRun(side); as run) {
+              <div
+                class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-solid border-border p-3"
+              >
+                <p
+                  class="m-0 min-w-0 flex-1 text-sm text-(--success)"
+                  role="status"
+                >
+                  {{ doneText(run) }}
+                </p>
+                <span class="flex gap-2">
+                  <button
+                    hlmBtn
+                    type="button"
+                    size="sm"
+                    [attr.aria-label]="fileLabel(run, 'archive')"
+                    (click)="downloaded.emit({ run, file: 'archive' })"
+                  >
+                    <erp-action-icon action="download" />
+                    {{ t()('taxExportZip') }}
+                  </button>
+                  <button
+                    hlmBtn
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    [attr.aria-label]="fileLabel(run, 'booking-batch')"
+                    (click)="downloaded.emit({ run, file: 'booking-batch' })"
+                  >
+                    <erp-action-icon action="download" />
+                    {{ t()('taxExportCsv') }}
+                  </button>
+                </span>
+              </div>
+            } @else if (failure(side); as message) {
+              <erp-feedback tone="error" [message]="sideText(message, side)" />
+            }
+          }
+        </form>
+        <hlm-dialog-footer>
+          @if (finished()) {
+            <button hlmBtn type="button" (click)="ctx.close()">
+              <erp-action-icon action="choose" />
+              {{ t()('taxExportClose') }}
+            </button>
+          } @else {
+            <button
+              hlmBtn
+              type="button"
+              variant="outline"
+              [disabled]="busy()"
+              (click)="ctx.close()"
+            >
+              <erp-action-icon action="cancel" />
+              {{ t()('cancel') }}
+            </button>
+            <button
+              hlmBtn
+              type="submit"
+              form="tax-export-form"
+              [disabled]="busy()"
+            >
+              <erp-action-icon action="create" />
+              {{ t()('taxExportStart') }}
+            </button>
+          }
+        </hlm-dialog-footer>
+      </hlm-dialog-content>
+    </hlm-dialog>
+  `,
+})
+export class TaxAdvisorExportDialog {
+  private readonly api = inject(ArticleApi);
+  protected readonly t = inject(Preferences).t;
+  private readonly format = inject(Values).format;
+  private readonly dialog = viewChild<HlmDialog>('dialog');
+  /** The kinds this person may export. */
+  readonly sides = input.required<readonly Direction[]>();
+  /** The loaded export log: earlier runs and the last settings. */
+  readonly runs = input.required<readonly ExportRun[]>();
+  readonly created = output<ExportRun>();
+  readonly downloaded = output<{ run: ExportRun; file: ExportFile }>();
+  protected readonly presets = presets;
+  protected readonly presetLabels = presetLabels;
+  protected readonly kindLabels = kindLabels;
+  protected readonly kindHelp = kindHelp;
+  protected readonly overlapChoices = [
+    { value: 'skip_exported', label: 'taxExportOverlapSkip' },
+    { value: 'repeat', label: 'taxExportOverlapRepeat' },
+  ] as const satisfies readonly { value: Overlap; label: Message }[];
+  protected readonly today = signal(iso(new Date()));
+  protected readonly form = new FormGroup({
+    preset: new FormControl<Preset>('lastMonth', { nonNullable: true }),
+    from: new FormControl('', { nonNullable: true }),
+    to: new FormControl('', { nonNullable: true }),
+    advisor: new FormControl('', { nonNullable: true }),
+    client: new FormControl('', { nonNullable: true }),
+  });
+  protected readonly chosen = signal<Direction[]>([]);
+  protected readonly states = signal(new Map<Direction, SideState>());
+  protected readonly overlap = signal<Overlap>('skip_exported');
+  protected readonly overlapping = computed(() =>
+    this.sides().filter((side) => this.states().get(side)?.kind === 'overlap'),
+  );
+  protected readonly invalid = signal<Message | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly takenOver = signal(false);
+  // One command per kind; a changed request gets a new one, a retry after
+  // an unclear answer repeats it.
+  private commands = new Map<Direction, string>();
+  private lifetime = new AbortController();
+  protected readonly finished = computed(() => {
+    const states = this.states();
+    const chosen = this.chosen();
+    return (
+      chosen.length > 0 &&
+      chosen.every((side) => states.get(side)?.kind === 'done')
+    );
+  });
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => this.lifetime.abort());
+    this.form.controls.preset.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((preset) => {
+        if (preset !== 'custom')
+          this.form.patchValue(presetPeriod(preset, this.today()), {
+            emitEvent: false,
+          });
+      });
+    for (const field of ['from', 'to'] as const)
+      this.form.controls[field].valueChanges
+        .pipe(takeUntilDestroyed())
+        .subscribe(() =>
+          this.form.controls.preset.setValue('custom', { emitEvent: false }),
+        );
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.invalid.set(null);
+      this.reset();
+    });
+  }
+
+  /** Opens with last month and every allowed kind chosen. */
+  open() {
+    const today = iso(new Date());
+    this.today.set(today);
+    const last = this.runs().find((run) => run.settings.advisor_number);
+    this.form.reset(
+      {
+        preset: 'lastMonth',
+        ...presetPeriod('lastMonth', today),
+        advisor: last?.settings.advisor_number ?? '',
+        client: last?.settings.client_number ?? '',
+      },
+      { emitEvent: false },
+    );
+    this.takenOver.set(!!last);
+    this.chosen.set([...this.sides()]);
+    this.invalid.set(null);
+    this.reset();
+    this.dialog()?.open();
+  }
+
+  private reset() {
+    this.states.set(new Map());
+    this.overlap.set('skip_exported');
+    this.commands = new Map();
+  }
+
+  protected toggle(side: Direction, on: boolean) {
+    this.chosen.update((list) =>
+      on
+        ? this.sides().filter((entry) => entry === side || list.includes(entry))
+        : list.filter((entry) => entry !== side),
+    );
+    this.invalid.set(null);
+  }
+
+  /** Earlier settings of this kind, with the numbers from the form. */
+  private settings(side: Direction): ExportSettings {
+    const { advisor, client } = this.form.getRawValue();
+    const {
+      advisor_number: _advisor,
+      client_number: _client,
+      ...earlier
+    } = this.runs().find((run) => run.side === side)?.settings ?? {};
+    return {
+      ...earlier,
+      ...(advisor.trim() ? { advisor_number: advisor.trim() } : {}),
+      ...(client.trim() ? { client_number: client.trim() } : {}),
+    };
+  }
+
+  protected async start() {
+    if (this.busy()) return;
+    const { from, to, advisor, client } = this.form.getRawValue();
+    const chosen = this.chosen();
+    const problem: Message | null = !chosen.length
+      ? 'taxExportChooseKind'
+      : !validPeriod(from, to, this.today())
+        ? 'taxExportInvalidPeriod'
+        : advisor.trim() && !/^[0-9]{4,7}$/.test(advisor.trim())
+          ? 'taxExportInvalidAdvisor'
+          : client.trim() && !/^[0-9]{1,5}$/.test(client.trim())
+            ? 'taxExportInvalidClient'
+            : null;
+    this.invalid.set(problem);
+    if (problem) return;
+    this.busy.set(true);
+    const signal = this.lifetime.signal;
+    const headers = this.api.requestHeaders();
+    for (const side of chosen) {
+      const before = this.states().get(side);
+      if (before?.kind === 'done') continue;
+      const command = this.commands.get(side) ?? crypto.randomUUID();
+      this.commands.set(side, command);
+      const result = await startExport(
+        side,
+        {
+          commandId: command,
+          from,
+          to,
+          settings: this.settings(side),
+          overlap: before?.kind === 'overlap' ? this.overlap() : undefined,
+        },
+        headers,
+        signal,
+      );
+      if (signal.aborted) return;
+      const state: SideState =
+        result.kind === 'ok'
+          ? { kind: 'done', run: result.value }
+          : result.kind === 'conflict'
+            ? {
+                kind: 'overlap',
+                earlier: this.runs().filter(
+                  (run) => run.side === side && overlaps(run, from, to),
+                ),
+              }
+            : {
+                kind: 'failed',
+                message:
+                  result.kind === 'invalid'
+                    ? 'taxExportNothing'
+                    : result.kind === 'denied'
+                      ? 'taxExportDenied'
+                      : 'taxExportUnknown',
+              };
+      if (result.kind !== 'unknown' && result.kind !== 'missing')
+        this.commands.delete(side);
+      this.states.update((map) => new Map(map).set(side, state));
+      if (result.kind === 'ok') this.created.emit(result.value);
+    }
+    this.busy.set(false);
+  }
+
+  protected sideText(message: Message, side: Direction) {
+    return this.t()(message).replace('{kind}', this.t()(kindLabels[side]));
+  }
+
+  protected overlapText(side: Direction) {
+    const state = this.states().get(side);
+    const earlier = state?.kind === 'overlap' ? state.earlier : [];
+    const format = this.format();
+    const runs = earlier
+      .map((run) =>
+        this.t()(
+          run.createdBy ? 'taxExportOverlapRun' : 'taxExportOverlapRunUnnamed',
+        )
+          .replace('{period}', exportPeriod(format, run))
+          .replace('{date}', format.date(run.createdAt.slice(0, 10)))
+          .replace('{person}', run.createdBy ?? ''),
+      )
+      .join('; ');
+    const text = this.sideText('taxExportOverlap', side);
+    return runs ? text.replace('{runs}', runs) : text.replace(' ({runs})', '');
+  }
+
+  protected doneRun(side: Direction) {
+    const state = this.states().get(side);
+    return state?.kind === 'done' ? state.run : null;
+  }
+
+  protected failure(side: Direction) {
+    const state = this.states().get(side);
+    return state?.kind === 'failed' ? state.message : null;
+  }
+
+  protected doneText(run: ExportRun) {
+    return this.sideText(
+      run.invoiceCount === 1 ? 'taxExportDoneOne' : 'taxExportDone',
+      run.side,
+    ).replace('{count}', String(run.invoiceCount));
+  }
+
+  protected fileLabel(run: ExportRun, file: ExportFile) {
+    return exportFileLabel(this.t(), this.format(), run, file);
+  }
+}

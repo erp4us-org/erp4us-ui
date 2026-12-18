@@ -90,6 +90,11 @@ In the same scenario, open the **WORKSHOP** warehouse and use **Stock counts**
 to count `RAW-BAR` at `CELL-01`: the count records no stock, and a discrepancy
 is posted only as a separate, reviewed adjustment.
 
+Open **Finance → Open items** for receivables and payables with their
+aging, and **Export for the tax advisor** to export last month: that period
+was exported before, so choose whether only new invoices or all of them are
+exported again, then download the synthetic ZIP or CSV. Nothing is booked.
+
 The simulator uses the [pinned owner contracts](https://github.com/erp4us-org/erp4us/tree/caeac7e205d9995e9ab44654e4de652f9b8eba4c/contracts/openapi),
 the [assistant wire format](https://github.com/erp4us-org/erp4us/blob/c0bc426ca01952733c1ad91529abfbee16a58698/docs/development/workspace-intent-pilot.md#model-assisted-read-only-assistant-assistant_v1-516)
 and the [Registry notification contract](https://github.com/erp4us-org/erp4us/blob/151c6af6b83309039ddabef34b4cb0245cc50cf9/contracts/openapi/registry-workspace-notifications-v1.yaml).

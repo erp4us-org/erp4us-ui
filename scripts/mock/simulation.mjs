@@ -233,6 +233,18 @@ export function send(response, status, value, headers = {}) {
   response.end(value === undefined ? undefined : JSON.stringify(value));
 }
 
+/** A generated file, e.g. an export for the tax advisor, as a download. */
+function sendFile(response, file) {
+  response.writeHead(200, {
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Erp4us-Simulation': 'novamotion',
+    'Content-Type': file.type,
+    'Content-Disposition': `attachment; filename="${file.name}"`,
+  });
+  response.end(file.body);
+}
+
 async function readBody(request, limit = 4096, overflow = '') {
   let length = 0;
   const chunks = [];
@@ -493,7 +505,11 @@ function initialScenario(mode) {
       (articleId) => articleVersions.shippedReleases(articleId)[0],
       session,
     ),
-    invoices: createInvoiceScenario(customer, session.actor_id),
+    invoices: createInvoiceScenario(
+      customer,
+      session.actor_id,
+      session.display_name,
+    ),
     orderBoard: createOrderBoardScenario(),
     quotations: createQuotationScenario(
       session.actor_id,
@@ -856,6 +872,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           body,
           { empty: activeMode === 'empty' || grant.tenant_id !== tenant },
         );
+        if (result.file) return sendFile(response, result.file);
         if (result.pdf || result.xml) {
           response.writeHead(200, {
             'Cache-Control': 'no-store',
@@ -870,7 +887,12 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           });
           return response.end(result.pdf ?? result.xml);
         }
-        return send(response, result.status, result.json);
+        return send(
+          response,
+          result.status,
+          result.json,
+          result.problem ? { 'Content-Type': 'application/problem+json' } : {},
+        );
       });
     const quotationAccess = quotationPermission(method, path);
     if (quotationAccess)
@@ -1055,6 +1077,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           query,
           body,
         );
+        if (result.file) return sendFile(response, result.file);
         return send(
           response,
           result.status,

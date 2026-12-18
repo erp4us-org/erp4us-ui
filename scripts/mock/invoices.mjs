@@ -1,5 +1,11 @@
 import { articles } from './novamotion.mjs';
 import { syntheticPdf } from './quotations.mjs';
+import {
+  createExportLog,
+  earlierRun,
+  openItemsAnswer,
+  overdueDays,
+} from './invoice-exports.mjs';
 
 // Synthetic customer invoices and incoming payments (sales-v1.yaml,
 // erp4us#768): one open, one partly paid, one overdue and one paid invoice,
@@ -23,7 +29,9 @@ export const invoiceGrants = {
   read: 'sales.invoice.read',
   issue: 'sales.invoice.issue',
   payment: 'sales.payment.record',
+  export: 'sales.invoice.export',
 };
+const exportsRoot = '/v1/sales/invoice-exports';
 export const invoicePermissions = Object.values(invoiceGrants);
 
 export function invoicePermission(method, path) {
@@ -35,6 +43,8 @@ export function invoicePermission(method, path) {
           'master-data.company-profile.read',
         ]
       : null;
+  if (path === exportsRoot || path.startsWith(`${exportsRoot}/`))
+    return [invoiceGrants.export, invoiceGrants.read];
   if (path !== '/v1/sales/invoices' && !path.startsWith('/v1/sales/invoices/'))
     return null;
   if (method === 'GET') return [invoiceGrants.read];
@@ -62,7 +72,7 @@ const percentOf = (amount, percent) => {
   return (numerator * 2n + denominator) / (denominator * 2n);
 };
 
-export function createInvoiceScenario(customer, actor) {
+export function createInvoiceScenario(customer, actor, actorName) {
   const motor = articles.find((item) => item.sku === 'NM-MOTOR-24');
   const sensor = articles.find((item) => item.sku === 'NM-SENSOR');
   const orderId = id(27801);
@@ -137,6 +147,23 @@ export function createInvoiceScenario(customer, actor) {
     },
   };
 
+  const secondCustomer = {
+    ...snapshot,
+    id: id(27890),
+    code: 'CUS-MUSTER',
+    name: 'Muster Anlagenbau GmbH',
+    profile: {
+      ...snapshot.profile,
+      contact: 'Kai Berger <kai.berger@muster.example>',
+      address: {
+        street: 'Am Hafen 3',
+        postal_code: '28195',
+        city: 'Bremen',
+        country: 'DE',
+      },
+      payment_days: 14,
+    },
+  };
   // An issued invoice as Sales saves it: lines, one tax per rate, totals.
   const issue = (number, source, notes, lines, issuedOffset, days, final) => {
     const net = lines.reduce((sum, item) => sum + cents(item.net.amount), 0n);
@@ -225,6 +252,31 @@ export function createInvoiceScenario(customer, actor) {
       14,
       false,
     ),
+    // A second customer: one invoice over 30 and one over 60 days late.
+    {
+      ...issue(
+        'INV-00000005',
+        { id: id(27821), number: 'SO-00000011' },
+        [note(id(27822), 'DN-00000015', -60)],
+        [billed(id(27823), articles[0], '3', '420.00')],
+        -59,
+        14,
+        true,
+      ),
+      customer: secondCustomer,
+    },
+    {
+      ...issue(
+        'INV-00000006',
+        { id: id(27831), number: 'SO-00000012' },
+        [note(id(27832), 'DN-00000016', -96)],
+        [billed(id(27833), articles[3], '40', '18.50')],
+        -95,
+        30,
+        true,
+      ),
+      customer: secondCustomer,
+    },
     // Paid in two transfers.
     issue(
       'INV-00000001',
@@ -295,6 +347,65 @@ export function createInvoiceScenario(customer, actor) {
   };
   const ok = (json) => ({ status: 200, json });
   const fail = (status, code) => ({ status, json: { code } });
+  // Receivables as Sales answers them (sales-v1 4.15.0, erp4us#805).
+  const openItem = (invoice) => {
+    const row = item(invoice);
+    return {
+      invoice_id: invoice.id,
+      direction: 'receivable',
+      document_number: invoice.invoice_number,
+      partner_name: invoice.customer.name,
+      invoice_date: invoice.issued_at.slice(0, 10),
+      due_date: invoice.due_date,
+      overdue_days: overdueDays(invoice.due_date),
+      total: invoice.total,
+      open_amount: row.remaining,
+      status: row.status,
+      order_id: invoice.order_id,
+      order_number: invoice.order_number,
+    };
+  };
+  const exportRow = (invoice) => ({
+    invoice_id: invoice.id,
+    document_number: invoice.invoice_number,
+    partner_name: invoice.customer.name,
+    date: invoice.issued_at.slice(0, 10),
+    gross: invoice.total.amount,
+  });
+  const lastMonth = invoices.filter(
+    (invoice) =>
+      invoice.issued_at.slice(0, 7) ===
+      earlierRun({ rows: [], actor: {} }).from.slice(0, 7),
+  );
+  const exports = createExportLog({
+    label: 'Ausgangsrechnungen',
+    side: 'S',
+    actor: { id: actor, name: actorName },
+    inPeriod: (from, to) =>
+      invoices
+        .filter((invoice) => {
+          const issued = invoice.issued_at.slice(0, 10);
+          return from <= issued && issued <= to;
+        })
+        .map(exportRow),
+    extra: () => ({}),
+    seed: lastMonth.length
+      ? [
+          earlierRun({
+            id: id(27950),
+            side: 'S',
+            rows: lastMonth.map(exportRow),
+            actor: { id: id(9901), name: 'Jonas Weber' },
+            settings: {
+              advisor_number: '1234567',
+              client_number: '10001',
+              partner_account: '10000',
+              accounts: { 19: '8400', 7: '8300' },
+            },
+          }),
+        ]
+      : [],
+  });
   const commands = new Map();
 
   const issueFor = (path, body) => {
@@ -427,6 +538,19 @@ export function createInvoiceScenario(customer, actor) {
     if (method === 'POST' && path.endsWith('/invoices'))
       return empty ? fail(404, 'not_found') : issueFor(path, body);
     const visible = empty ? [] : invoices;
+    if (path === exportsRoot || path.startsWith(`${exportsRoot}/`))
+      return empty && method === 'GET' && path === exportsRoot
+        ? ok({ items: [] })
+        : exports.handle(method, path.slice(exportsRoot.length), query, body);
+    if (method === 'GET' && path === '/v1/sales/invoices/open-items')
+      return ok(
+        openItemsAnswer(
+          visible
+            .filter((invoice) => item(invoice).status !== 'paid')
+            .map(openItem),
+          query,
+        ),
+      );
     if (method === 'GET' && path === '/v1/sales/invoices') {
       const after = query.get('after') ?? '';
       const limit = Number(query.get('limit') ?? 25);

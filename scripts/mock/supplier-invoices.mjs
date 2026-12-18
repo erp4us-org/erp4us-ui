@@ -2,7 +2,15 @@
 // received e-invoices with their check against the purchase order and the
 // receipts, approve (with accepted deviations), dispute and mark paid.
 // No postings. Synthetic only.
+import {
+  createExportLog,
+  earlierRun,
+  openItemsAnswer,
+  overdueDays,
+} from './invoice-exports.mjs';
+
 const root = '/v1/procurement/supplier-invoices';
+const exportsRoot = '/v1/procurement/supplier-invoice-exports';
 const id = (number) =>
   `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 
@@ -10,9 +18,15 @@ export const supplierInvoicePermissions = [
   'procurement.supplier-invoice.read',
   'procurement.supplier-invoice.receive',
   'procurement.supplier-invoice.approve',
+  'procurement.supplier-invoice.export',
 ];
 
 export function supplierInvoicePermission(method, path) {
+  if (path === exportsRoot || path.startsWith(`${exportsRoot}/`))
+    return [
+      'procurement.supplier-invoice.export',
+      'procurement.supplier-invoice.read',
+    ];
   if (path !== root && !path.startsWith(`${root}/`)) return null;
   if (method === 'GET') return ['procurement.supplier-invoice.read'];
   if (path === root) return ['procurement.supplier-invoice.receive'];
@@ -84,6 +98,10 @@ export function createSupplierInvoiceScenario(
     actor_name: 'Jonas Weber',
   };
   const vectorDrive = { name: supplier.name, vat_id: 'DE298765432' };
+  const kessler = {
+    name: 'Kessler Industriebedarf GmbH',
+    vat_id: 'DE311223344',
+  };
   const order801 = {
     purchase_order_id: id(801),
     purchase_order_number: 'PO-00000801',
@@ -105,6 +123,7 @@ export function createSupplierInvoiceScenario(
     received,
     decision = null,
     payment = null,
+    credit = false,
   }) => {
     const rows = lines(entries);
     const net = rows.reduce((sum, row) => sum + cents(row.invoice.net), 0);
@@ -125,9 +144,9 @@ export function createSupplierInvoiceScenario(
       },
       invoice: {
         syntax: 'cii',
-        kind: 'invoice',
+        kind: credit ? 'credit_note' : 'invoice',
         number,
-        type_code: '380',
+        type_code: credit ? '381' : '380',
         issue_date: day(issued),
         ...(due !== undefined ? { due_date: day(due) } : {}),
         currency: 'EUR',
@@ -298,6 +317,86 @@ export function createSupplierInvoiceScenario(
         accepted_deviations: [],
       },
     }),
+    // Approved and open for payment: not due yet, 31–60 and over 60 days
+    // late, and a credit note that lowers the payables.
+    build({
+      number: 'VD-RE-24640',
+      seq: 9106,
+      status: 'approved',
+      issued: -12,
+      due: 18,
+      order: order801,
+      entries: [{ ...drive, quantity: 4, price: '92.00' }],
+      file: 'VD-RE-24640.xml',
+      received: at(-11),
+      decision: {
+        at: at(-10, '09:30:00'),
+        ...actor,
+        status: 'approved',
+        accepted_deviations: [],
+      },
+    }),
+    build({
+      number: 'KI-2026-0388',
+      seq: 9107,
+      status: 'approved',
+      issued: -52,
+      due: -38,
+      seller: kessler,
+      entries: [
+        {
+          name: 'Shrink sleeves, assorted',
+          supplierNumber: 'KI-SS-100',
+          quantity: 25,
+          price: '4.20',
+        },
+      ],
+      file: 'KI-2026-0388.pdf',
+      received: at(-51),
+      decision: {
+        at: at(-50, '15:20:00'),
+        ...colleague,
+        status: 'approved',
+        reason: 'Small order without purchase order, agreed by phone.',
+        accepted_deviations: [],
+      },
+    }),
+    build({
+      number: 'VD-RE-24190',
+      seq: 9108,
+      status: 'approved',
+      issued: -100,
+      due: -70,
+      order: order801,
+      entries: [{ ...endplate, quantity: 8, price: '18.50' }],
+      file: 'VD-RE-24190.xml',
+      received: at(-99),
+      decision: {
+        at: at(-98, '10:45:00'),
+        ...actor,
+        status: 'approved',
+        accepted_deviations: [],
+      },
+    }),
+    build({
+      number: 'VD-GS-0091',
+      seq: 9109,
+      status: 'approved',
+      issued: -6,
+      due: 24,
+      order: order801,
+      entries: [{ ...drive, quantity: 1, price: '92.00' }],
+      file: 'VD-GS-0091.xml',
+      received: at(-5),
+      decision: {
+        at: at(-5, '11:05:00'),
+        ...actor,
+        status: 'approved',
+        reason: 'Credit for one damaged drive.',
+        accepted_deviations: [],
+      },
+      credit: true,
+    }),
     build({
       number: 'VD-RE-24302',
       seq: 9103,
@@ -333,6 +432,82 @@ export function createSupplierInvoiceScenario(
       payment: { at: at(-12, '16:30:00'), ...colleague, paid_on: day(-12) },
     }),
   ];
+  // Payables and the export log (procurement-v1 1.23.0, erp4us#805).
+  const signed = (entry) =>
+    entry.invoice.kind === 'credit_note'
+      ? `-${entry.invoice.totals.due}`
+      : entry.invoice.totals.due;
+  const openItem = (entry) => {
+    const due = entry.invoice.due_date ?? null;
+    const late = overdueDays(due);
+    const amount = { amount: signed(entry), currency: entry.invoice.currency };
+    return {
+      invoice_id: entry.id,
+      direction: 'payable',
+      document_number: entry.invoice.number,
+      partner_name: entry.invoice.seller.name,
+      invoice_date: entry.invoice.issue_date,
+      due_date: due,
+      overdue_days: late,
+      total: amount,
+      open_amount: amount,
+      status: late > 0 ? 'overdue' : 'open',
+      credit_note: entry.invoice.kind === 'credit_note',
+      ...(entry.check.purchase_order
+        ? {
+            purchase_order_number:
+              entry.check.purchase_order.purchase_order_number,
+          }
+        : {}),
+    };
+  };
+  const exportRow = (entry) => ({
+    invoice_id: entry.id,
+    document_number: entry.invoice.number,
+    partner_name: entry.invoice.seller.name,
+    date: entry.invoice.issue_date,
+    gross: signed(entry),
+  });
+  const dated = (from, to, statuses) =>
+    invoices.filter(
+      (entry) =>
+        statuses.includes(entry.status) &&
+        from <= entry.invoice.issue_date &&
+        entry.invoice.issue_date <= to,
+    );
+  const exportable = (from, to) =>
+    dated(from, to, ['approved', 'paid']).filter(
+      (entry) => entry.invoice.currency === 'EUR',
+    );
+  const lastMonth = earlierRun({ rows: [], actor: {} });
+  const seeded = exportable(lastMonth.from, lastMonth.to).map(exportRow);
+  const exports = createExportLog({
+    label: 'Eingangsrechnungen',
+    side: 'H',
+    actor: { id: session.actor_id, name: session.display_name },
+    inPeriod: (from, to) => exportable(from, to).map(exportRow),
+    extra: (from, to) => ({
+      undecided: dated(from, to, ['matched', 'exception']).length,
+      not_in_eur: [],
+    }),
+    seed: seeded.length
+      ? [
+          earlierRun({
+            id: id(9950),
+            side: 'H',
+            rows: seeded,
+            actor: { id: colleague.actor_id, name: colleague.actor_name },
+            settings: {
+              advisor_number: '1234567',
+              client_number: '10001',
+              partner_account: '70000',
+              accounts: { 19: '3400', 7: '3300' },
+            },
+            extra: { undecided: 0, not_in_eur: [] },
+          }),
+        ]
+      : [],
+  });
   let sequence = 9200;
   const problem = (status, detail) => ({
     status,
@@ -391,6 +566,23 @@ export function createSupplierInvoiceScenario(
       };
     },
     handle(method, path, query, body) {
+      if (path === exportsRoot || path.startsWith(`${exportsRoot}/`))
+        return exports.handle(
+          method,
+          path.slice(exportsRoot.length),
+          query,
+          body,
+        );
+      if (method === 'GET' && path === `${root}/open-items`)
+        return {
+          status: 200,
+          json: openItemsAnswer(
+            invoices
+              .filter((entry) => entry.status === 'approved')
+              .map(openItem),
+            query,
+          ),
+        };
       if (method === 'GET' && path === root) {
         const status = query.get('status');
         const items = invoices.filter(

@@ -54,6 +54,7 @@ import { measuredDe, measuredEn } from './measured-definition-messages';
 import { salesOrderDe, salesOrderEn } from './sales-order-messages';
 import { recordFileDe, recordFileEn } from './record-file-messages';
 import { salesInvoiceDe, salesInvoiceEn } from './sales-invoice-messages';
+import { openItemsDe, openItemsEn } from './open-items-messages';
 import {
   supplierInvoiceDe,
   supplierInvoiceEn,
@@ -118,6 +119,7 @@ const en = {
   ...recordFileEn,
   ...salesInvoiceEn,
   ...supplierInvoiceEn,
+  ...openItemsEn,
   ...orderPurchasingEn,
   ...releaseUpdateEn,
   ...mailEn,
@@ -1638,6 +1640,7 @@ const de: typeof en = {
   ...recordFileDe,
   ...salesInvoiceDe,
   ...supplierInvoiceDe,
+  ...openItemsDe,
   ...orderPurchasingDe,
   ...releaseUpdateDe,
   ...mailDe,
