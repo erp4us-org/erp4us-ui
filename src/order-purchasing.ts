@@ -1,3 +1,4 @@
+import { PriceBreakNote } from './price-break-note';
 import { ActionIcon } from './action-icon';
 import {
   Component,
@@ -79,6 +80,7 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
   selector: 'erp-order-purchasing',
   imports: [
     ActionIcon,
+    PriceBreakNote,
     HlmInputImports,
     HlmLabelImports,
     HlmButtonImports,
@@ -212,6 +214,13 @@ const reasonPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
                       {{ format().money(line.net, order.currency) }} ·
                       {{ t()('orderPurchasingLeadTime') }}
                       {{ line.leadTimeDays }} {{ t()('orderPurchasingDays') }}
+                      <erp-price-break-note
+                        [from]="line.priceBreakFrom"
+                        [cheaper]="line.cheaperBreak"
+                        [quantity]="line.quantity"
+                        [net]="line.net"
+                        [currency]="order.currency"
+                      />
                     </li>
                   }
                 </ul>

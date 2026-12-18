@@ -6,8 +6,9 @@ import { isDirectoryId } from './sales-api';
 // kind, its sales and purchase unit prices and the preferred supplier with
 // lead time, and the minimum stock below which Procurement proposes to
 // reorder (erp4us#717), and whether each unit ships with a serial number
-// (erp4us#687). Master Data owns them; the browser shows them and sends the
-// actor's complete replacement with the revision it reviewed.
+// (erp4us#687), and quantity breaks of both prices (erp4us#803). Master Data
+// owns them; the browser shows them and sends the actor's complete
+// replacement with the revision it reviewed.
 export const articleCommercialWrite = 'master-data.article-commercial.write';
 export const articleKinds = [
   'machine',
@@ -23,10 +24,21 @@ export type CommercialPrice = {
   currency: string;
   per: { value: string; unit: string };
 };
+/** From `from` (a quantity in the price's unit) on, `price` applies. */
+export type PriceBreak = {
+  from: { value: string; unit: string };
+  price: CommercialPrice;
+};
+/** Master Data keeps at most this many breaks per price. */
+export const maxPriceBreaks = 10;
 export type ArticleCommercial = {
   kind: ArticleKind;
   salesPrice: CommercialPrice | null;
   purchasePrice: CommercialPrice | null;
+  /** Ascending quantity breaks of the sales price; empty when none. */
+  salesPriceBreaks: PriceBreak[];
+  /** Quantity breaks of the purchase price at the preferred supplier. */
+  purchasePriceBreaks: PriceBreak[];
   preferredSupplier: {
     partnerId: string;
     leadTimeDays: number;
@@ -47,6 +59,9 @@ export type CommercialInput = {
   kind: ArticleKind;
   sales_price?: CommercialPrice;
   purchase_price?: CommercialPrice;
+  /** Omitted keeps the stored breaks while their price stays; [] clears. */
+  sales_price_breaks?: PriceBreak[];
+  purchase_price_breaks?: PriceBreak[];
   preferred_supplier?: {
     partner_id: string;
     lead_time_days: number;
@@ -58,8 +73,10 @@ export type CommercialInput = {
 };
 export type CommercialResult =
   | { kind: 'saved'; article: Article; commercial: CommercialRead }
+  /** `detail`: Master Data's reason for a refused write, when it gave one. */
+  | { kind: 'invalid'; detail: string | null }
   | {
-      kind: 'conflict' | 'invalid' | 'denied' | 'missing' | 'unavailable';
+      kind: 'conflict' | 'denied' | 'missing' | 'unavailable';
     };
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -92,6 +109,29 @@ function decodePrice(value: unknown): CommercialPrice | null | 'invalid' {
   };
 }
 
+function decodeBreaks(value: unknown): PriceBreak[] | 'invalid' {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > maxPriceBreaks) return 'invalid';
+  const breaks: PriceBreak[] = [];
+  for (const step of value) {
+    const price = object(step) ? decodePrice(step.price) : 'invalid';
+    if (
+      !object(step) ||
+      price === null ||
+      price === 'invalid' ||
+      !object(step.from) ||
+      !code(step.from.value, /^(?!0$)(?:[1-9]\d{0,17}|0)(?:\.\d{1,6})?$/) ||
+      step.from.unit !== price.per.unit
+    )
+      return 'invalid';
+    breaks.push({
+      from: { value: step.from.value as string, unit: price.per.unit },
+      price,
+    });
+  }
+  return breaks;
+}
+
 /** 1 to 64 characters without control characters or outer spaces. */
 export const isSupplierArticleNumber = (value: unknown): value is string =>
   typeof value === 'string' &&
@@ -109,6 +149,10 @@ export function decodeCommercial(value: unknown): CommercialRead {
   const purchasePrice = decodePrice(facts.purchase_price);
   const supplier = facts.preferred_supplier;
   if (salesPrice === 'invalid' || purchasePrice === 'invalid') return 'invalid';
+  const salesPriceBreaks = decodeBreaks(facts.sales_price_breaks);
+  const purchasePriceBreaks = decodeBreaks(facts.purchase_price_breaks);
+  if (salesPriceBreaks === 'invalid' || purchasePriceBreaks === 'invalid')
+    return 'invalid';
   const minimum = facts.minimum_stock;
   if (
     minimum != null &&
@@ -139,6 +183,8 @@ export function decodeCommercial(value: unknown): CommercialRead {
     kind: facts.kind as ArticleKind,
     salesPrice,
     purchasePrice,
+    salesPriceBreaks,
+    purchasePriceBreaks,
     preferredSupplier: object(supplier)
       ? {
           partnerId: (supplier.partner_id as string).toLowerCase(),
@@ -211,6 +257,21 @@ export async function readArticleCommercial(
   }
 }
 
+// The plain reason of a refused write (RFC 9457 `detail`), when it has one.
+async function problemDetail(response: Response): Promise<string | null> {
+  try {
+    const body = await readBoundedJson(response, 4096);
+    const detail = object(body) ? body['detail'] : null;
+    return typeof detail === 'string' &&
+      detail.length <= 200 &&
+      !/[\x00-\x1f\x7f]/.test(detail)
+      ? detail
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Replaces all commercial facts at the reviewed Article revision. */
 export async function setArticleCommercial(
   article: Article,
@@ -233,7 +294,7 @@ export async function setArticleCommercial(
     if (response.status === 404) return { kind: 'missing' };
     if (response.status === 409) return { kind: 'conflict' };
     if (response.status === 400 || response.status === 422)
-      return { kind: 'invalid' };
+      return { kind: 'invalid', detail: await problemDetail(response) };
     if (!response.ok) return { kind: 'unavailable' };
     const body = await readBoundedJson(response, 64 * 1024);
     const saved = decodeArticle(body);

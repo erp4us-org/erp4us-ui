@@ -241,3 +241,89 @@ test('Removing the supplier clears it and a stale revision asks for a fresh read
   ]);
   await expect(facts).toContainText('Not set');
 });
+
+test('Prices by quantity show from 1 EA on, are edited as rows and refused breaks say why', async ({
+  page,
+}) => {
+  const step = (from: string, amount: string) => ({
+    from: { value: from, unit: 'EA' },
+    price: eur(amount),
+  });
+  const writes = await serve(page, [...base, write], {
+    kind: 'spare_part',
+    sales_price: eur('21.9'),
+    sales_price_breaks: [step('10', '18.5'), step('50', '16.9')],
+    purchase_price: eur('12.4'),
+  });
+  const facts = page.locator('#article-commercial');
+  const sales = facts.getByRole('table', { name: 'Sales price by quantity' });
+  await expect(sales.getByRole('row')).toHaveText([
+    /From quantity.*Unit price/,
+    /1\sEA\s*EUR\s21\.90/,
+    /10\sEA\s*EUR\s18\.50/,
+    /50\sEA\s*EUR\s16\.90/,
+  ]);
+  await expect(
+    facts.getByRole('table', { name: 'Purchase price by quantity' }),
+  ).toHaveCount(0);
+
+  await facts.getByRole('button', { name: 'Edit prices and supplier' }).click();
+  const salesRows = facts.getByRole('group', {
+    name: 'Sales price by quantity (optional)',
+  });
+  await expect(salesRows.getByLabel('From quantity, row 2')).toHaveValue('10');
+  await salesRows
+    .getByRole('button', { name: 'Remove quantity price 3' })
+    .click();
+  const purchaseRows = facts.getByRole('group', {
+    name: 'Purchase price by quantity (optional)',
+  });
+  await purchaseRows
+    .getByRole('button', { name: 'Add quantity price' })
+    .click();
+  await purchaseRows.getByLabel('From quantity, row 2').fill('1');
+  await purchaseRows.getByLabel('Unit price, row 2').fill('11,20');
+  const save = facts.getByRole('button', { name: 'Save prices and supplier' });
+  await save.click();
+  await expect(
+    facts.getByText('Each quantity must be above 1 and above the quantity'),
+  ).toBeVisible();
+  expect(writes).toEqual([]);
+  await purchaseRows.getByLabel('From quantity, row 2').fill('40');
+  await save.click();
+  await expect(facts.getByText('Prices and supplier saved.')).toBeVisible();
+  expect(writes).toEqual([
+    {
+      expected_revision: 4,
+      kind: 'spare_part',
+      minimum_stock: null,
+      serial_numbered: false,
+      sales_price: eur('21.9'),
+      purchase_price: eur('12.4'),
+      sales_price_breaks: [step('10', '18.5')],
+      purchase_price_breaks: [step('40', '11.2')],
+    },
+  ]);
+  await expect(
+    facts.getByRole('table', { name: 'Purchase price by quantity' }),
+  ).toContainText(/EUR\s11\.20/);
+
+  // Master Data's reason for a refusal is shown in plain words.
+  await page.route(`**/v1/articles/${articleId}/set-commercial`, (route) =>
+    route.fulfill({
+      status: 422,
+      contentType: 'application/problem+json',
+      json: {
+        status: 422,
+        detail: 'A price break uses the currency and unit of its price',
+      },
+    }),
+  );
+  await facts.getByRole('button', { name: 'Edit prices and supplier' }).click();
+  await save.click();
+  await expect(
+    facts.getByText(
+      'Prices by quantity use the currency and unit of their price.',
+    ),
+  ).toBeVisible();
+});

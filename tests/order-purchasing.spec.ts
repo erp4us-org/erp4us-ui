@@ -925,7 +925,19 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
                 currency: 'EUR',
                 expected_date: '2027-01-05',
                 total: eur('4800.00'),
-                lines: [purchaseLine],
+                lines: [
+                  {
+                    ...purchaseLine,
+                    // A quantity break priced the line; a higher one costs
+                    // less overall (erp4us#803).
+                    price_break_from: ea('2'),
+                    cheaper_break: {
+                      from: ea('3'),
+                      unit_price: { ...eur('150000'), per: ea('100') },
+                      net: eur('4500.00'),
+                    },
+                  },
+                ],
               },
             ],
             unresolved: [],
@@ -984,6 +996,11 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
   await expect(
     main.getByRole('article', { name: 'Synthetic Drive Works' }),
   ).toContainText('NM-1000 · Linear module (supplier no. SDW-LM/1000)');
+  const proposed = main.getByRole('article', { name: 'Synthetic Drive Works' });
+  await expect(proposed).toContainText(/Price from 2\sEA/);
+  await expect(proposed).toContainText(
+    /Buying 3\sEA instead of 2\sEA costs EUR\s4,500\.00 instead of EUR\s4,800\.00\./,
+  );
   await main
     .getByRole('button', { name: 'Create purchase order drafts' })
     .click();

@@ -98,17 +98,49 @@ const eurPerEach = (amount) => ({
   currency: 'EUR',
   per: { value: '1', unit: 'EA' },
 });
+// Quantity breaks (erp4us#803): from the break quantity on, its price applies.
+const breaks = (...steps) =>
+  steps.map(([from, amount]) => ({
+    from: { value: String(from), unit: 'EA' },
+    price: eurPerEach(amount),
+  }));
 const commercialFacts = {
   'NM-MOTOR-48': {
     kind: 'bought_in_part',
     sales_price: eurPerEach('289'),
+    sales_price_breaks: breaks([5, '279'], [10, '269']),
     purchase_price: eurPerEach('171.4'),
+    purchase_price_breaks: breaks([20, '165'], [50, '158.9']),
     preferred_supplier: {
       partner_id: id(11),
       lead_time_days: 14,
       supplier_article_number: 'VD-SM48-750',
     },
     minimum_stock: { value: '10', unit: 'EA' },
+    updated_at: '2026-12-01T09:00:00Z',
+  },
+  // Spare parts sold and bought cheaper by quantity.
+  'NM-SENSOR': {
+    kind: 'spare_part',
+    sales_price: eurPerEach('21.9'),
+    sales_price_breaks: breaks([10, '18.5'], [50, '16.9']),
+    purchase_price: eurPerEach('12.4'),
+    purchase_price_breaks: breaks([40, '11.2'], [100, '10.5']),
+    preferred_supplier: {
+      partner_id: id(11),
+      lead_time_days: 10,
+      supplier_article_number: 'VD-IS-M12',
+    },
+    minimum_stock: { value: '40', unit: 'EA' },
+    updated_at: '2026-12-01T09:00:00Z',
+  },
+  'NM-BEARING': {
+    kind: 'spare_part',
+    sales_price: eurPerEach('14.6'),
+    sales_price_breaks: breaks([25, '12.9'], [100, '11.4']),
+    purchase_price: eurPerEach('6.9'),
+    purchase_price_breaks: breaks([50, '6.2']),
+    preferred_supplier: { partner_id: id(11), lead_time_days: 7 },
     updated_at: '2026-12-01T09:00:00Z',
   },
   'NM-PACKER': {
@@ -243,7 +275,7 @@ export const salesOrder = {
 // Orders with several lines (erp4us#657) and a cancelled order, read-only in
 // the simulation: directory, detail and the order confirmation PDF.
 const eur = (amount) => ({ amount, currency: 'EUR' });
-const orderLine = (number, article, pieces, price, net, discount) => ({
+const orderLine = (number, article, pieces, price, net, discount, from) => ({
   id: id(number),
   name: articles[article].name,
   sku: articles[article].sku,
@@ -252,6 +284,8 @@ const orderLine = (number, article, pieces, price, net, discount) => ({
   unit_price: { ...eur(price), per: { value: '1', unit: 'EA' } },
   ...(discount ? { discount_percent: discount } : {}),
   net: eur(net),
+  // Priced from the article's quantity break (erp4us#803).
+  ...(from ? { price_break_from: { value: from, unit: 'EA' } } : {}),
 });
 export const multiLineOrder = {
   id: id(22),
@@ -261,7 +295,7 @@ export const multiLineOrder = {
   currency: 'EUR',
   lines: [
     orderLine(23, 1, '6', '149', '804.60', '10'),
-    orderLine(24, 3, '20', '18.50', '370.00'),
+    orderLine(24, 3, '20', '18.50', '370.00', undefined, '10'),
   ],
   subtotal: eur('1174.60'),
   discount: { percent: '2', amount: eur('23.49') },

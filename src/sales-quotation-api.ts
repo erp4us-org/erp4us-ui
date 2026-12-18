@@ -1,3 +1,4 @@
+import { priceBreakFrom } from './price-breaks';
 import { ownerRead, ownerRequest, ownerWrite } from './owner-client';
 import { readBoundedJson } from './bounded-json';
 import { readOwnerPdf } from './owner-pdf';
@@ -56,6 +57,10 @@ export type QuotationLine = {
   discount_percent: string | null;
   // EUR line net after the line discount, as Sales computed it.
   net: string;
+  /** The catalog price came from the quantity break from this quantity. */
+  price_break_from: string | null;
+  /** The price was entered for this line instead of taken from the catalog. */
+  manual_price: boolean;
 };
 
 export type QuotationOffer = {
@@ -256,6 +261,8 @@ function decodeLine(line: unknown): QuotationLine | null {
     price_per: line.unit_price.per.value,
     discount_percent: (line.discount_percent as string | undefined) ?? null,
     net,
+    price_break_from: priceBreakFrom(line.price_break_from, line.quantity.unit),
+    manual_price: line.manual_price === true,
   };
 }
 
@@ -334,6 +341,8 @@ function decodeOffer(value: unknown): QuotationOffer | null {
         price_per: '1',
         discount_percent: null,
         net: total,
+        price_break_from: null,
+        manual_price: false,
       },
     ],
     currency,

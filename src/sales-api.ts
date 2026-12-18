@@ -1,3 +1,4 @@
+import { priceBreakFrom } from './price-breaks';
 import { isArticleId } from './article-api';
 import { readBoundedJson } from './bounded-json';
 import { decodeFulfillment, isServiceHours } from './order-shipping-api';
@@ -284,6 +285,9 @@ function decodeLine(line: unknown, many: boolean) {
         ? line['discount_percent']
         : null,
     net: values.net,
+    // Which quantity break priced the line, or a price entered for it.
+    price_break_from: priceBreakFrom(line['price_break_from'], values.unit),
+    manual_price: line['manual_price'] === true,
     shipment_terms:
       line['shipment_terms'] === 'ship-complete'
         ? ('ship-complete' as const)
