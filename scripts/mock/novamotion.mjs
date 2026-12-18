@@ -24,6 +24,7 @@ const permissions = [
   'inventory.stock-threshold.read',
   'inventory.reservation.read',
   'inventory.shipment.write',
+  'inventory.instance.read',
   'inventory.stock-correction.write',
   'inventory.warehouse.read',
   'inventory.warehouse-stock.read',

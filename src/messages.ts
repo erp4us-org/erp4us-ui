@@ -55,6 +55,7 @@ import { salesOrderDe, salesOrderEn } from './sales-order-messages';
 import { releaseUpdateDe, releaseUpdateEn } from './release-update-messages';
 import { mailDe, mailEn } from './mail-messages';
 import { articleVersionDe, articleVersionEn } from './article-version-messages';
+import { deliveredUnitDe, deliveredUnitEn } from './delivered-unit-messages';
 import {
   orderPurchasingDe,
   orderPurchasingEn,
@@ -111,6 +112,7 @@ const en = {
   ...releaseUpdateEn,
   ...mailEn,
   ...articleVersionEn,
+  ...deliveredUnitEn,
   ...orderShippingEn,
   ...workspaceAssistantEn,
   ...logsV2En,
@@ -1612,6 +1614,7 @@ const de: typeof en = {
   ...releaseUpdateDe,
   ...mailDe,
   ...articleVersionDe,
+  ...deliveredUnitDe,
   ...orderShippingDe,
   ...workspaceAssistantDe,
   ...logsV2De,

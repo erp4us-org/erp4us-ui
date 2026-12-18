@@ -87,6 +87,10 @@ import {
   createSerialShippingScenario,
   serialShippingPermission,
 } from './serial-shipping.mjs';
+import {
+  createDeliveredUnitScenario,
+  deliveredUnitPermission,
+} from './delivered-units.mjs';
 import { deliveryProposal, orderDeliveryProposal } from './delivery-dates.mjs';
 import {
   createOrderPurchasingScenario,
@@ -339,6 +343,11 @@ function initialScenario(mode) {
     session,
     mode === 'article-versions',
   );
+  const serialShipping = createSerialShippingScenario(
+    session.actor_id,
+    session.display_name,
+    mode === 'article-versions' ? articleVersions : null,
+  );
   // Sales snapshots this release once, before any subsequent catalog edits.
   const motor = articles.find((item) => item.sku === 'NM-MOTOR-48');
   const motorVersion =
@@ -392,10 +401,11 @@ function initialScenario(mode) {
       session.display_name,
     ),
     remainder: createRemainderScenario(session.actor_id, session.display_name),
-    serialShipping: createSerialShippingScenario(
-      session.actor_id,
-      session.display_name,
-      mode === 'article-versions' ? articleVersions : null,
+    serialShipping,
+    deliveredUnits: createDeliveredUnitScenario(
+      serialShipping.shipments,
+      (articleId) => articleVersions.shippedReleases(articleId)[0],
+      session,
     ),
     quotations: createQuotationScenario(
       session.actor_id,
@@ -1403,6 +1413,12 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
       return scoped(['inventory.reservation.read'], () =>
         send(response, 200, activeScenario.remainder.shipments()),
       );
+    const unitAccess = deliveredUnitPermission(method, path);
+    if (unitAccess && activeMode !== 'empty' && grant.tenant_id === tenant)
+      return scoped([unitAccess], () => {
+        const result = activeScenario.deliveredUnits(path, query);
+        return send(response, result.status, result.json);
+      });
     const serialShipping = serialShippingPermission(method, path);
     if (serialShipping && activeMode !== 'empty' && grant.tenant_id === tenant)
       return scoped([serialShipping], async () => {

@@ -91,7 +91,7 @@ export function createSerialShippingScenario(
     ],
     shipments: inventory,
   });
-  const ship = (body) => {
+  const ship = (body, at = new Date()) => {
     const repeated = inventory.find(
       ({ shipment_id }) => shipment_id === body?.command_id,
     );
@@ -145,7 +145,7 @@ export function createSerialShippingScenario(
       shipment_id: body.command_id,
       sales_order_id: orderId,
       delivery_note_number: `DN-${String(31 + inventory.length).padStart(8, '0')}`,
-      shipped_at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+      shipped_at: at.toISOString().replace(/\.\d{3}Z$/, 'Z'),
       shipped_by: actor,
       ...(actorName ? { shipped_by_name: actorName } : {}),
       lines: [
@@ -219,15 +219,18 @@ export function createSerialShippingScenario(
     };
   };
   if (releases)
-    ship({
-      command_id: id(27503),
-      lines: [
-        {
-          line_id: machineLine,
-          quantity: ea('2'),
-          serial_numbers: ['PS-2026-0011', 'PS-2026-0012'],
-        },
-      ],
-    });
-  return { entry, handle };
+    ship(
+      {
+        command_id: id(27503),
+        lines: [
+          {
+            line_id: machineLine,
+            quantity: ea('2'),
+            serial_numbers: ['PS-2026-0011', 'PS-2026-0012'],
+          },
+        ],
+      },
+      new Date('2026-12-04T10:30:00Z'),
+    );
+  return { entry, handle, shipments: () => inventory };
 }
