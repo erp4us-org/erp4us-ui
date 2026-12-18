@@ -64,6 +64,7 @@ export class PartnerMail {
   readonly address = input.required<string>();
   protected readonly stateLabel = {
     received: 'mailReceived',
+    skipped: 'mailSkipped',
     sending: 'mailSending',
     sent: 'mailSent',
     failed: 'mailFailed',
