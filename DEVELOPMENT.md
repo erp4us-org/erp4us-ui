@@ -403,6 +403,12 @@ The [combined Sales directory contract from Backend #597](https://github.com/erp
 
 Sales assigns the `SO-` number at confirmation. Both kinds share the same series within the issuing company and organization. A combined result link pins the order kind alongside the technical ID and scope, so a shared UUID cannot open the other kind. Drafts are awaiting a number; previously confirmed orders that the directory explicitly reports as unnumbered keep that status. When the combined route is unsupported, the existing single-line directory remains available and the UI reports its limited coverage. On owners without either directory, classic browsing and exact UUID bookmarks still work; exact directory search and order-number readback are unavailable. The development `pinned-article` CI job runs both Sales directories with real Sales, Master Data and MongoDB. Its `article-catalog-browser-*` artifact collects browser screenshots and metadata. The frozen compatibility lanes retain their separate pin.
 
+#### Order flow and order file
+
+**Sales → Order flow** (`/sales/order-board`) reads `GET /v1/sales/board/sales-order` and shows each open order in the stage Sales reports; the columns, their order and counts come from Sales (record-stage-v1), empty ones collapse. **At risk** and **blocked** narrow the board, **List** shows the same orders as a table, and a card's hover card reads its latest three timeline entries when it opens. A card opens the order file (`/sales/orders/:id/file`): `GET /v1/sales/orders/{id}/file` (the merged timeline, record-timeline-v1), `GET /v1/sales/stage/sales-order/{id}` (process bar, reasons) and the saved order (facts, lines). The order page links to its file and back. Owner keys are translated in `src/record-texts.ts`; an unknown key or source shows the owner's text.
+
+The building blocks are generic: `erp-board` (`src/record-board.ts`), `erp-timeline` (`src/record-timeline.ts`) and `erp-record-file` (`src/record-file.ts`) with the contract decoders in `src/record-file-api.ts`. Another area (production, purchase orders, quotations, complaints, service orders, article files) adds an adapter like `src/sales-order-flow.ts` and its keys, not new components. In the mock sandbox, **Order flow** shows twelve synthetic orders of a company with its own production; `SO-00000142` is blocked and `SO-00000144` and `SO-00000147` are at risk.
+
 #### Partial delivery and backorders
 
 Find the confirmed partial-delivery order by its `SO-` number, or open its

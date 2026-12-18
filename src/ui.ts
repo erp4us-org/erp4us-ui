@@ -45,12 +45,16 @@ export interface ListPage<Row> {
       "
     >
       <div class="min-w-0" [class.sr-only]="!visibleTitle() && !subtitle()">
-        <h1
-          [class.sr-only]="!visibleTitle()"
-          class="m-0 text-xl font-semibold tracking-tight text-foreground"
-        >
-          {{ title() }}
-        </h1>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1
+            [class.sr-only]="!visibleTitle()"
+            class="m-0 text-xl font-semibold tracking-tight text-foreground"
+          >
+            {{ title() }}
+          </h1>
+          <!-- A record's state next to its name, e.g. a status badge. -->
+          <ng-content select="[headingStatus]" />
+        </div>
         @if (subtitle()) {
           <p class="mt-1 max-w-[65ch] text-sm text-muted-foreground">
             {{ subtitle() }}
