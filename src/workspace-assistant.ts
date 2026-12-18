@@ -40,7 +40,7 @@ import {
   type AssistantResult,
   type AssistantStep,
 } from './workspace-assistant-api';
-import { AssistantTable } from './workspace-assistant-table';
+import { AssistantTable, moreRows } from './workspace-assistant-table';
 import type { ProposalCandidate } from './workspace-proposal-api';
 import { WorkspaceDocumentSources } from './workspace-document-sources';
 import { WorkspaceProposal } from './workspace-proposal';
@@ -273,6 +273,29 @@ class AssistantSteps {
                         </p>
                         @if (result.table; as table) {
                           <erp-assistant-table [table]="table" />
+                          @if (moreRows(table, result.answer); as more) {
+                            <p class="more">
+                              <a
+                                hlmBtn
+                                variant="link"
+                                class="h-auto px-0"
+                                [routerLink]="more.route"
+                                [queryParams]="scopeQuery()"
+                                (click)="checkLink($event)"
+                              >
+                                <svg
+                                  lucideArrowUpRight
+                                  aria-hidden="true"
+                                ></svg>
+                                {{
+                                  t()('assistantTableMore').replace(
+                                    '{count}',
+                                    '' + more.count
+                                  )
+                                }}
+                              </a>
+                            </p>
+                          }
                         }
                         @if (result.missingPermissions.length) {
                           <p class="note">
@@ -341,7 +364,11 @@ class AssistantSteps {
                         result.evidence.length
                       ) {
                         @for (step of result.evidence; track $index) {
-                          @if (step.outcome === 'no_match') {
+                          <!-- An answer sentence already says nothing matched. -->
+                          @if (
+                            step.outcome === 'no_match' &&
+                            (result.kind === 'deterministic' || !result.answer)
+                          ) {
                             <p>{{ t()('assistantNoMatch') }}</p>
                           } @else if (step.outcome === 'no_evidence') {
                             <p>{{ t()('assistantEvidenceMissing') }}</p>
@@ -402,6 +429,9 @@ class AssistantSteps {
               <hlm-spinner aria-hidden="true" />
               {{ t()('assistantWorking') }}
             </p>
+            @if (slow()) {
+              <p class="slow">{{ t()('assistantSlow') }}</p>
+            }
             @if (steps().length) {
               <erp-assistant-steps class="mt-2 block" [steps]="steps()" />
             }
@@ -486,6 +516,17 @@ class AssistantSteps {
       margin-block-start: var(--space-4);
     }
 
+    .slow {
+      margin: var(--space-2) 0 0;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    .more {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+
     .working {
       display: flex;
       align-items: center;
@@ -559,6 +600,10 @@ export class WorkspaceAssistant {
   protected readonly pending = signal<AbortController | null>(null);
   protected readonly asking = signal('');
   protected readonly steps = signal<AssistantStep[]>([]);
+  // A calm hint once a question takes longer than usual.
+  protected readonly slow = signal(false);
+  private slowTimer: ReturnType<typeof setTimeout> | undefined;
+  protected readonly moreRows = moreRows;
   // The conversation key: a follow-up may refer to the last result.
   private session = crypto.randomUUID();
   readonly working = computed(() => this.pending() !== null);
@@ -672,6 +717,12 @@ export class WorkspaceAssistant {
   private stop() {
     untracked(this.pending)?.abort();
     this.pending.set(null);
+    this.settle();
+  }
+
+  private settle() {
+    clearTimeout(this.slowTimer);
+    this.slow.set(false);
   }
 
   // A file is a spreadsheet to import (erp4us#682): Master Data checks it
@@ -697,6 +748,10 @@ export class WorkspaceAssistant {
     this.asking.set(file ? `${question}: ${file.name}` : question);
     this.steps.set([]);
     this.announcement.set(null);
+    this.settle();
+    this.slowTimer = setTimeout(() => {
+      if (this.pending() === controller) this.slow.set(true);
+    }, 10_000);
     this.reveal('.running');
     let result: Turn['result'];
     const upload = file
@@ -755,6 +810,7 @@ export class WorkspaceAssistant {
       );
     if (!isCurrent()) return;
     this.pending.set(null);
+    this.settle();
     const shown = file ? `${question}: ${file.name}` : question;
     this.transcript.set({
       context,

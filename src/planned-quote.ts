@@ -245,7 +245,7 @@ export class PlannedQuotePanel {
           },
         },
         view.scope,
-        view.headers,
+        { ...view.headers, 'Accept-Language': this.preferences.locale() },
         abortSignal,
         () =>
           this.discoveryContext() === params &&

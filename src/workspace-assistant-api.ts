@@ -116,6 +116,10 @@ const evidenceTools = new Set([
   'partner_search',
   'partner_get',
 ]);
+// A typed owner tool (erp4us#725) names its service and tool as evidence,
+// for example `master-data article_search`. Its table carries the result.
+const typedEvidence =
+  /^(?:registry|master-data|inventory|sales|procurement|manufacturing|documents) ([a-z][a-z_]{0,63})$/;
 const sourceRoutes = /^\/(products|partners|sales\/orders)\/([0-9a-f-]{36})$/;
 const articleSearch = '/v1/articles:search';
 const partnerSearch = '/v1/partners:search';
@@ -267,6 +271,8 @@ function decodeStep(value: unknown, grant: Grant): Evidence | 'hidden' | null {
     return null;
   if (
     outcome === 'forbidden' ||
+    ((outcome === 'found' || outcome === 'no_match') &&
+      typedEvidence.exec(evidence)?.[1] === tool) ||
     (!evidenceTools.has(tool) &&
       /^[a-z][a-z_]{0,63}$/.test(tool) &&
       ['found', 'no_match', 'no_evidence', 'rejected'].includes(
@@ -506,7 +512,7 @@ function decodeAnswer(value: unknown, grant: Grant): AssistantResult {
             (example): example is string =>
               typeof example === 'string' && validAssistantQuestion(example),
           )
-          .slice(0, 6)
+          .slice(0, 3)
       : [];
     return message
       ? { kind: 'notice', message, ...(examples.length ? { examples } : {}) }

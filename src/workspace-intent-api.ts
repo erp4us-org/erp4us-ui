@@ -24,6 +24,8 @@ import {
 } from './workspace-quote-proposal';
 
 const path = '/v1/workspace/goals';
+// Registry answers an assistant question within 60 s (erp4us#819).
+export const assistantDeadlineMs = 75_000;
 export type PilotMode = 'fixture' | 'gateway';
 type Source = 'deterministic' | 'model';
 type ArticleRead = { kind: 'article'; filter: ArticleQuery };
@@ -300,8 +302,38 @@ export async function requestWorkspaceGoal(
   // listener, or when Registry answers with JSON, the answer comes at once.
   onStep?: (step: unknown) => void,
 ): Promise<{ value: unknown } | { message: Message } | { status: number }> {
-  const deadline = AbortSignal.timeout(mode === 'assistant' ? 30_000 : 10_000);
-  const signal = AbortSignal.any([abort, deadline]);
+  // A timer rather than AbortSignal.timeout, so the deadline follows the
+  // page clock. The assistant waits past Registry's own 60 s deadline.
+  const expiry = new AbortController();
+  const deadline = expiry.signal;
+  const timer = setTimeout(
+    () => expiry.abort(new DOMException('Deadline', 'TimeoutError')),
+    mode === 'assistant' ? assistantDeadlineMs : 10_000,
+  );
+  try {
+    return await sendWorkspaceGoal(
+      mode,
+      body,
+      headers,
+      AbortSignal.any([abort, deadline]),
+      deadline,
+      isCurrent,
+      onStep,
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function sendWorkspaceGoal(
+  mode: PilotMode | 'assistant',
+  body: object,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  deadline: AbortSignal,
+  isCurrent: () => boolean,
+  onStep?: (step: unknown) => void,
+): Promise<{ value: unknown } | { message: Message } | { status: number }> {
   const options = {
     cache: 'no-store',
     credentials: 'omit',

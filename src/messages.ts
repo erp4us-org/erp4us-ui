@@ -1179,7 +1179,6 @@ const en = {
     'AI assistance is unavailable in this scope. Search and direct navigation are still available.',
   workspaceAiUnverified:
     'Assistance is enabled for this profile. Model availability is checked when you send a supported question.',
-  assistantExample: 'Which articles have motor in their description?',
   assistantSessionConsent:
     'Allow model assistance until I switch scope or sign out',
   assistantCancel: 'Cancel question',
@@ -1189,6 +1188,7 @@ const en = {
   assistantCleared: 'Conversation cleared.',
   assistantLoading: 'Checking for an answer in this scope…',
   assistantWorking: 'Working on your question',
+  assistantSlow: 'Taking a little longer …',
   assistantStepSearchArticles: 'Searching articles',
   assistantStepSearchArticlesDone: 'Articles searched',
   assistantStepSearchPartners: 'Searching business partners',
@@ -1210,18 +1210,20 @@ const en = {
   assistantTableCaption: 'Result with {count} rows',
   assistantTableSingle: 'Result with one row',
   assistantTableShown: 'Showing {shown} of {total}.',
+  assistantTableMore: 'Show {count} more',
   assistantExamples: 'Questions you can ask instead:',
   assistantInputInvalid: 'Enter a question of at most 600 UTF-8 bytes.',
   assistantUnsupported:
     'This question could not be answered here. Try a question about an article or business partner.',
   assistantLimit: 'The answer exceeded the assistant’s processing limits.',
   assistantBudget: 'The assistant reached a budget or usage limit.',
-  assistantInvalid: 'The assistant did not return usable owner evidence.',
-  assistantWithheld: 'The answer was withheld. Check the sources below.',
-  assistantEvidenceMissing: 'The owner did not return evidence for this read.',
-  assistantEvidenceRejected: 'The owner rejected this read.',
-  assistantEvidenceLimited: 'Only part of the evidence is shown.',
-  assistantNoMatch: 'The owner found no matching records.',
+  assistantInvalid: 'The assistant did not return a usable answer.',
+  assistantWithheld:
+    'No answer could be confirmed from the data. Check the sources below.',
+  assistantEvidenceMissing: 'Master data returned nothing for this lookup.',
+  assistantEvidenceRejected: 'Master data refused this lookup.',
+  assistantEvidenceLimited: 'Only part of the results is shown.',
+  assistantNoMatch: 'No matching entries found.',
   assistantClassic: 'Browse articles without AI',
   articleCatalog: 'Article catalog',
   articleEdit: 'Edit name',
@@ -1306,7 +1308,7 @@ const en = {
   pilotDenied: 'The workspace pilot denied access in the selected scope.',
   pilotFixtureRouteUnavailable: 'The workspace fixture route is unavailable.',
   pilotRouteUnavailable: 'The workspace gateway route is unavailable.',
-  pilotUnavailable: 'The workspace pilot or its owner evidence is unavailable.',
+  pilotUnavailable: 'The workspace pilot or its data is unavailable.',
   pilotTimeout: 'The workspace pilot request timed out.',
   pilotBusy:
     'The workspace pilot is at capacity. Try the classic path with Continue.',
@@ -2747,7 +2749,6 @@ const de: typeof en = {
     'In diesem Bereich ist keine KI-Assistenz verfügbar. Suche und direkte Navigation bleiben verfügbar.',
   workspaceAiUnverified:
     'Assistenz ist für dieses Profil aktiviert. Die Modellverfügbarkeit wird beim Senden einer unterstützten Frage geprüft.',
-  assistantExample: 'Welche Teile haben Motor in ihrer Bezeichnung?',
   assistantSessionConsent:
     'Modellassistenz bis zur Abmeldung oder zum Bereichswechsel erlauben',
   assistantCancel: 'Frage abbrechen',
@@ -2757,6 +2758,7 @@ const de: typeof en = {
   assistantCleared: 'Konversation geleert.',
   assistantLoading: 'Antwort für diesen Bereich wird gesucht …',
   assistantWorking: 'Deine Frage wird bearbeitet',
+  assistantSlow: 'Dauert etwas länger …',
   assistantStepSearchArticles: 'Artikel werden gesucht',
   assistantStepSearchArticlesDone: 'Artikel gesucht',
   assistantStepSearchPartners: 'Geschäftspartner werden gesucht',
@@ -2778,6 +2780,7 @@ const de: typeof en = {
   assistantTableCaption: 'Ergebnis mit {count} Zeilen',
   assistantTableSingle: 'Ergebnis mit einer Zeile',
   assistantTableShown: '{shown} von {total} angezeigt.',
+  assistantTableMore: '{count} weitere anzeigen',
   assistantExamples: 'Diese Fragen kannst du stattdessen stellen:',
   assistantInputInvalid: 'Gib eine Frage mit höchstens 600 UTF-8-Bytes ein.',
   assistantUnsupported:
@@ -2785,14 +2788,14 @@ const de: typeof en = {
   assistantLimit:
     'Die Antwort hat die Verarbeitungsgrenzen der Assistenz überschritten.',
   assistantBudget: 'Die Assistenz hat ein Budget- oder Nutzungslimit erreicht.',
-  assistantInvalid: 'Die Assistenz hat keine verwendbaren Belege geliefert.',
+  assistantInvalid: 'Die Assistenz hat keine verwendbare Antwort geliefert.',
   assistantWithheld:
-    'Die Antwort wurde zurückgehalten. Prüfe unten die Quellen.',
+    'Aus den Daten ließ sich keine Antwort bestätigen. Prüfe unten die Quellen.',
   assistantEvidenceMissing:
-    'Der Fachdienst hat für diese Abfrage keine Belege geliefert.',
-  assistantEvidenceRejected: 'Der Fachdienst hat diese Abfrage abgelehnt.',
-  assistantEvidenceLimited: 'Die Belege werden nur teilweise angezeigt.',
-  assistantNoMatch: 'Der Fachdienst hat keine passenden Einträge gefunden.',
+    'Die Stammdaten haben für diese Abfrage nichts geliefert.',
+  assistantEvidenceRejected: 'Die Stammdaten haben diese Abfrage abgelehnt.',
+  assistantEvidenceLimited: 'Die Ergebnisse werden nur teilweise angezeigt.',
+  assistantNoMatch: 'Keine passenden Einträge gefunden.',
   assistantClassic: 'Artikel ohne KI durchsuchen',
   articleCatalog: 'Artikelkatalog',
   articleEdit: 'Bezeichnung bearbeiten',
