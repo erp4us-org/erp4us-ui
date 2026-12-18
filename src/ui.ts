@@ -48,6 +48,7 @@ export interface ListPage<Row> {
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1
             [class.sr-only]="!visibleTitle()"
+            [class.text-2xl]="forceTitle()"
             class="m-0 text-xl font-semibold tracking-tight text-foreground"
           >
             {{ title() }}
@@ -75,6 +76,8 @@ export interface ListPage<Row> {
  */
 export class PageHeading implements OnInit {
   readonly showTitle = input(true);
+  /** Prints the title even where the breadcrumb ends with it (record files). */
+  readonly forceTitle = input(false);
   readonly title = input.required<string>();
   readonly subtitle = input<string>();
   readonly description = input<string>();
@@ -87,7 +90,9 @@ export class PageHeading implements OnInit {
   private readonly pageCrumbs = inject(PageCrumbs);
   // Keep the semantic heading, but only print information the path lacks.
   protected readonly visibleTitle = computed(
-    () => this.showTitle() && this.title() !== this.pageCrumbs.currentLabel(),
+    () =>
+      this.showTitle() &&
+      (this.forceTitle() || this.title() !== this.pageCrumbs.currentLabel()),
   );
   private readonly destroyRef = inject(DestroyRef);
 

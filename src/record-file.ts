@@ -86,6 +86,7 @@ const initials = (name: string) =>
   ],
   template: `
     <erp-page-heading
+      [forceTitle]="true"
       [title]="title()"
       [crumbs]="crumbs()"
       [subtitle]="subtitle()"

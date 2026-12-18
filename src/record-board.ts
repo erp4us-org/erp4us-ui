@@ -2,15 +2,20 @@ import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
+  effect,
+  ElementRef,
   inject,
   input,
   model,
   signal,
+  viewChild,
   type Type,
 } from '@angular/core';
 import { RouterLink, type Params } from '@angular/router';
 import {
   LucideCalendar,
+  LucideChevronLeft,
+  LucideChevronRight,
   LucideColumns3,
   LucideList,
   LucideOctagonExclamationPoint,
@@ -18,6 +23,7 @@ import {
 } from '@lucide/angular';
 import { HlmAvatarImports } from '@spartan-ng/helm/avatar';
 import { HlmBadge } from '@spartan-ng/helm/badge';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmHoverCardImports } from '@spartan-ng/helm/hover-card';
 import { HlmProgressImports } from '@spartan-ng/helm/progress';
@@ -93,6 +99,9 @@ const initials = (name: string) =>
     HlmTableImports,
     HlmToggleGroupImports,
     LucideCalendar,
+    LucideChevronLeft,
+    LucideChevronRight,
+    HlmButton,
     LucideColumns3,
     LucideList,
     LucideOctagonExclamationPoint,
@@ -144,6 +153,36 @@ const initials = (name: string) =>
           {{ count('recordBlocked', summary().blocked) }}
         </button>
       </div>
+      @if (view() === 'board' && (overflow().start || overflow().end)) {
+        <div
+          class="flex gap-1"
+          role="group"
+          [attr.aria-label]="t()('recordBoardScroll')"
+        >
+          <button
+            hlmBtn
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            [disabled]="!overflow().start"
+            [attr.aria-label]="t()('recordBoardScrollBack')"
+            (click)="scrollBy(-1)"
+          >
+            <svg lucideChevronLeft aria-hidden="true"></svg>
+          </button>
+          <button
+            hlmBtn
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            [disabled]="!overflow().end"
+            [attr.aria-label]="t()('recordBoardScrollOn')"
+            (click)="scrollBy(1)"
+          >
+            <svg lucideChevronRight aria-hidden="true"></svg>
+          </button>
+        </div>
+      }
       <div
         hlmToggleGroup
         type="single"
@@ -193,7 +232,9 @@ const initials = (name: string) =>
         >
           <svg lucideCalendar class="size-4" aria-hidden="true"></svg>
           <span class="sr-only">{{ t()('recordDue') }}:</span>
-          <time [attr.datetime]="card.due">{{ format().date(card.due) }}</time>
+          <time class="whitespace-nowrap" [attr.datetime]="card.due">{{
+            format().date(card.due)
+          }}</time>
           @if (overdue(card)) {
             <span class="sr-only">({{ t()('recordOverdue') }})</span>
           }
@@ -201,141 +242,158 @@ const initials = (name: string) =>
       }
     </ng-template>
     @if (view() === 'board') {
-      <div class="columns" role="list" tabindex="0" [attr.aria-label]="label()">
-        @for (column of columns(); track column.id) {
-          @let cards = byStage().get(column.id) ?? [];
-          <section
-            role="listitem"
-            class="column"
-            [class.collapsed]="column.count === 0 && cards.length === 0"
-            [attr.aria-labelledby]="ids + column.id"
-          >
-            <h2 class="column-head" [id]="ids + column.id">
-              <ng-container *ngComponentOutlet="column.icon" />
-              <span class="label">{{ column.label }}</span>
-              <span hlmBadge variant="secondary" class="tabular-nums">{{
-                column.count
-              }}</span>
-            </h2>
-            @if (cards.length) {
-              <ul class="m-0 grid list-none gap-2.5 p-0">
-                @for (card of cards; track card.id) {
-                  <li>
-                    <hlm-hover-card>
-                      <a
-                        hlmHoverCardTrigger
-                        [showDelay]="400"
-                        [hideDelay]="150"
-                        hlmCard
-                        size="sm"
-                        class="card"
-                        [attr.data-severity]="card.severity"
-                        [routerLink]="card.route"
-                        [queryParams]="card.queryParams"
-                      >
-                        <div class="grid gap-0.5 px-3">
-                          <span class="text-xs text-muted-foreground">{{
-                            card.number
-                          }}</span>
-                          <span class="font-semibold text-foreground">{{
-                            card.title
-                          }}</span>
-                          @if (card.subtitle) {
-                            <span class="text-sm text-muted-foreground">{{
-                              card.subtitle
+      <div
+        class="scroller"
+        [class.more-start]="overflow().start"
+        [class.more-end]="overflow().end"
+      >
+        <div
+          #columnsList
+          class="columns"
+          role="list"
+          tabindex="0"
+          [attr.aria-label]="label()"
+          (scroll)="measure()"
+        >
+          @for (column of columns(); track column.id) {
+            @let cards = byStage().get(column.id) ?? [];
+            <section
+              role="listitem"
+              class="column"
+              [class.collapsed]="column.count === 0 && cards.length === 0"
+              [attr.aria-labelledby]="ids + column.id"
+            >
+              <h2 class="column-head" [id]="ids + column.id">
+                <ng-container *ngComponentOutlet="column.icon" />
+                <span class="label">{{ column.label }}</span>
+                <span hlmBadge variant="secondary" class="tabular-nums">{{
+                  column.count
+                }}</span>
+              </h2>
+              @if (cards.length) {
+                <ul class="m-0 grid list-none gap-2.5 p-0">
+                  @for (card of cards; track card.id) {
+                    <li>
+                      <hlm-hover-card>
+                        <a
+                          hlmHoverCardTrigger
+                          [showDelay]="400"
+                          [hideDelay]="150"
+                          hlmCard
+                          size="sm"
+                          class="card"
+                          [attr.data-severity]="card.severity"
+                          [routerLink]="card.route"
+                          [queryParams]="card.queryParams"
+                        >
+                          <div class="grid gap-0.5 px-3">
+                            <span class="text-xs text-muted-foreground">{{
+                              card.number
                             }}</span>
-                          }
-                          @if (card.badge) {
-                            <span
-                              hlmBadge
-                              class="mt-1.5 h-auto min-h-6 rounded-md px-2 py-0.5 text-sm whitespace-normal"
-                              [class]="
-                                card.severity === 'blocked'
-                                  ? 'bg-destructive/10 text-destructive'
-                                  : 'bg-warning/15 text-warning'
-                              "
-                            >
-                              @if (card.severity === 'blocked') {
-                                <svg
-                                  lucideOctagonExclamationPoint
-                                  aria-hidden="true"
-                                ></svg>
-                              } @else {
-                                <svg
-                                  lucideTriangleExclamationPoint
-                                  aria-hidden="true"
-                                ></svg>
-                              }
-                              {{ card.badge }}
-                            </span>
-                            <span class="sr-only">{{
-                              card.reasons.join(' · ')
+                            <span class="font-semibold text-foreground">{{
+                              card.title
                             }}</span>
-                          } @else if (card.status) {
-                            <span class="mt-1 text-sm">{{ card.status }}</span>
-                          }
-                          @if (card.progress; as progress) {
-                            <span class="mt-1 flex items-center gap-2 text-sm">
-                              @if (progress.label) {
-                                <span>{{ progress.label }}</span>
-                              }
-                              <span class="tabular-nums text-primary">{{
-                                progress.done + '/' + progress.total
+                            @if (card.subtitle) {
+                              <span class="text-sm text-muted-foreground">{{
+                                card.subtitle
                               }}</span>
-                            </span>
-                            <hlm-progress
-                              class="h-1.5 rounded-full bg-muted"
-                              [value]="(progress.done / progress.total) * 100"
-                              [attr.aria-label]="t()('recordProgress')"
-                            >
-                              <hlm-progress-indicator
-                                class="rounded-full bg-primary"
-                              />
-                            </hlm-progress>
-                          }
-                        </div>
-                        @if (card.due || card.assignee) {
-                          <div
-                            class="mx-3 flex items-center justify-between gap-2 border-t pt-2"
-                          >
-                            <ng-container
-                              *ngTemplateOutlet="
-                                dueDate;
-                                context: { $implicit: card }
-                              "
-                            />
-                            @if (card.assignee) {
-                              <ng-container
-                                *ngTemplateOutlet="
-                                  avatar;
-                                  context: { $implicit: card.assignee }
+                            }
+                            @if (card.badge) {
+                              <span
+                                hlmBadge
+                                class="mt-1.5 h-auto min-h-6 rounded-md px-2 py-0.5 text-sm whitespace-normal"
+                                [class]="
+                                  card.severity === 'blocked'
+                                    ? 'bg-destructive/10 text-destructive'
+                                    : 'bg-warning/15 text-warning'
                                 "
-                              />
+                              >
+                                @if (card.severity === 'blocked') {
+                                  <svg
+                                    lucideOctagonExclamationPoint
+                                    aria-hidden="true"
+                                  ></svg>
+                                } @else {
+                                  <svg
+                                    lucideTriangleExclamationPoint
+                                    aria-hidden="true"
+                                  ></svg>
+                                }
+                                {{ card.badge }}
+                              </span>
+                              <span class="sr-only">{{
+                                card.reasons.join(' · ')
+                              }}</span>
+                            } @else if (card.status) {
+                              <span class="mt-1 text-sm">{{
+                                card.status
+                              }}</span>
+                            }
+                            @if (card.progress; as progress) {
+                              <span
+                                class="mt-1 flex items-center gap-2 text-sm"
+                              >
+                                @if (progress.label) {
+                                  <span>{{ progress.label }}</span>
+                                }
+                                <span class="tabular-nums text-primary">{{
+                                  progress.done + '/' + progress.total
+                                }}</span>
+                              </span>
+                              <hlm-progress
+                                class="h-1.5 rounded-full bg-muted"
+                                [value]="(progress.done / progress.total) * 100"
+                                [attr.aria-label]="t()('recordProgress')"
+                              >
+                                <hlm-progress-indicator
+                                  class="rounded-full bg-primary"
+                                />
+                              </hlm-progress>
                             }
                           </div>
+                          @if (card.due || card.assignee) {
+                            <div
+                              class="mx-3 flex items-center justify-between gap-2 border-t pt-2"
+                            >
+                              <ng-container
+                                *ngTemplateOutlet="
+                                  dueDate;
+                                  context: { $implicit: card }
+                                "
+                              />
+                              @if (card.assignee) {
+                                <ng-container
+                                  *ngTemplateOutlet="
+                                    avatar;
+                                    context: { $implicit: card.assignee }
+                                  "
+                                />
+                              }
+                            </div>
+                          }
+                        </a>
+                        @if (card.timeline; as path) {
+                          <hlm-hover-card-content
+                            *hlmHoverCardPortal
+                            class="w-96"
+                          >
+                            <erp-timeline-peek [path]="path" />
+                          </hlm-hover-card-content>
                         }
-                      </a>
-                      @if (card.timeline; as path) {
-                        <hlm-hover-card-content
-                          *hlmHoverCardPortal
-                          class="w-96"
-                        >
-                          <erp-timeline-peek [path]="path" />
-                        </hlm-hover-card-content>
-                      }
-                    </hlm-hover-card>
-                  </li>
-                }
-              </ul>
-            } @else if (column.count > 0) {
-              <p class="m-0 px-1 text-sm text-muted-foreground">
-                {{ t()('recordBoardEmpty') }}
-              </p>
-            } @else {
-              <span class="sr-only">{{ t()('recordBoardEmptyColumn') }}</span>
-            }
-          </section>
-        }
+                      </hlm-hover-card>
+                    </li>
+                  }
+                </ul>
+              } @else if (column.count > 0) {
+                <p class="m-0 px-1 text-sm text-muted-foreground">
+                  {{ t()('recordBoardEmpty') }}
+                </p>
+              } @else {
+                <span class="sr-only">{{ t()('recordBoardEmptyColumn') }}</span>
+              }
+            </section>
+          }
+        </div>
       </div>
     } @else {
       <div hlmTableContainer>
@@ -432,16 +490,46 @@ const initials = (name: string) =>
       display: block;
       min-inline-size: 0;
     }
+    /* Columns keep a readable width; when they do not fit, the board
+       scrolls sideways with a visible scrollbar and a fade at the cut edge. */
+    .scroller {
+      position: relative;
+    }
+    .scroller::before,
+    .scroller::after {
+      content: '';
+      position: absolute;
+      inset-block: 0 var(--space-3);
+      inline-size: 3rem;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+      z-index: 1;
+    }
+    .scroller::before {
+      inset-inline-start: 0;
+      background: linear-gradient(to right, var(--bg), transparent);
+    }
+    .scroller::after {
+      inset-inline-end: 0;
+      background: linear-gradient(to left, var(--bg), transparent);
+    }
+    .scroller.more-start::before,
+    .scroller.more-end::after {
+      opacity: 1;
+    }
     .columns {
       display: flex;
-      gap: var(--space-3);
+      gap: var(--space-2);
       align-items: stretch;
       overflow-x: auto;
       padding-block-end: var(--space-2);
       min-block-size: 24rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--edge-strong) transparent;
     }
     .column {
-      flex: 1 0 14.5rem;
+      flex: 1 0 13rem;
       max-inline-size: 20rem;
       display: flex;
       flex-direction: column;
@@ -449,9 +537,10 @@ const initials = (name: string) =>
       padding: var(--space-3);
       border-radius: var(--radius);
       background: color-mix(in srgb, var(--muted) 9%, var(--bg));
+      hyphens: auto;
     }
     .column.collapsed {
-      flex: 0 0 2.75rem;
+      flex: 0 0 2.5rem;
       padding-inline: var(--space-1);
       align-items: center;
     }
@@ -505,12 +594,49 @@ export class RecordBoard {
     readonly blocked: number;
   }>();
   readonly view = model<BoardView>('board');
+  private readonly scroller = viewChild<ElementRef<HTMLElement>>('columnsList');
+  /** Whether columns are cut off at either edge. */
+  protected readonly overflow = signal({ start: false, end: false });
   protected readonly concerns = signal<Concern[]>([]);
   protected readonly t = inject(Preferences).t;
   protected readonly format = inject(Values).format;
   protected readonly initials = initials;
   protected readonly ids = `board-${++boards}-`;
   private readonly today = new Date().toISOString().slice(0, 10);
+
+  constructor() {
+    effect((onCleanup) => {
+      const element = this.scroller()?.nativeElement;
+      this.visible();
+      if (!element) return;
+      const observer = new ResizeObserver(() => this.measure());
+      observer.observe(element);
+      onCleanup(() => observer.disconnect());
+    });
+  }
+
+  /** Scrolls the columns by most of one screen, towards the end or start. */
+  protected scrollBy(direction: 1 | -1) {
+    const element = this.scroller()?.nativeElement;
+    if (!element) return;
+    const rtl = getComputedStyle(element).direction === 'rtl' ? -1 : 1;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    element.scrollBy({
+      left: direction * rtl * element.clientWidth * 0.8,
+      behavior: reduce ? 'auto' : 'smooth',
+    });
+  }
+
+  protected measure() {
+    const element = this.scroller()?.nativeElement;
+    if (!element) return;
+    const { scrollLeft, scrollWidth, clientWidth } = element;
+    const start = Math.abs(scrollLeft) > 1;
+    const end = Math.abs(scrollLeft) + clientWidth < scrollWidth - 1;
+    const now = this.overflow();
+    if (now.start !== start || now.end !== end)
+      this.overflow.set({ start, end });
+  }
 
   protected readonly visible = computed(() => {
     const concerns = this.concerns();

@@ -171,6 +171,7 @@ The [Dockerfile](Dockerfile) builds Angular with the Node pin and `npm ci`; only
 | `/v1/inventory/**`                                                  | `inventory:8093`     |
 | `/v1/procurement/**`, `/v2/procurement/**`                          | `procurement:8094`   |
 | `/v1/manufacturing/**`                                              | `manufacturing:8090` |
+| `/v1/documents/**`                                                  | `documents:8100`     |
 | Other `/v1/**`, including `/v1/session` and `/v1/classification/**` | `master-data:8080`   |
 
 Methods, paths, query strings and bearer headers go to the owners. Other versioned API paths return 404. Deep links and `/auth/callback` load the Angular shell; missing assets and owner errors retain their HTTP status.
