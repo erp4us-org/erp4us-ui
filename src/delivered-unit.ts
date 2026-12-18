@@ -37,7 +37,7 @@ interface PartRow {
   key: string;
   sku: string;
   name: string;
-  version: string;
+  version: string | null;
   quantity: string;
 }
 
@@ -357,7 +357,8 @@ export class DeliveredUnitPage {
         label: this.t()('sku'),
         header: true,
         summary: 'reference',
-        value: (row) => row.sku,
+        // Like article versions elsewhere: `NM-PLATE-12 · v1.1`.
+        value: (row) => (row.version ? `${row.sku} · ${row.version}` : row.sku),
         sort: (row) => row.sku,
       },
       {
@@ -365,11 +366,6 @@ export class DeliveredUnitPage {
         label: this.t()('unitPart'),
         summary: 'title',
         value: (row) => row.name,
-      },
-      {
-        key: 'version',
-        label: this.t()('unitPartVersion'),
-        value: (row) => row.version,
       },
       {
         key: 'quantity',
@@ -513,7 +509,7 @@ export class DeliveredUnitPage {
         key: `${list}-${index}`,
         sku: sku ?? '–',
         name: name ?? this.t()('unitPartUnread'),
-        version: version ?? '–',
+        version,
         quantity: this.format().quantity(
           part.quantity.value,
           part.quantity.unit,
