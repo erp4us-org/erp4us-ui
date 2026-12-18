@@ -23,6 +23,7 @@ import {
   LucideBan,
   LucideCalendarCheck,
   LucideWrench,
+  LucideFolderOpen,
 } from '@lucide/angular';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
 import { MasterDataGlossary } from './master-data-glossary';
@@ -90,6 +91,7 @@ import {
   StatusLabel,
 } from './ui';
 import { DocumentTitle } from './document-title';
+import { salesOrderFileSegment } from './sales-order-flow';
 
 type ReadResult =
   | Awaited<ReturnType<typeof readSalesOrderDetail>>
@@ -98,6 +100,7 @@ type ReadResult =
 @Component({
   imports: [
     MailConversation,
+    LucideFolderOpen,
     ActionIcon,
     PriceBreakNote,
     ActionGroup,
@@ -131,7 +134,20 @@ type ReadResult =
       [title]="orderReference() || t()('salesOrderDetail')"
       [crumbs]="crumbs()"
       [subtitle]="order()?.customer.name ?? partialOrder()?.customer.name"
-    />
+    >
+      @if (order(); as saved) {
+        <a
+          hlmBtn
+          variant="outline"
+          class="no-underline"
+          [routerLink]="[salesOrdersRoute, saved.id, fileSegment]"
+          [queryParams]="scopeQuery()"
+        >
+          <svg lucideFolderOpen aria-hidden="true"></svg>
+          {{ t()('salesOrderFileOpen') }}
+        </a>
+      }
+    </erp-page-heading>
     <erp-process-strip
       [label]="t()('salesNavigation')"
       [stages]="stages()"
@@ -727,6 +743,7 @@ export class SalesOrderDetail {
   });
   protected readonly salesStatus = status;
   protected readonly salesOrdersRoute = salesOrdersRoute;
+  protected readonly fileSegment = salesOrderFileSegment;
   protected readonly shipmentLookupRoute = shipmentLookupRoute;
   protected readonly pdfBusy = signal(false);
   protected readonly pdfMessage = signal<Message | null>(null);

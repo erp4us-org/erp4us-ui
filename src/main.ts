@@ -115,6 +115,10 @@ import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
 import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
 import { SalesOrderDetail, SalesOrderGuide } from './sales-order-detail';
 import {
+  salesOrderBoardRoute,
+  salesOrderFileSegment,
+} from './sales-order-flow';
+import {
   AdministrationGuide,
   RolesGuide,
   ServiceGuide,
@@ -241,6 +245,12 @@ const registration: ShellRegistration = {
               id: 'sales-orders',
               label: 'salesOrderList',
               route: salesOrdersRoute,
+              permissions: [salesOrderRead],
+            },
+            {
+              id: 'sales-order-board',
+              label: 'salesOrderBoard',
+              route: salesOrderBoardRoute,
               permissions: [salesOrderRead],
             },
             {
@@ -1076,6 +1086,18 @@ const routes: Routes = [
       import('./order-admission-workspace').then(
         ({ OrderAdmissionWorkspace }) => OrderAdmissionWorkspace,
       ),
+    data: { module: 'sales', panel: 'sales-order-guide' },
+  },
+  {
+    path: salesOrderBoardRoute.slice(1),
+    loadComponent: () =>
+      import('./sales-order-board').then((page) => page.SalesOrderBoard),
+    data: { module: 'sales', panel: 'sales-list-guide' },
+  },
+  {
+    path: `${salesOrdersRoute.slice(1)}/:orderId/${salesOrderFileSegment}`,
+    loadComponent: () =>
+      import('./sales-order-file').then((page) => page.SalesOrderFile),
     data: { module: 'sales', panel: 'sales-order-guide' },
   },
   {

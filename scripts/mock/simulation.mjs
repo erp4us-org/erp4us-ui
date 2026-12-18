@@ -111,6 +111,7 @@ import {
   orderPurchasingPermissions,
 } from './order-purchasing.mjs';
 import { createInvoiceScenario, invoicePermission } from './invoices.mjs';
+import { createOrderBoardScenario } from './order-board.mjs';
 import {
   createQuotationScenario,
   quotationPermission,
@@ -493,6 +494,7 @@ function initialScenario(mode) {
       session,
     ),
     invoices: createInvoiceScenario(customer, session.actor_id),
+    orderBoard: createOrderBoardScenario(),
     quotations: createQuotationScenario(
       session.actor_id,
       customer,
@@ -693,6 +695,23 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             'GET',
             '/v1/procurement/order-purchase-orders/attention-today',
           ).json;
+    // Order flow board and order files (erp4us#821): reads only.
+    const boardRead =
+      get && activeMode !== 'empty' && grant.tenant_id === tenant
+        ? activeScenario.orderBoard.handle(path, query)
+        : null;
+    if (boardRead)
+      return scoped(['sales.order.read'], () => {
+        if (!boardRead.pdf)
+          return send(response, boardRead.status, boardRead.json);
+        response.writeHead(200, {
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `inline; filename="${boardRead.name}.pdf"`,
+        });
+        return response.end(boardRead.pdf);
+      });
     if (get && path === '/v1/workspace/attention-today')
       return scoped(['procurement.purchase-order.read'], () => {
         if (query.size) return reject(400, 'invalid_filter');
@@ -1527,6 +1546,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                   activeScenario.serialShipping.entry,
                   activeScenario.invoices.entry,
                   activeScenario.fulfilledOrder.entry,
+                  ...activeScenario.orderBoard.entries,
                 ].map((entry) => ({ kind: 'legacy', ...entry })),
               ];
         if (combined && activeMode === 'partial-fulfillment')

@@ -57,6 +57,7 @@ done <<'ROUTES'
 8093 /v1/inventory/stock-threshold
 8094 /v1/procurement/proposals
 8094 /v2/procurement/proposals
+8100 /v1/documents/timeline/sales-order/084230ae-1bf0-4ff7-9a9d-cd80269b1a1d
 ROUTES
 test "$(fetch -o /dev/null -w '%{http_code}' "$origin/v2/procurement/proposals?deny=yes")" = 403
 
