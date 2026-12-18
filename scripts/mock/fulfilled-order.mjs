@@ -86,10 +86,13 @@ export function createFulfilledOrderScenario(actor) {
           sku: motor.sku,
           product_revision: 'A',
           unit: 'EA',
-          // Inventory counts down `requested` with each shipment.
+          // Inventory counts down `requested` with each shipment and
+          // reports what was ordered and shipped (inventory-v1 1.21).
           requested: '0',
           reserved: '0',
           outstanding: '0',
+          ordered: '2',
+          shipped: '2',
           source_event_id: id(27604),
         },
       };

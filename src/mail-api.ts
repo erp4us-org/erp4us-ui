@@ -430,6 +430,18 @@ export type MailPurpose =
   | 'general';
 /** Another record the mail is about, such as the customer. */
 export type MailReference = { kind: string; id: string; number?: string };
+/** A file the record's owner prints for the mail (documents-v1 1.10):
+ * the PDF, a sales invoice's EN 16931 XML, or the delivery note of an
+ * order's shipment. */
+export type MailPrint =
+  | (MailRecord & { print?: 'pdf' })
+  | { kind: 'sales-invoice'; id: string; print: 'xml' }
+  | {
+      kind: 'sales-order';
+      id: string;
+      print: 'delivery-note';
+      shipment_id: string;
+    };
 
 /** Sends a plain-text mail with the record's PDF from the company account. */
 export function sendRecordMail(
@@ -441,12 +453,13 @@ export function sendRecordMail(
   // Stored Documents versions sent along, such as the drawings of the
   // ordered article versions (erp4us#753).
   files: { document_id: string; version: number }[] = [],
-  // Since documents-v1 1.9 (erp4us#822): the mailbox purpose, the records
-  // the mail belongs to, and whether the record's own PDF goes along.
+  // Since documents-v1 1.9 (erp4us#822): the mailbox purpose and the
+  // records the mail belongs to. The printed files, the record's PDF by
+  // default.
   thread: {
     purpose?: MailPurpose | null;
     references?: MailReference[];
-    printable?: boolean;
+    prints?: MailPrint[];
   } = {},
 ) {
   return ownerWrite(
@@ -456,7 +469,7 @@ export function sendRecordMail(
       to: [mail.to],
       subject: mail.subject,
       text: mail.text,
-      attachments: [...(thread.printable === false ? [] : [record]), ...files],
+      attachments: [...(thread.prints ?? [record]), ...files],
       about: record,
       ...(thread.purpose ? { purpose: thread.purpose } : {}),
       ...(thread.references?.length

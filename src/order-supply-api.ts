@@ -6,6 +6,10 @@ export interface LineReservation {
   reserved: string;
   outstanding: string;
   unit: string;
+  /** Since inventory-v1 1.21: what the line ordered (requested plus
+   * shipped) and what has shipped; null from an older Inventory. */
+  ordered: string | null;
+  shipped: string | null;
 }
 
 export type LineReservationResult =
@@ -46,6 +50,11 @@ export async function readLineReservation(
     const body = await readBoundedJson(response, 16 * 1024);
     if (!object(body)) return { kind: 'unavailable' };
     const { order_id, line_id, requested, reserved, outstanding, unit } = body;
+    const { ordered, shipped } = body;
+    const counted =
+      quantity(ordered) &&
+      quantity(shipped) &&
+      Number(requested) + Number(shipped) === Number(ordered);
     if (
       order_id !== order ||
       line_id !== line ||
@@ -59,7 +68,14 @@ export async function readLineReservation(
       return { kind: 'unavailable' };
     return {
       kind: 'found',
-      reservation: { requested, reserved, outstanding, unit },
+      reservation: {
+        requested,
+        reserved,
+        outstanding,
+        unit,
+        ordered: counted ? ordered : null,
+        shipped: counted ? shipped : null,
+      },
     };
   } catch {
     return { kind: 'unavailable' };

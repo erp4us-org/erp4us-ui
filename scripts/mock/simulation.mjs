@@ -1920,6 +1920,8 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               sku: salesOrder.line.sku,
               product_revision: salesOrder.line.product_revision,
               unit: 'EA',
+              // Without `ordered` and `shipped`, as an Inventory before
+              // inventory-v1 1.21: the panel falls back to Sales' figures.
               requested: '10',
               reserved: '6',
               outstanding: '4',

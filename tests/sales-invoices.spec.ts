@@ -315,3 +315,102 @@ test('fixture: a shipped order issues an invoice for a chosen delivery note', as
     },
   ]);
 });
+
+test('fixture: the invoice mail carries the e-invoice XML unless it is switched off', async ({
+  page,
+  baseURL,
+}) => {
+  const { posted } = await serve(page, baseURL, [
+    'sales.invoice.read',
+    'master-data.partner.read',
+    'documents.mail.read',
+    'documents.mail.send',
+  ]);
+  // Documents prints the PDF and the XML from Sales (documents-v1 1.10).
+  const address = {
+    street: 'Werkstraße 12',
+    postal_code: '70173',
+    city: 'Stuttgart',
+    country: 'DE',
+  };
+  await page.route(`**/v1/partners/${customer.id}`, (route) =>
+    route.fulfill({
+      json: {
+        ...customer,
+        ...scope,
+        schema_version: 1,
+        roles: ['customer'],
+        profile: {
+          contact: 'Mara Lind <mara.lind@atlas.example>',
+          currency: 'EUR',
+          language: 'de',
+          payment_days: 14,
+          address,
+          delivery_address: address,
+        },
+      },
+    }),
+  );
+  await page.route(`**/v1/sales/invoices/${overdue.id}/xml`, (route) =>
+    route.fulfill({
+      contentType: 'application/xml',
+      body: '<?xml version="1.0"?><rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"/>',
+    }),
+  );
+  await page.route('**/v1/documents/mail?*', (route) =>
+    route.fulfill({ json: { items: [] } }),
+  );
+  await page.route('**/v1/documents/mail/outbound', (route) => {
+    const body = route.request().postDataJSON();
+    posted.push({ path: '/v1/documents/mail/outbound', body });
+    return route.fulfill({
+      status: 201,
+      json: {
+        id: '00000000-0000-4000-8000-000000000701',
+        direction: 'outbound',
+        state: 'sent',
+        message_id: '<synthetic@example>',
+        from: 'invoices@example.com',
+        to: body.to,
+        subject: body.subject,
+        attachments: [],
+        about: body.about,
+        command_id: body.command_id,
+        size_bytes: 2048,
+        attempts: 1,
+        error: null,
+        created_at: '2026-12-18T09:00:00Z',
+        sent_at: '2026-12-18T09:00:00Z',
+      },
+    });
+  });
+  const main = page.getByRole('main');
+  await visit(page, `/sales/invoices/${overdue.id}?${query}`);
+  const record = { kind: 'sales-invoice', id: overdue.id };
+  const dialog = page.getByRole('dialog', {
+    name: 'Send invoice INV-00000041',
+  });
+  const xml = dialog.getByRole('checkbox', {
+    name: 'Attach the e-invoice (XML)',
+  });
+
+  await main.getByRole('button', { name: 'Send to customer' }).click();
+  await expect(xml).toBeChecked();
+  await expect(dialog).toContainText('INV-00000041.xml');
+  await dialog.getByRole('button', { name: 'Send mail' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await main.getByRole('button', { name: 'Send to customer' }).click();
+  await xml.click();
+  await expect(xml).not.toBeChecked();
+  await dialog.getByRole('button', { name: 'Send mail' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  const mails = posted.filter(
+    ({ path }) => path === '/v1/documents/mail/outbound',
+  );
+  expect(mails.map(({ body }) => body['attachments'])).toEqual([
+    [record, { ...record, print: 'xml' }],
+    [record],
+  ]);
+});

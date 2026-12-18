@@ -56,9 +56,9 @@ type Plan =
         @case ('found') {
           @if (state.kind === 'found') {
             @let row = state.reservation;
-            @let sold = delivery();
+            @let sold = quantities(row);
             <p class="summary">
-              @if (fulfilled()) {
+              @if (fulfilled(row)) {
                 <erp-status-label tone="success">{{
                   t()('supplyFulfilled')
                 }}</erp-status-label>
@@ -92,7 +92,7 @@ type Plan =
                 <dt>{{ t()('supplyRequested') }}</dt>
                 <dd>{{ number(row.requested) }} {{ row.unit }}</dd>
               </div>
-              @if (!fulfilled()) {
+              @if (!fulfilled(row)) {
                 <div>
                   <dt>{{ t()('supplyReservedPieces') }}</dt>
                   <dd>{{ number(row.reserved) }} {{ row.unit }}</dd>
@@ -172,19 +172,26 @@ type Plan =
 export class OrderSupply {
   readonly orderId = input.required<string>();
   readonly lineId = input.required<string>();
-  /** Sales' ordered and shipped quantities of the line, when it reports
-   * them. Inventory only knows the need that is still open. */
+  /** Sales' ordered and shipped quantities of the line: the fallback for
+   * an Inventory before inventory-v1 1.21, which reports only the need
+   * that is still open. */
   readonly delivery = input<{
     ordered: string;
     shipped: string | null;
     open: string | null;
   } | null>(null);
-  protected readonly fulfilled = computed(() => {
-    const line = this.delivery();
+  // Inventory's own ordered and shipped quantities (inventory-v1 1.21).
+  protected quantities(row: LineReservation) {
+    return row.ordered !== null && row.shipped !== null
+      ? { ordered: row.ordered, shipped: row.shipped, open: row.requested }
+      : this.delivery();
+  }
+  protected fulfilled(row: LineReservation) {
+    const line = this.quantities(row);
     return (
       !!line && line.open === '0' && !!line.shipped && line.shipped !== '0'
     );
-  });
+  }
   private readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;

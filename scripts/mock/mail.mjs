@@ -381,6 +381,17 @@ export function createMailScenario(today, documentVersion = () => null) {
         !body.text
       )
         return { status: 422, json: { error: 'invalid_mail' } };
+      // documents-v1 1.10: the XML only of an invoice, a delivery note only
+      // of an order's shipment.
+      const misprinted = (body.attachments ?? []).some(
+        (item) =>
+          !item.document_id &&
+          ((item.print === 'xml' && item.kind !== 'sales-invoice') ||
+            (item.print === 'delivery-note') !==
+              (item.kind === 'sales-order' && !!item.shipment_id) ||
+            (!!item.shipment_id && item.print !== 'delivery-note')),
+      );
+      if (misprinted) return { status: 400, json: { error: 'invalid_print' } };
       const sent = {
         id: `00000000-0000-4000-8000-${String(7100 + mail.length).padStart(12, '0')}`,
         direction: 'outbound',
@@ -389,17 +400,19 @@ export function createMailScenario(today, documentVersion = () => null) {
         from: mailbox.smtp.from,
         to: body.to.map((entry) => entry.toLowerCase()),
         subject: body.subject,
-        // Stored versions keep their file name; printable records are named
-        // by the owner, here by the subject's number.
+        // Stored versions keep their file name; printed files are named by
+        // the owner, here by the subject's number (an invoice, its XML or a
+        // delivery note).
         attachments: (body.attachments ?? []).map((item) => {
           const stored = item.document_id
             ? documentVersion(item.document_id, item.version)
             : null;
+          const xml = item.print === 'xml';
           return {
             file_name:
               stored?.file_name ??
-              `${/[A-Z]{2,3}-\d{8}/.exec(body.subject)?.[0] ?? 'document'}.pdf`,
-            media_type: 'application/pdf',
+              `${/[A-Z]{2,3}-\d{8}/.exec(body.subject)?.[0] ?? 'document'}.${xml ? 'xml' : 'pdf'}`,
+            media_type: xml ? 'application/xml' : 'application/pdf',
             size_bytes: stored?.size_bytes ?? 24576,
             document_id: item.document_id ?? null,
             version: item.version ?? null,

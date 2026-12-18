@@ -228,6 +228,7 @@ const today = () => new Date().toISOString().slice(0, 10);
             [number]="saved.number"
             [partnerId]="saved.customer.id"
             [pdfPath]="pdfPath()"
+            [eInvoice]="true"
             audience="customer"
           >
             @if (payable()) {
