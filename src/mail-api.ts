@@ -326,7 +326,7 @@ export function listMail(
 
 /** A printable record that can be mailed with its owner's PDF. */
 export type MailRecord = {
-  kind: 'sales-quotation' | 'order-purchase-order';
+  kind: 'sales-quotation' | 'sales-invoice' | 'order-purchase-order';
   id: string;
 };
 
@@ -364,6 +364,16 @@ export function mailTemplate(
   name: string,
 ) {
   const de = language === 'de';
+  if (kind === 'sales-invoice')
+    return de
+      ? {
+          subject: `Rechnung ${number}`,
+          text: `Guten Tag,\n\nanbei erhalten Sie unsere Rechnung ${number} für ${name}.\n\nBei Fragen melden Sie sich gerne.\n\nMit freundlichen Grüßen\n`,
+        }
+      : {
+          subject: `Invoice ${number}`,
+          text: `Hello,\n\nplease find attached our invoice ${number} for ${name}.\n\nDo not hesitate to contact us with any questions.\n\nKind regards\n`,
+        };
   if (kind === 'sales-quotation')
     return de
       ? {

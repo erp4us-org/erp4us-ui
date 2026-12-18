@@ -97,6 +97,7 @@ import {
   orderPurchasingPermission,
   orderPurchasingPermissions,
 } from './order-purchasing.mjs';
+import { createInvoiceScenario, invoicePermission } from './invoices.mjs';
 import {
   createQuotationScenario,
   quotationPermission,
@@ -407,6 +408,7 @@ function initialScenario(mode) {
       (articleId) => articleVersions.shippedReleases(articleId)[0],
       session,
     ),
+    invoices: createInvoiceScenario(customer, session.actor_id),
     quotations: createQuotationScenario(
       session.actor_id,
       customer,
@@ -739,6 +741,33 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         if (activeMode === 'conflict') return reject(409, 'invalid_structure');
         const plan = simulateMaterialPlan(body);
         return plan ? reply(plan) : missing();
+      });
+    const invoiceAccess = invoicePermission(method, path);
+    if (invoiceAccess)
+      return scoped(invoiceAccess, async () => {
+        const body = get ? undefined : await json(request);
+        const result = activeScenario.invoices.handle(
+          method,
+          path,
+          query,
+          body,
+          { empty: activeMode === 'empty' || grant.tenant_id !== tenant },
+        );
+        if (result.pdf || result.xml) {
+          response.writeHead(200, {
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Erp4us-Simulation': 'novamotion',
+            'Content-Type': result.pdf
+              ? 'application/pdf'
+              : 'application/xml; charset=utf-8',
+            'Content-Disposition': result.pdf
+              ? `inline; filename="${result.name}.pdf"`
+              : `attachment; filename="${result.name}.xml"`,
+          });
+          return response.end(result.pdf ?? result.xml);
+        }
+        return send(response, result.status, result.json);
       });
     const quotationAccess = quotationPermission(method, path);
     if (quotationAccess)
@@ -1317,6 +1346,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                   activeScenario.services.entry,
                   activeScenario.remainder.entry,
                   activeScenario.serialShipping.entry,
+                  activeScenario.invoices.entry,
                 ].map((entry) => ({ kind: 'legacy', ...entry })),
               ];
         if (combined && activeMode === 'partial-fulfillment')
@@ -1378,6 +1408,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           activeScenario.services.entry,
           activeScenario.remainder.entry,
           activeScenario.serialShipping.entry,
+          activeScenario.invoices.entry,
         ].find(({ order }) => order.id === orderDelivery[1]);
         if (!entry) return send(response, 404, { code: 'not_found' });
         if (entry.order.status === 'cancelled')
@@ -1404,6 +1435,15 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           ),
         );
       });
+    if (
+      get &&
+      path === activeScenario.invoices.shipmentsPath &&
+      activeMode !== 'empty' &&
+      grant.tenant_id === tenant
+    )
+      return scoped(['inventory.reservation.read'], () =>
+        send(response, 200, activeScenario.invoices.shipments()),
+      );
     if (
       get &&
       path === activeScenario.remainder.shipmentsPath &&
@@ -1501,6 +1541,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           activeScenario.services.entry,
           activeScenario.remainder.entry,
           activeScenario.serialShipping.entry,
+          activeScenario.invoices.entry,
         ].find(({ order }) => order.id === orderChange[1]);
         if (!entry) return send(response, 404, { code: 'not_found' });
         const { order } = entry;
@@ -1527,7 +1568,9 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
     const orderPdf = /^\/v1\/sales\/orders\/([^/]+)\/pdf$/.exec(path);
     if (get && orderPdf && activeMode !== 'empty' && grant.tenant_id === tenant)
       return scoped(['sales.order.read'], () => {
-        const entry = extraOrders.find(({ order }) => order.id === orderPdf[1]);
+        const entry = [...extraOrders, activeScenario.invoices.entry].find(
+          ({ order }) => order.id === orderPdf[1],
+        );
         if (!entry) return send(response, 404, { code: 'not_found' });
         const { order, order_number: number } = entry;
         const pdf = syntheticPdf([

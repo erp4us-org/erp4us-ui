@@ -34,6 +34,11 @@ import {
   quotationGrants,
   salesQuotationsRoute,
 } from './sales-quotation-api';
+import {
+  countOverdueInvoices,
+  invoiceGrants,
+  salesInvoicesRoute,
+} from './sales-invoice-api';
 import { pendingUpdates, ServiceReleases } from './service-releases-api';
 
 /** One count that needs attention, linked to the list that shows it. */
@@ -46,7 +51,7 @@ export type TodayItem = {
   route: string;
   query: Record<string, string>;
 };
-type Source = 'purchasing' | 'reorder' | 'quotations';
+type Source = 'purchasing' | 'reorder' | 'quotations' | 'invoices';
 type Read = OwnerRead<TodayItem[]>;
 
 const views = ['overdue', 'unconfirmed'] as const;
@@ -220,6 +225,7 @@ export class WorkspaceAttentionFeed {
   private readonly sources = computed(() => {
     // Sales first, then purchasing, stock and administration.
     const sources: Source[] = [];
+    if (this.has(invoiceGrants.read)) sources.push('invoices');
     if (this.has(quotationGrants.read)) sources.push('quotations');
     if (
       this.api.canReadPurchaseOrders() &&
@@ -388,6 +394,28 @@ export class WorkspaceAttentionFeed {
           query: { ...query, view: 'unconfirmed' },
         });
       return { kind: 'ok', value: items };
+    }
+    if (source === 'invoices') {
+      const read = await countOverdueInvoices(headers, signal);
+      if (read.kind !== 'ok') return read;
+      // More overdue invoices than one read covers: no honest count.
+      const count = read.value;
+      return {
+        kind: 'ok',
+        value: count
+          ? [
+              {
+                key: 'invoices',
+                icon: 'invoice',
+                count,
+                label: 'attentionOverdueInvoices',
+                tone: 'error',
+                route: salesInvoicesRoute,
+                query: { ...query, view: 'overdue' },
+              },
+            ]
+          : [],
+      };
     }
     if (source === 'reorder') {
       const read = await readReorderProposal(headers, signal);

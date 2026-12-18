@@ -1287,7 +1287,7 @@ test('On a phone the task list starts collapsed and keeps an accessible toggle',
     main
       .getByRole('navigation', { name: 'Quotation steps' })
       .getByRole('listitem'),
-  ).toHaveCount(4);
+  ).toHaveCount(5);
 
   // Wide lines scroll inside their table; the page itself never overflows.
   await visit(page, `/sales/quotations/${multiLine.accepted}?${scope}`);

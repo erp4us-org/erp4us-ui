@@ -96,6 +96,9 @@ import {
 } from './purchasing-guide';
 import { SalesOrders } from './sales-orders';
 import { SalesQuotationGuide, SalesQuotations } from './sales-quotations';
+import { SalesInvoiceGuide, SalesInvoices } from './sales-invoices';
+import { SalesInvoiceDetail } from './sales-invoice-detail';
+import { invoiceGrants, salesInvoicesRoute } from './sales-invoice-api';
 import { SalesQuotationDetail } from './sales-quotation-detail';
 import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
 import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
@@ -229,10 +232,16 @@ const registration: ShellRegistration = {
               route: salesOrdersRoute,
               permissions: [salesOrderRead],
             },
+            {
+              id: 'sales-invoices',
+              label: 'salesInvoiceList',
+              route: salesInvoicesRoute,
+              permissions: [invoiceGrants.read],
+            },
           ],
         },
       ],
-      anyPermission: [salesOrderRead, quotationGrants.read],
+      anyPermission: [salesOrderRead, quotationGrants.read, invoiceGrants.read],
     },
     {
       schemaVersion: 1,
@@ -511,6 +520,11 @@ const registration: ShellRegistration = {
       id: 'sales-order-guide',
       title: 'salesOrderGuide',
       component: SalesOrderGuide,
+    },
+    {
+      id: 'sales-invoice-guide',
+      title: 'salesInvoiceGuide',
+      component: SalesInvoiceGuide,
     },
     {
       id: 'material-plan-guide',
@@ -964,6 +978,16 @@ const routes: Routes = [
     path: salesQuotationsRoute.slice(1),
     component: SalesQuotations,
     data: { module: 'sales', panel: 'sales-quotation-guide' },
+  },
+  {
+    path: salesInvoicesRoute.slice(1),
+    component: SalesInvoices,
+    data: { module: 'sales', panel: 'sales-invoice-guide' },
+  },
+  {
+    path: `${salesInvoicesRoute.slice(1)}/:invoiceId`,
+    component: SalesInvoiceDetail,
+    data: { module: 'sales', panel: 'sales-invoice-guide' },
   },
   {
     path: `${salesQuotationsRoute.slice(1)}/:quotationId`,

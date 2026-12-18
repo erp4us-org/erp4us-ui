@@ -68,6 +68,7 @@ import {
 import { deliveryDateGrants } from './delivery-date-api';
 import { DeliveryDateProposal } from './delivery-date-proposal';
 import { OrderServices } from './order-services';
+import { canIssueInvoices, OrderInvoicing } from './order-invoicing';
 import { OrderShipping } from './order-shipping';
 import {
   matchesShipment,
@@ -107,6 +108,7 @@ type ReadResult =
     OrderRemainder,
     DeliveryDateProposal,
     OrderServices,
+    OrderInvoicing,
     ProcessStrip,
     RouterLink,
     Section,
@@ -238,12 +240,25 @@ type ReadResult =
           @let editing = !!editor?.mode() || deliveryOpen();
           @let commands =
             [
+              invoiceable() ? invoice : null,
               reserve ? reservation : null,
               propose ? date : null,
               editor?.canChange() ? change : null,
               saved.status !== 'draft' ? pdf : null,
             ].filter((command) => command !== null);
           @let primary = commands.at(0) ?? null;
+          <ng-template #invoice>
+            <button
+              hlmBtn
+              [variant]="editing ? 'outline' : 'default'"
+              type="button"
+              aria-controls="sales-order-invoicing"
+              (click)="invoicing()?.show()"
+            >
+              <erp-action-icon action="invoice" />
+              {{ t()('invoiceCreate') }}
+            </button>
+          </ng-template>
           <ng-template #reservation>
             @if (reservationTarget(); as target) {
               <a
@@ -496,6 +511,9 @@ type ReadResult =
             [recorded]="lastShipment()"
             (shipped)="afterShipment($event)"
           />
+        }
+        @if (invoiceable()) {
+          <erp-order-invoicing id="sales-order-invoicing" [order]="saved" />
         }
         @if (services().length) {
           <erp-order-services
@@ -841,6 +859,16 @@ export class SalesOrderDetail {
     return reservation || shipment ? { reservation, shipment } : null;
   });
   protected readonly orderEditor = viewChild(SalesOrderActions);
+  protected readonly invoicing = viewChild(OrderInvoicing);
+  // Sales bills whole delivery notes; it refuses notes already billed.
+  protected readonly invoiceable = computed(
+    () =>
+      this.order()?.status !== 'draft' &&
+      !!this.order()?.fulfillment?.shipments.length &&
+      this.order()?.revision !== undefined &&
+      !!this.scopeQuery() &&
+      canIssueInvoices(this.api.grant()?.permissions ?? []),
+  );
   // Change and cancel need the owner revision and every line ID; Sales
   // decides whether the order may still change (nothing shipped).
   protected readonly actionOrder = computed<ActionOrder | null>(() => {
@@ -976,6 +1004,22 @@ export class SalesOrderDetail {
                 : 'unavailable',
       },
       ...this.remainderTask(shipped),
+      ...this.invoiceTask(),
+    ];
+  }
+  // Billing starts with the first delivery note. Sales does not report on
+  // the order which notes are billed, so the step stays open.
+  private invoiceTask(): WorkTask[] {
+    if (!this.invoiceable()) return [];
+    return [
+      {
+        id: 'invoice',
+        phase: this.t()('stageInvoice'),
+        label: this.t()('taskInvoice'),
+        icon: salesDefinitions.invoice.icon,
+        fragment: 'sales-order-invoicing',
+        state: 'open',
+      },
     ];
   }
   private shipmentDone() {
@@ -1194,7 +1238,10 @@ export class SalesOrderDetail {
     });
     return goods
       ? stages
-      : stages.filter(({ id }) => id !== 'reservation' && id !== 'shipment');
+      : stages.filter(
+          ({ id }) =>
+            id !== 'reservation' && id !== 'shipment' && id !== 'invoice',
+        );
   });
   protected readonly orderReference = computed(() => {
     const result = this.result();
