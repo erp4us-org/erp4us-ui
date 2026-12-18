@@ -111,3 +111,19 @@ export async function findSalesOrders(
   await goal.fill(text);
   await goal.press('Enter');
 }
+
+// With Today or suggested records the workflow links start collapsed below
+// them; expand the disclosure like a user would before following one.
+export async function openWorkspaceWorkflow(page: Page, name: string) {
+  await openWorkspaceSearch(page);
+  const dialog = workspaceSearchDialog(page);
+  const summary = dialog.locator('details.shortcuts > summary');
+  const link = dialog
+    .getByRole('navigation', { name: 'Workspace workflows' })
+    .getByRole('link', { name });
+  await expect(async () => {
+    if (!(await link.isVisible())) await summary.click();
+    await expect(link).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  await link.click();
+}

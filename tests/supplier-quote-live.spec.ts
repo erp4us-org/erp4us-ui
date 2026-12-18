@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import policyFixture from './fixtures/supplier-quote-policy-versioned.json';
 import { connectStockReader } from './support/stock-threshold-signin';
-import { openWorkspaceSearch } from './support/workspace-preferences';
+import { openWorkspaceWorkflow } from './support/workspace-search';
 import {
   fillSupplierQuote,
   fillSupplierQuoteTerms,
@@ -122,8 +122,7 @@ print(json.dumps({
   });
   const scope = page.getByLabel('Company and organization');
   await selectNovaMotion(scope);
-  await openWorkspaceSearch(page);
-  await page.getByRole('link', { name: quoteTitle }).click();
+  await openWorkspaceWorkflow(page, quoteTitle);
   const articleInput = page.getByRole('group', {
     name: 'Article',
     exact: true,
@@ -295,8 +294,7 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
     supplierQuoteReviewedSave: true,
   });
   await selectNovaMotion(scope);
-  await openWorkspaceSearch(page);
-  await page.getByRole('link', { name: quoteTitle }).click();
+  await openWorkspaceWorkflow(page, quoteTitle);
   await fillSupplierQuote(page, terms);
   const writerHeaders = {
     Authorization: `Bearer ${writer}`,
@@ -450,8 +448,7 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
     supplierQuoteDrafts: true,
   });
   await selectNovaMotion(scope);
-  await openWorkspaceSearch(page);
-  await page.getByRole('link', { name: quoteTitle }).click();
+  await openWorkspaceWorkflow(page, quoteTitle);
   await expect(
     page.getByRole('button', { name: halfUpPreviewButton }),
   ).toHaveCount(0);

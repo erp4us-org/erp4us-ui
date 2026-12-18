@@ -159,6 +159,19 @@ const deliveryProposal = {
   ],
 };
 const detail = `/sales/orders/${orderId}?tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
+// With these grants the start page's Today asks Procurement for articles
+// to reorder before the test opens the order; nothing is due here.
+const nothingToReorder = (route: Route, method: string, path: string) =>
+  method === 'GET' && path === '/v1/procurement/reorder-proposal'
+    ? route.fulfill({
+        json: {
+          complete: true,
+          articles: [],
+          purchase_orders: [],
+          unresolved: [],
+        },
+      })
+    : undefined;
 const visit = (page: Page, path: string) =>
   page.evaluate((target) => {
     history.pushState(null, '', target);
@@ -182,6 +195,8 @@ async function serve(page: Page, baseURL: string | undefined, grants = all) {
     (route, url) => {
       const method = route.request().method();
       const path = url.pathname;
+      const reorder = nothingToReorder(route, method, path);
+      if (reorder) return reorder;
       if (method === 'GET' && path === '/v1/sales/order-directory')
         return route.fulfill({
           json: {
@@ -446,6 +461,8 @@ test('fixture: a supplier confirmation and a partial goods receipt serve the wai
     (route, url) => {
       const method = route.request().method();
       const path = url.pathname;
+      const reorder = nothingToReorder(route, method, path);
+      if (reorder) return reorder;
       if (method === 'GET' && path === '/v1/sales/order-directory')
         return route.fulfill({
           json: {
