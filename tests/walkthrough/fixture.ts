@@ -16,6 +16,7 @@ interface FixtureProfile {
   selectedScope?: typeof scope;
   settings: {
     workspaceArticleSearch?: true;
+    workspaceAssistant?: true;
     automationPurchaseReceiptStatus?: true;
     purchaseSupplyEvidence?: true;
     executionPreview?: true;

@@ -62,6 +62,7 @@ import {
   LucideWrench,
   LucideReply,
   LucideFlag,
+  LucideSparkles,
 } from '@lucide/angular';
 
 const icons = {
@@ -102,6 +103,7 @@ const icons = {
   open: LucideFolderOpen,
   payment: LucideBanknoteArrowDown,
   power: LucidePower,
+  prepare: LucideSparkles,
   preview: LucideEye,
   priority: LucideFlag,
   publish: LucideFileCheck,

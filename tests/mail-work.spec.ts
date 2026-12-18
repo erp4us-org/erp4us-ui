@@ -1,6 +1,11 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { createMailScenario, mailPermission } from '../scripts/mock/mail.mjs';
 import {
+  prepareAnswer,
+  prepareFromMail,
+  prepareQuestion,
+} from '../scripts/mock/mail-prepare.mjs';
+import {
   createSupplierInvoiceScenario,
   supplierInvoicePermission,
   supplierInvoicePermissions,
@@ -99,7 +104,7 @@ test('fixture: invoice mail is worked on in its step and answered in the thread'
   await expect(main).toContainText('1 high priority');
 
   await visit(page, `/purchasing/supplier-invoices?${query}`);
-  const block = main.getByRole('region', { name: /New by mail/ });
+  const block = main.getByRole('region', { name: /New by mail/ }).first();
   const reminder = block.getByRole('row', {
     name: /Zahlungserinnerung Rechnung KI-2026-0417/,
   });
@@ -161,7 +166,7 @@ test('fixture: unassigned mail is filtered in the inbox and assigned from the li
   await expect(main).toContainText('in the mailbox trash');
 
   await visit(page, `/purchasing/supplier-invoices?${query}`);
-  const block = main.getByRole('region', { name: /New by mail/ });
+  const block = main.getByRole('region', { name: /New by mail/ }).first();
   await block
     .getByRole('row', { name: /Invoice VD-RE-24903/ })
     .getByRole('button', { name: 'Assign' })
@@ -172,5 +177,79 @@ test('fixture: unassigned mail is filtered in the inbox and assigned from the li
   await assign.getByRole('listitem').getByRole('button').first().click();
   await expect(block).toContainText('Assigned to');
   expect(writes.at(-1)?.path).toBe(`/v1/documents/mail/${id(7003)}/assign`);
+  expect(unexpected).toEqual([]);
+});
+
+test('fixture: a customer request is prepared by the assistant from the new-mail list', async ({
+  page,
+  baseURL,
+}) => {
+  const today = new Date().toISOString().slice(0, 10);
+  const mail = createMailScenario(today);
+  const asked: string[] = [];
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    [
+      'documents.mail.read',
+      'documents.mail.process',
+      'sales.quotation.read',
+      'sales.quotation.draft.write',
+    ],
+    (route, url) => {
+      const request = route.request();
+      const method = request.method();
+      const path = url.pathname;
+      const body = method === 'GET' ? undefined : request.postDataJSON();
+      if (mailPermission(method, path)) {
+        const result = mail(method, path, url.searchParams, body);
+        return route.fulfill({ status: result.status, json: result.json });
+      }
+      if (method === 'GET' && path === '/v1/sales/quotations')
+        return route.fulfill({ json: { items: [], next_after: null } });
+      if (method === 'POST' && path === '/v1/workspace/goals') {
+        const text = (body as { text: string }).text;
+        asked.push(text);
+        const question = prepareQuestion(text);
+        const read = question
+          ? mail('GET', `/v1/documents/mail/${question.id}`, url.searchParams)
+          : null;
+        const prepared = prepareFromMail(read?.json, false);
+        return route.fulfill({
+          json: prepareAnswer(prepared, () => true).body,
+        });
+      }
+      return undefined;
+    },
+    [],
+    { settings: { workspaceAssistant: true } },
+  );
+  // The ingress marks the assistant route; the question itself is owned.
+  await page.route('**/v1/workspace/goals', (route) =>
+    route.request().method() === 'HEAD'
+      ? route.fulfill({
+          status: 204,
+          headers: { 'X-Erp4us-Workspace-Assistant-Contract': 'assistant-v1' },
+        })
+      : route.fallback(),
+  );
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations?${query}`);
+  const block = main.getByRole('region', { name: /New by mail/ }).first();
+  const request = block.getByRole('row', { name: /Antriebsmotoren/ });
+  await expect(request).toContainText('Atlas bittet um ein Angebot');
+  await request
+    .getByRole('button', { name: /^Prepare: Anfrage: 20 Antriebsmotoren/ })
+    .click();
+
+  // The assistant opens with the quotation draft to confirm.
+  const proposal = page.getByRole('dialog');
+  await expect(proposal).toContainText(
+    'Create a draft quotation for Atlas Handling Technologies GmbH (ATLAS) from the mail: 20 EA NM-MOTOR-48',
+  );
+  await expect(
+    proposal.getByRole('button', { name: /Confirm/ }).first(),
+  ).toBeVisible();
+  expect(asked).toEqual([`prepare mail ${id(7203)}`]);
   expect(unexpected).toEqual([]);
 });

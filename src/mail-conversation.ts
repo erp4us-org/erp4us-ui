@@ -43,6 +43,7 @@ import {
   type MailThread,
 } from './mail-work-links';
 import { mailAddress } from './mail-api';
+import { MailPrepare } from './mail-prepare';
 import type { Message } from './messages';
 import { readPartner } from './partner-api';
 import { Preferences } from './preferences';
@@ -144,6 +145,11 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                 <bdi class="block truncate font-medium">{{
                   thread.subject
                 }}</bdi>
+                @if (thread.summary) {
+                  <bdi class="block text-sm text-muted-foreground">{{
+                    thread.summary
+                  }}</bdi>
+                }
                 <span class="block text-xs text-muted-foreground">
                   {{
                     thread.mails.length === 1
@@ -295,10 +301,10 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                           }
                         </ul>
                       }
-                      @if (!out && actionable(mail)) {
+                      @if (!out && (actionable(mail) || prepares.can(mail))) {
                         <div hlmMessageFooter class="pt-1">
                           <erp-action-group>
-                            @if (canSend()) {
+                            @if (canSend() && actionable(mail)) {
                               <button
                                 hlmBtn
                                 size="sm"
@@ -311,7 +317,20 @@ const priorities: MailPriority[] = ['high', 'normal', 'low'];
                                 {{ t()('mwReply') }}
                               </button>
                             }
-                            @if (canProcess()) {
+                            @if (prepares.can(mail)) {
+                              <button
+                                hlmBtn
+                                variant="outline"
+                                size="sm"
+                                type="button"
+                                [title]="t()('mwPrepareHint')"
+                                (click)="prepares.prepare(mail)"
+                              >
+                                <erp-action-icon action="prepare" />
+                                {{ t()('mwPrepare') }}
+                              </button>
+                            }
+                            @if (canProcess() && actionable(mail)) {
                               @if (mail.work?.state !== 'done') {
                                 <button
                                   hlmBtn
@@ -387,6 +406,7 @@ export class MailConversation {
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
   protected readonly format = inject(Values).format;
+  protected readonly prepares = inject(MailPrepare);
   /** The record whose conversation is shown, as Documents names it. */
   readonly reference = input<{ kind: string; id: string } | null>(null);
   /** Or its number, also before a mail is tied to the record. */

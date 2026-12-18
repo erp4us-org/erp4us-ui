@@ -1,5 +1,10 @@
 import { createMailScenario, mailPermission } from './mail.mjs';
 import {
+  prepareAnswer,
+  prepareFromMail,
+  prepareQuestion,
+} from './mail-prepare.mjs';
+import {
   createSupplierInvoiceScenario,
   supplierInvoicePermission,
 } from './supplier-invoices.mjs';
@@ -2038,6 +2043,25 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
       if (
         method === 'POST' &&
         path === proposal.confirm &&
+        pending.confirmFromMail
+      )
+        return scoped([proposal.permission], () => {
+          delete activeScenario.pendingProposal;
+          const result = pending.confirmFromMail(
+            activeScenario,
+            activeScenario.partners
+              .filter(({ roles }) => roles.includes('customer'))
+              .map(({ id }) => id),
+          );
+          return reply({
+            proposal: { ...proposal, status: 'confirmed' },
+            replayed: false,
+            result,
+          });
+        });
+      if (
+        method === 'POST' &&
+        path === proposal.confirm &&
         proposal.command === 'supplier_confirmation'
       )
         return scoped(
@@ -2256,6 +2280,28 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             },
           );
         }
+        // "Prepare" on a received mail (erp4us#827).
+        const fromMail = prepareQuestion(text);
+        if (fromMail && grant.tenant_id === tenant)
+          return scoped(['documents.mail.read'], () => {
+            const read = activeScenario.mail(
+              'GET',
+              `/v1/documents/mail/${fromMail.id}`,
+              new URLSearchParams(),
+            );
+            const prepared = prepareFromMail(
+              read?.status === 200 ? read.json : null,
+              fromMail.german,
+            );
+            const { proposal, body: answer } = prepareAnswer(prepared, allowed);
+            if (proposal)
+              activeScenario.pendingProposal = {
+                grant,
+                proposal,
+                confirmFromMail: prepared.confirm,
+              };
+            return reply(answer);
+          });
         const add =
           /^add ([a-z]+) ([a-z]+) \(([\w.-]+@example\.test)\) as (?:a )?buyer[.?]?$/i.exec(
             body.text,

@@ -15,6 +15,7 @@ import { ActionIcon } from './action-icon';
 import { ArticleApi } from './article-api';
 import { inboundMailRoute } from './mail-api';
 import { MailAssignDialog, MailDeleteDialog } from './mail-dialogs';
+import { MailPrepare } from './mail-prepare';
 import {
   mailRecords,
   mailStep,
@@ -184,6 +185,19 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
               let-mail
             >
               <span class="flex justify-end gap-1">
+                @if (prepares.can(mail)) {
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="icon-sm"
+                    type="button"
+                    [attr.aria-label]="t()('mwPrepare') + ': ' + mail.subject"
+                    [title]="t()('mwPrepareHint')"
+                    (click)="prepares.prepare(mail)"
+                  >
+                    <erp-action-icon action="prepare" />
+                  </button>
+                }
                 <button
                   hlmBtn
                   variant="ghost"
@@ -222,6 +236,7 @@ const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
 export class MailNewBlock {
   private readonly api = inject(ArticleApi);
   protected readonly t = inject(Preferences).t;
+  protected readonly prepares = inject(MailPrepare);
   readonly step = input.required<MailStep>();
   protected readonly priorityLabel = {
     high: 'mwPriority_high',

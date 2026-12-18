@@ -1794,7 +1794,15 @@ export class WorkspaceGoalInput {
     });
     effect(() => {
       const request = this.searchCenter.openRequest();
-      if (request) untracked(() => this.openCenter(request.text || undefined));
+      if (!request) return;
+      untracked(() => {
+        this.openCenter(request.ask ? '' : request.text || undefined);
+        // A page's action (such as "Prepare" on a mail) asks the assistant.
+        if (request.ask && this.assistantEnabled()) {
+          this.input.setValue(request.text);
+          this.sendFollowUp();
+        }
+      });
     });
     effect((onCleanup) => {
       if (!this.picker()) return;
