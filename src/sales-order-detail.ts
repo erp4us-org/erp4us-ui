@@ -392,14 +392,13 @@ type ReadResult =
             saved.customer.id
           ) {
             <!-- The order confirmation goes to the customer's contact; the
-                 mails about the order show as its conversation. -->
+                 mails about the order show in the Mail section below. -->
             <erp-record-mail
               [record]="{ kind: 'sales-order', id: saved.id }"
               [number]="saved.orderNumber"
               [partnerId]="saved.customer.id"
               [attachmentPath]="orderPdfPath(saved.id)"
               [showButton]="false"
-              [conversation]="true"
               purpose="sales"
               [references]="[
                 {
