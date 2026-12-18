@@ -52,7 +52,7 @@ export const workspaceAssistantEn = {
   assistantProposalReplayed:
     'This was already confirmed; nothing was saved twice.',
   assistantProposalCancelled: 'Discarded. Nothing was saved.',
-  assistantProposalRefused: 'Not saved. The owner refused it:',
+  assistantProposalRefused: 'Not saved. Reason for the refusal:',
   assistantProposalExpired: 'This proposal has expired. Ask again.',
   assistantProposalGone: 'This proposal is no longer available. Ask again.',
   assistantProposalUnknown:
@@ -143,7 +143,7 @@ export const workspaceAssistantDe: Record<
   assistantProposalReplayed:
     'Das war bereits bestätigt; nichts wurde doppelt gespeichert.',
   assistantProposalCancelled: 'Verworfen. Nichts wurde gespeichert.',
-  assistantProposalRefused: 'Nicht gespeichert. Der Dienst hat abgelehnt:',
+  assistantProposalRefused: 'Nicht gespeichert. Grund der Ablehnung:',
   assistantProposalExpired:
     'Dieser Vorschlag ist abgelaufen. Bitte neu fragen.',
   assistantProposalGone:

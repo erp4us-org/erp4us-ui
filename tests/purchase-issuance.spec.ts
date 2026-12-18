@@ -1172,6 +1172,8 @@ test('fixture: the English Workspace question sends only the selected scoped fil
     expect(headers.authorization).toBe('Bearer issuer');
     expect(headers['x-erp4us-tenant']).toBe(tenant);
     expect(headers['x-erp4us-organization']).toBe(organization);
+    // The goal is answered in the app's language.
+    expect(headers['accept-language']).toBe('en');
     expect(request.postDataJSON()).toEqual({
       text: question,
       allow_model: false,

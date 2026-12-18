@@ -295,8 +295,8 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
     'Model assistance is disabled in this scope.',
     'Model assistance is unavailable.',
     'The assistant reached a budget or usage limit.',
-    'The assistant did not return usable owner evidence.',
-    'The assistant did not return usable owner evidence.',
+    'The assistant did not return a usable answer.',
+    'The assistant did not return a usable answer.',
   ];
   for (const [index, text] of notices.entries()) {
     // Consecutive identical notices must not let the next request start early.
@@ -313,7 +313,7 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
     await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toHaveCount(0);
   }
   await ask(prompt, question);
-  await expect(panel.getByText(/answer was withheld/)).toBeVisible();
+  await expect(panel.getByText(/No answer could be confirmed/)).toBeVisible();
   await expect(panel.getByRole('link', { name: /FIX-MOTOR/ })).toBeVisible();
   await expect(panel.getByText(answer.answer, { exact: true })).toHaveCount(0);
   expect(posts).toBe(7);
@@ -468,6 +468,188 @@ test('fixture: streamed steps show while it works and a result table follows', a
   expect(bodies[1]['text']).toBe('And which of them is cheapest?');
   expect(bodies[0]['session_id']).toMatch(/^[0-9a-f-]{36}$/);
   expect(bodies[1]['session_id']).toBe(bodies[0]['session_id']);
+});
+
+test('fixture: an empty search says so once, in the language the app sends', async ({
+  page,
+}) => {
+  const languages: (string | undefined)[] = [];
+  await intercept(page, (route) => {
+    const language = route.request().headers()['accept-language'];
+    languages.push(language);
+    const german = language === 'de';
+    return route.fulfill({
+      json: {
+        kind: 'assistant_answer',
+        source: 'deterministic',
+        grounding: 'verified',
+        answer: german
+          ? 'Keine Artikel zu „antriebe“ gefunden. Gesucht wurde in Artikelnummern und Bezeichnungen.'
+          : 'No articles found for “antriebe”. Article numbers and names were searched.',
+        steps: [
+          {
+            step: 1,
+            tool: 'article_search',
+            arguments: { query: 'antriebe' },
+            evidence: '/v1/articles:search',
+            outcome: 'no_match',
+            data: null,
+            data_truncated: false,
+          },
+        ],
+      },
+    });
+  });
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'antriebe?');
+  await expect(
+    panel.getByText(/No articles found for “antriebe”/),
+  ).toBeVisible();
+  await expect(panel.getByText('No matching entries found.')).toHaveCount(0);
+
+  await prompt.press('Escape');
+  await prompt.press('Escape');
+  await setWorkspaceLanguage(page, 'de');
+  const germanPrompt = await openWorkspaceSearch(page);
+  await ask(germanPrompt, 'antriebe?');
+  await expect(panel.getByText(/Keine Artikel zu „antriebe“/)).toBeVisible();
+  await expect(
+    panel.getByText('Keine passenden Einträge gefunden.'),
+  ).toHaveCount(0);
+  expect(languages).toEqual(['en', 'de']);
+});
+
+test('fixture: a model answer from the typed article search is shown', async ({
+  page,
+}) => {
+  // The step shape of erp4us tests/integration/workspace_intent.py (#819).
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: {
+        kind: 'assistant_answer',
+        source: 'model',
+        grounding: 'verified',
+        answer: 'NM-1000 is Synthetic motor.',
+        steps: [
+          {
+            step: 1,
+            tool: 'article_search',
+            arguments: { text: 'Synthetic motor' },
+            evidence: 'master-data article_search',
+            outcome: 'found',
+            data_truncated: false,
+            data: {
+              kind: 'article',
+              columns: [{ key: 'sku', label: 'SKU', type: 'text' }],
+              rows: [{ sku: 'NM-1000' }],
+              total: 1,
+              query: {
+                service: 'master-data',
+                tool: 'article_search',
+                arguments: { text: 'Synthetic motor' },
+              },
+            },
+          },
+        ],
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'Which parts correspond to Synthetic motor?');
+  await expect(
+    panel.getByText('NM-1000 is Synthetic motor.', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    panel.getByText('The assistant did not return a usable answer.'),
+  ).toHaveCount(0);
+});
+
+test('fixture: a result with more rows links to its full list', async ({
+  page,
+}) => {
+  const rows = Array.from({ length: 3 }, (_, index) => ({
+    quotation_number: `SQ-0000003${7 - index}`,
+    customer: 'Synthetic customer',
+    total: { amount: '1250.00', currency: 'EUR' },
+  }));
+  const result = (kind: string, total: number) => ({
+    kind,
+    columns: [
+      { key: 'quotation_number', label: 'Quotation', type: 'text' },
+      { key: 'customer', label: 'Customer', type: 'text' },
+      { key: 'total', label: 'Net total', type: 'money' },
+    ],
+    rows,
+    total,
+    query: { service: 'sales', tool: 'open_quotations', arguments: {} },
+  });
+  const replies = [
+    // The answer names more than the table leaves out.
+    {
+      answer: 'Open sales quotations: 3. Newest: SQ-00000037; and 2 more.',
+      result: result('quotation', 3),
+    },
+    { answer: 'Open sales quotations: 37.', result: result('quotation', 37) },
+    // A kind without a list gets no link.
+    { answer: 'Open sales quotations: 37.', result: result('offer', 37) },
+  ];
+  await intercept(page, (route) =>
+    route.fulfill({
+      json: {
+        kind: 'assistant_answer',
+        source: 'deterministic',
+        grounding: 'verified',
+        steps: [
+          {
+            step: 1,
+            tool: 'open_quotations',
+            arguments: {},
+            evidence: 'sales open_quotations',
+            outcome: 'found',
+            data_truncated: false,
+            data: null,
+          },
+        ],
+        ...replies.shift(),
+      },
+    }),
+  );
+  const { prompt, panel } = await open(page, ['sales.quotation.read']);
+  const href = `/sales/quotations?tenant=${tenant}&organization=${organization}`;
+  await ask(prompt, 'Are there open quotations?');
+  await expect(
+    panel.getByRole('link', { name: 'Show 2 more' }),
+  ).toHaveAttribute('href', href);
+  await ask(prompt, 'Are there open quotations?');
+  await expect(
+    panel.getByRole('link', { name: 'Show 34 more' }),
+  ).toHaveAttribute('href', href);
+  await ask(prompt, 'Are there open quotations?');
+  await expect(panel.getByRole('table')).toHaveCount(3);
+  await expect(
+    panel.getByRole('link', { name: /^Show \d+ more$/ }),
+  ).toHaveCount(2);
+});
+
+test('fixture: a slow answer keeps working, says so after 10 s and stops after 75 s', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await intercept(page, () => new Promise<void>(() => undefined));
+  const { prompt, panel } = await open(page);
+  await ask(prompt, 'Which articles have motor in their description?');
+  await expect(panel.getByText('Working on your question')).toBeVisible();
+  await expect(panel.getByText('Taking a little longer …')).toHaveCount(0);
+  await page.clock.fastForward(11_000);
+  await expect(panel.getByText('Taking a little longer …')).toBeVisible();
+  // Registry's own deadline is 60 s; the page waits longer.
+  await page.clock.fastForward(60_000);
+  await expect(panel.getByText('Working on your question')).toBeVisible();
+  await page.clock.fastForward(5_000);
+  await expect(panel.getByRole('status')).toHaveText(
+    'The workspace pilot request timed out.',
+  );
+  await expect(panel.getByText('Taking a little longer …')).toHaveCount(0);
 });
 
 test('fixture: a process answer shows its sources and the missing permissions', async ({
@@ -667,7 +849,7 @@ test('fixture: a reader cannot act on a user proposal returned without the manag
   const { prompt, panel } = await open(page);
   await ask(prompt, 'Grant buyer to pat@example.test');
   await expect(panel).toContainText(
-    'The assistant did not return usable owner evidence.',
+    'The assistant did not return a usable answer.',
   );
   await expect(panel.locator('erp-workspace-proposal')).toHaveCount(0);
 });
@@ -879,7 +1061,7 @@ test('fixture: compare a supplier confirmation before accepting the changes', as
   );
   await ask(prompt, 'Check supplier confirmation for PO-00000042');
   await expect(panel).toContainText(
-    'The assistant did not return usable owner evidence.',
+    'The assistant did not return a usable answer.',
   );
   await expect(
     panel.getByRole('button', { name: 'Confirm', exact: true }),
@@ -1111,7 +1293,7 @@ test('fixture: a refused or discarded proposal saves nothing, and several matche
   });
   await first.getByRole('button', { name: 'Confirm' }).click();
   await expect(first.getByRole('alert')).toContainText(
-    'Not saved. The owner refused it:',
+    'Not saved. Reason for the refusal:',
   );
   await expect(first.getByRole('alert')).toContainText(
     'sales.quotation.draft.write is required',

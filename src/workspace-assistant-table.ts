@@ -1,6 +1,11 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Preferences } from './preferences';
+import { purchaseDirectoryRoute } from './purchase-directory-api';
 import { RecordList, RecordCell } from './record-list';
+import { salesOrdersRoute } from './sales-api';
+import { salesInvoicesRoute } from './sales-invoice-api';
+import { salesQuotationsRoute } from './sales-quotation-api';
+import { supplierInvoicesRoute } from './supplier-invoice-api';
 import {
   formatDate,
   formatDecimal,
@@ -25,7 +30,45 @@ export type AnswerTable = {
   columns: AnswerColumn[];
   rows: Cell[][];
   total: number;
+  // The owner's record kind (`quotation`, `article`, …) and service.
+  kind: string | null;
+  service: string | null;
 };
+
+// Lists the whole result can be browsed in, by the table's record kind.
+// Registry sends no route; a kind without a list here gets no link.
+const listRoutes: Readonly<Record<string, string | undefined>> = {
+  quotation: salesQuotationsRoute,
+  sales_quotation: salesQuotationsRoute,
+  order: salesOrdersRoute,
+  sales_order: salesOrdersRoute,
+  purchase_order: purchaseDirectoryRoute,
+  purchase_line: purchaseDirectoryRoute,
+  article: '/products',
+  supplier_invoice: supplierInvoicesRoute,
+  sales_invoice: salesInvoicesRoute,
+  procurement_invoice: supplierInvoicesRoute,
+};
+
+/** "N more" for a result with more rows than shown, with the list that
+ * holds them; null when nothing is left out or no list fits the kind. */
+export function moreRows(
+  table: AnswerTable,
+  answer: string | null,
+): { count: number; route: string } | null {
+  // Sales and Procurement both call their records `invoice`.
+  const kind =
+    table.kind === 'invoice' && table.service
+      ? `${table.service}_invoice`
+      : table.kind;
+  const route =
+    kind && Object.hasOwn(listRoutes, kind) ? listRoutes[kind] : undefined;
+  if (!route) return null;
+  const hidden = table.total - table.rows.length;
+  const named = /(?:^|[\s,;])(\d{1,7}) (?:weitere|more)\b/u.exec(answer ?? '');
+  const count = hidden > 0 ? hidden : named ? Number(named[1]) : 0;
+  return count > 0 ? { count, route } : null;
+}
 
 const types = new Set<string>([
   'text',
@@ -139,7 +182,18 @@ export function decodeAnswerTable(
     if (cells.includes(undefined)) return 'invalid';
     rows.push(cells as Cell[]);
   }
-  return { columns, rows, total: value['total'] };
+  const query = value['query'];
+  const text = (entry: unknown) =>
+    typeof entry === 'string' && /^[a-z][a-z_-]{0,63}$/.test(entry)
+      ? entry
+      : null;
+  return {
+    columns,
+    rows,
+    total: value['total'],
+    kind: text(value['kind']),
+    service: record(query) ? text(query['service']) : null,
+  };
 }
 
 @Component({

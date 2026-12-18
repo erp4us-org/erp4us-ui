@@ -2199,6 +2199,99 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               ],
             });
           });
+        // An empty plain search answers with a sentence (erp4us#819).
+        const plain = /^([\p{L}\p{N}-]{2,40})\??$/u.exec(text)?.[1];
+        if (plain && !search(plain).length)
+          return scoped([articleRead], () => {
+            const german = prefersGerman(request.headers['accept-language']);
+            return reply({
+              kind: 'assistant_answer',
+              source: 'deterministic',
+              grounding: 'verified',
+              answer: german
+                ? `Keine Artikel zu „${plain}“ gefunden. Gesucht wurde in Artikelnummern und Bezeichnungen. Versuche einen kürzeren oder anderen Begriff, die Einzahl, die Artikelnummer oder die Bezeichnung in der Sprache der Stammdaten.`
+                : `No articles found for “${plain}”. Article numbers and names were searched. Try a shorter or different term, the singular, the article number, or the name in the language of the master data.`,
+              steps: [
+                {
+                  step: 1,
+                  tool: 'article_search',
+                  arguments: { query: plain },
+                  evidence: '/v1/articles:search',
+                  outcome: 'no_match',
+                  data: null,
+                  data_truncated: false,
+                },
+              ],
+            });
+          });
+        // Open quotations are answered exactly, with the newest five named.
+        const openGerman = /^gibt es offene angebote\??$/i.test(text);
+        if (openGerman || /^are there open quotations\??$/i.test(text))
+          return scoped(['sales.quotation.read'], () => {
+            const total = 37;
+            const customers = [
+              'Novamotion GmbH',
+              'Helix Antriebe AG',
+              'Kessler Maschinenbau',
+              'Brandt Fördertechnik',
+            ];
+            const rows = Array.from({ length: total }, (_, index) => {
+              const number = total - index;
+              return {
+                quotation_number: `SQ-${String(number).padStart(8, '0')}`,
+                customer: customers[index % customers.length],
+                total: {
+                  amount: (1250 + number * 137.5).toFixed(2),
+                  currency: 'EUR',
+                },
+                valid_until: `2027-01-${String(8 + (index % 20)).padStart(2, '0')}`,
+                quotation_id: `00000000-0000-4000-8000-0000000005${String(number).padStart(2, '0')}`,
+              };
+            });
+            const result = {
+              kind: 'quotation',
+              columns: [
+                { key: 'quotation_number', label: 'Quotation', type: 'text' },
+                { key: 'customer', label: 'Customer', type: 'text' },
+                { key: 'total', label: 'Net total', type: 'money' },
+                { key: 'valid_until', label: 'Valid until', type: 'text' },
+              ],
+              rows,
+              total,
+              query: {
+                service: 'sales',
+                tool: 'open_quotations',
+                arguments: {},
+              },
+            };
+            const newest = rows
+              .slice(0, 5)
+              .map(
+                (row) =>
+                  `${row.quotation_number} (${row.customer}, ${row.total.amount} EUR, ${openGerman ? 'gültig bis' : 'valid until'} ${row.valid_until})`,
+              )
+              .join('; ');
+            return reply({
+              kind: 'assistant_answer',
+              source: 'deterministic',
+              grounding: 'verified',
+              answer: openGerman
+                ? `Offene Verkaufsangebote: ${total}. Neueste: ${newest}; und ${total - 5} weitere.`
+                : `Open sales quotations: ${total}. Newest: ${newest}; and ${total - 5} more.`,
+              steps: [
+                {
+                  step: 1,
+                  tool: 'open_quotations',
+                  arguments: {},
+                  evidence: 'sales open_quotations',
+                  outcome: 'found',
+                  data_truncated: false,
+                  data: result,
+                },
+              ],
+              result,
+            });
+          });
         if (!allowed(articleRead)) return reject(403, 'simulation_denied');
         const role = body.effort === 'deep' ? 'reasoning' : 'assistant';
         if (
