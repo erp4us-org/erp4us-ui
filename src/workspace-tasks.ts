@@ -280,7 +280,7 @@ export class AbsenceDialog {
         variant="outline"
         size="sm"
         type="button"
-        class="w-full justify-start"
+        class="mb-3 w-full justify-start"
         (click)="opened.emit(); dialog.open(me)"
       >
         <erp-action-icon action="absent" />

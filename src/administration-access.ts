@@ -242,7 +242,9 @@ function userName(user: AccessUser) {
                   }}</erp-status-label
                 >
                 @if (absentText(user); as away) {
-                  <erp-status-label tone="warning">{{ away }}</erp-status-label>
+                  <erp-status-label tone="warning" class="ms-1">{{
+                    away
+                  }}</erp-status-label>
                 }
               </ng-template>
               <ng-template
