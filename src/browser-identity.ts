@@ -569,13 +569,15 @@ export class BrowserIdentity {
     this.renewalRefused.set(false);
   }
 
-  // Renew on the user's own activity, also when returning to the tab after
-  // the access expired; an idle tab never extends its session.
+  // Renew on the user's own activity; an idle tab never extends its session.
+  // Returning to the tab also renews access that expired meanwhile (a click
+  // would restore the page under the pointer before the click lands).
   onActivity(event: Event) {
     if (
       event.isTrusted &&
       !document.hidden &&
-      (this.api.accessExpiring() || this.api.accessExpired())
+      (this.api.accessExpiring() ||
+        (event.type === 'visibilitychange' && this.api.accessExpired()))
     )
       void this.renew();
   }
