@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { ArticleApi, isLoopback } from './article-api';
 import { readBoundedJson } from './bounded-json';
+import { browserFixtureAccess } from './browser-fixture-profile';
 import {
   loopbackPreviewIssuer,
   loopbackPreviewOrigin,
@@ -145,6 +146,9 @@ export class BrowserIdentity {
   private retryRenewalAt = 0;
   private readonly refreshAvailable = signal(false);
   private readonly renewalRefused = signal(false);
+  private readonly providerUnreachable = signal(false);
+  /** The provider did not answer before its login form would open. */
+  readonly unreachable = this.providerUnreachable.asReadonly();
   readonly canRenew = this.refreshAvailable.asReadonly();
   readonly available = this.configuration.asReadonly();
   readonly executionPreview = computed(
@@ -370,14 +374,41 @@ export class BrowserIdentity {
 
   /** Open the provider's login form after the session ended, returning to
    * the given page of the app. At most once per retry window. */
-  private async resume(returnTarget: string): Promise<boolean> {
-    if (!(await this.configure())) return false;
+  private async resume(
+    returnTarget: string,
+    { probe = false } = {},
+  ): Promise<boolean> {
+    const config = await this.configure();
+    if (!config) return false;
+    // A provider that has not answered yet in this tab is checked first: when
+    // unreachable, the app shows a plain message with a retry instead of the
+    // browser's error page, and the retry window is not spent on it.
+    if (probe && !(await this.reachable(config))) {
+      this.providerUnreachable.set(true);
+      return false;
+    }
     const last = Number(sessionStorage.getItem(RESUME_ATTEMPT));
     if (Number.isFinite(last) && Math.abs(Date.now() - last) < RESUME_RETRY_MS)
       return false;
     sessionStorage.setItem(RESUME_ATTEMPT, String(Date.now()));
     sessionStorage.removeItem(SIGNED_IN);
     return this.start(returnTarget, { resume: true, replace: true });
+  }
+
+  private async reachable(config: Settings): Promise<boolean> {
+    try {
+      // An opaque response is enough: it proves the provider answers.
+      await fetch(`${config.issuer}/.well-known/openid-configuration`, {
+        mode: 'no-cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        referrerPolicy: 'no-referrer',
+        signal: AbortSignal.timeout(5000),
+      });
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async start(
@@ -643,10 +674,17 @@ export class BrowserIdentity {
       this.api.hasCredential() ||
       // Load the provider first: a signed-out visitor needs it for the
       // header's Workspace access link on a hosted Workspace.
-      !(await this.configure()) ||
-      sessionStorage.getItem(SIGNED_IN) !== '1'
+      !(await this.configure())
     )
       return;
+    if (sessionStorage.getItem(SIGNED_IN) !== '1') {
+      // A new tab without a session, e.g. the next day, opens the login form
+      // directly and returns to the requested page. Browser fixture origins
+      // keep their signed-out views for tests and screenshots.
+      if (!browserFixtureAccess())
+        await this.resume(returnTarget, { probe: true });
+      return;
+    }
     const last = Number(sessionStorage.getItem(SILENT_ATTEMPT));
     if (Number.isFinite(last) && Math.abs(Date.now() - last) < SILENT_RETRY_MS)
       return;

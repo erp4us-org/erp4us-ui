@@ -890,6 +890,9 @@ const en = {
   workspaceSignInHint:
     'Use your organization’s account. After signing in, check your company and organization. Sign out before switching accounts.',
   signInUnavailable: 'Sign-in is unavailable. Contact your administrator.',
+  signInUnreachable:
+    'Sign-in cannot be reached right now. Try again in a moment; if it stays like this, contact your administrator.',
+  signInRetry: 'Try again',
   selectScope: 'Company and organization',
   shellScopeCompany: 'Company',
   manufacturing: 'Manufacturing',
@@ -2441,6 +2444,9 @@ const de: typeof en = {
     'Verwende das Konto deiner Organisation. Prüfe nach der Anmeldung Mandant und Organisation. Melde dich vor einem Kontowechsel ab.',
   signInUnavailable:
     'Die Anmeldung ist nicht verfügbar. Wende dich an deine Administration.',
+  signInUnreachable:
+    'Die Anmeldung ist gerade nicht erreichbar. Versuche es gleich noch einmal; bleibt es so, wende dich an deine Administration.',
+  signInRetry: 'Erneut versuchen',
   selectScope: 'Mandant und Organisation',
   shellScopeCompany: 'Firma',
   manufacturing: 'Fertigung',

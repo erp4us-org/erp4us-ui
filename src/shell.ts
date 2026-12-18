@@ -40,6 +40,7 @@ import {
   LucideTag,
   LucideX,
 } from '@lucide/angular';
+import { HlmButton } from '@spartan-ng/helm/button';
 import { map } from 'rxjs';
 import {
   CurrentModule,
@@ -87,8 +88,11 @@ const narrowScreen = '(max-width: 760px)';
     '(document:keydown)': 'identity.onActivity($event)',
     '(document:pointerdown)': 'identity.onActivity($event)',
     '(document:visibilitychange)': 'identity.onActivity($event)',
+    // Only the plain message and its retry remain when sign-in is unreachable.
+    '[class.provider-unreachable]': 'identity.unreachable()',
   },
   imports: [
+    HlmButton,
     SystemBanner,
     RouterLink,
     RouterOutlet,
@@ -375,6 +379,10 @@ export class Shell {
 
   toggleRail() {
     this.prefs.rail.update((value) => (value === 'open' ? 'closed' : 'open'));
+  }
+
+  retrySignIn() {
+    location.reload();
   }
 
   skipToContent(event: Event) {

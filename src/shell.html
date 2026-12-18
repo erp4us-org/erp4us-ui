@@ -397,3 +397,13 @@
 @if (!narrow()) {
   <ng-container [ngTemplateOutlet]="statusBar" />
 }
+@if (identity.unreachable()) {
+  <main class="provider-unreachable-page">
+    <img src="/brand/symbol.svg" alt="" width="34" height="34" />
+    <h1 class="sr-only">{{ t()('signIn') }}</h1>
+    <p role="alert">{{ t()('signInUnreachable') }}</p>
+    <button hlmBtn type="button" (click)="retrySignIn()">
+      {{ t()('signInRetry') }}
+    </button>
+  </main>
+}

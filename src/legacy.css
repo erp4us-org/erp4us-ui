@@ -20,6 +20,23 @@ app-root {
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
 }
+app-root.provider-unreachable > :not(.provider-unreachable-page) {
+  display: none !important;
+}
+.provider-unreachable-page {
+  grid-row: 1 / -1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  max-width: 40rem;
+  margin-inline: auto;
+  text-align: center;
+}
+.provider-unreachable-page p {
+  margin: 0;
+}
 a {
   color: var(--accent);
   text-underline-offset: 0.2em;
