@@ -131,7 +131,7 @@ export class RecordHeading {
     } @else if (!rows()!.length) {
       <p class="state">{{ emptyText() }}</p>
     } @else {
-      @if (sortable().length) {
+      @if (sortable().length && phoneSort()) {
         <div class="sort-control" [class.sorted]="!!activeSort()">
           <svg lucideArrowUpDown aria-hidden="true"></svg>
           <select
@@ -466,6 +466,7 @@ export class RecordHeading {
         justify-self: start;
       }
       table,
+      caption,
       tbody,
       tr,
       :is(td, th) {
@@ -528,6 +529,8 @@ export class RecordHeading {
 export class RecordList<T> {
   readonly caption = input.required<string>();
   readonly hideCaption = input(false);
+  /** Short lists can drop the phone sort selector; headers still sort. */
+  readonly phoneSort = input(true);
   readonly listId = input<string>();
   readonly pageOnly = input(false);
   readonly expandedKey = input<string | null>(null);

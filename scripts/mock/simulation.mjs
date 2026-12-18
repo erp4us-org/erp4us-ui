@@ -15,6 +15,7 @@ import {
   readMockClassification,
 } from './article-classification.mjs';
 import { simulateBom, simulateMaterialPlan } from './bom.mjs';
+import { releaseStock } from './release-stock.mjs';
 import { listPermissions, listPreference } from './list-preferences.mjs';
 import { searchRanking } from './search-ranking.mjs';
 import {
@@ -373,6 +374,8 @@ function initialScenario(mode) {
     companyProfile: createCompanyProfileScenario(session.actor_id, mode),
     imports: null,
     stockCorrections: null,
+    releaseStock:
+      mode === 'article-versions' ? releaseStock(articleVersions) : null,
     notificationState: 'unread',
     listPreferences: new Map(),
     ranking: searchRanking(),
@@ -661,6 +664,15 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
     }
     const records =
       activeMode === 'empty' || grant.tenant_id !== tenant ? [] : catalog;
+    const released =
+      get &&
+      grant.tenant_id === tenant &&
+      grant.organization_id === organization &&
+      activeScenario.releaseStock?.(path, query);
+    if (released)
+      return scoped([released.permission], () =>
+        released.value ? reply(released.value) : missing(),
+      );
     const stockRunAccess =
       activeMode === 'stock-runs' ? stockRunPermission(method, path) : null;
     if (stockRunAccess)

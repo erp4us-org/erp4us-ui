@@ -71,6 +71,7 @@ import {
 } from './warehouse-api';
 import { movementLabel, referenceLabels } from './warehouse-messages';
 import { WarehouseReservation } from './warehouse-reservation';
+import { WarehouseVersions } from './warehouse-versions';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmInput } from '@spartan-ng/helm/input';
@@ -169,6 +170,7 @@ interface MoveCommand {
     PageTabs,
     PageStepper,
     WarehouseReservation,
+    WarehouseVersions,
     RecordList,
     RecordCell,
     HlmButton,
@@ -422,8 +424,9 @@ export class WarehouseWorkspace {
           key: 'sku',
           label: t('warehouseStockArticle'),
           header: true,
-          value: (row) =>
-            `${row.sku} · ${row.revision ?? t('stockNoRevision')}`,
+          // Stock rows carry no article version; the version split is
+          // shown on the opened row.
+          value: (row) => row.sku,
           sort: (row) => row.sku,
         },
         {

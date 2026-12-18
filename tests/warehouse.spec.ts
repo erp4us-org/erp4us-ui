@@ -67,6 +67,138 @@ async function connect(page: Page, permissions = reader) {
     .selectOption({ label: 'Synthetic Works / Operations' });
 }
 
+test('fixture: stock versions follow the exact warehouse and revision and retry only their own read', async ({
+  page,
+}) => {
+  const sku = 'PACK-1';
+  const quantities = { physical: null, reserved: null, available: '5' };
+  const item = {
+    warehouse_id: warehouse,
+    location_id: null,
+    sku,
+    revision: 'B',
+    unit: 'EA',
+  };
+  await page.route('**/v1/inventory/stock?*', (route) =>
+    route.fulfill({
+      json: { rows: [{ ...item, ...quantities }], next_after: null },
+    }),
+  );
+  let stockReads = 0;
+  await page.route(`**${detail}/stock?*`, (route) => {
+    stockReads++;
+    return route.fulfill({
+      json: {
+        ...item,
+        total: quantities,
+        buckets: [{ ...quantities, location_id: null }],
+      },
+    });
+  });
+  const qty = (value: string) => ({ unit: 'EA', value });
+  const layers = [location, actor].map((version_id, index) => ({
+    article_version: {
+      article_id: organization,
+      version_id,
+      label: `v1.${index}`,
+    },
+    in_stock: null,
+    available: qty(index ? '3' : '2'),
+  }));
+  const pool = {
+    warehouse_id: warehouse,
+    in_stock: null,
+    available: qty('5'),
+    versions: layers,
+  };
+  let reads = 0;
+  await page.route('**/v1/inventory/article-stock?*', (route) => {
+    const request = route.request();
+    expect(request.method()).toBe('GET');
+    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(Object.fromEntries(new URL(request.url()).searchParams)).toEqual({
+      sku,
+      product_revision: 'B',
+    });
+    reads++;
+    if (reads === 6) return route.fulfill({ status: 403 });
+    const current =
+      reads === 1
+        ? { ...pool, available: qty('6') }
+        : reads === 2
+          ? { ...pool, versions: [layers[0], layers[0]], available: qty('4') }
+          : reads === 3
+            ? {
+                ...pool,
+                versions: [{ ...layers[0], in_stock: qty('2') }, layers[1]],
+              }
+            : reads === 5
+              ? { ...pool, versions: undefined }
+              : pool;
+    return route.fulfill({
+      json: {
+        sku,
+        product_revision: 'B',
+        warehouses: [
+          {
+            ...pool,
+            warehouse_id: other,
+            versions: undefined,
+            available: qty('100'),
+          },
+          current,
+        ],
+      },
+    });
+  });
+  await page.goto(`${bookmark}#warehouse-stock`);
+  await connect(page, [
+    'inventory.warehouse-stock.read',
+    'inventory.warehouse-stock.directory.read',
+    'inventory.reservation.read',
+  ]);
+  await page
+    .getByRole('link', { name: 'Return to the requested view' })
+    .click();
+  const stock = page.getByRole('region', { name: 'Recorded stock' });
+  await stock.getByRole('button', { name: 'Show', exact: true }).click();
+  const toggle = stock.getByRole('button', {
+    name: 'Stock by article version',
+    exact: true,
+  });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(reads).toBe(0);
+  await toggle.press('Enter');
+  const retry = stock.getByRole('button', { name: 'Reload stock by version' });
+  for (const count of [1, 2, 3]) {
+    await expect.poll(() => reads).toBe(count);
+    await expect(
+      stock.getByText('The stock by version could not be verified. Try again.'),
+    ).toBeVisible();
+    await retry.press('Enter');
+  }
+  const table = stock.getByRole('table', {
+    name: /Stock outside bins by version/,
+  });
+  await expect(
+    table.getByRole('row', { name: /v1\.1 Not evidenced 3/ }),
+  ).toBeVisible();
+  await expect(
+    table.getByRole('row', { name: /v1\.0 Not evidenced 2/ }),
+  ).toBeVisible();
+  await expect(table).not.toContainText('100');
+  await toggle.click();
+  await expect(table).toBeHidden();
+  await toggle.click();
+  await expect(stock.getByText(/without a version breakdown/)).toBeVisible();
+  await toggle.click();
+  await toggle.click();
+  await expect(stock.getByText(/Ask for access to reservations/)).toBeVisible();
+  await expect(table).toBeHidden();
+  expect(stockReads).toBe(1);
+});
+
 test('fixture: page the warehouse catalog and read a scoped journal and unknown stock on mobile', async ({
   page,
 }) => {
@@ -288,6 +420,9 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
     }),
   ).toBeVisible();
   await expect(journal.getByText('Outside the warehouse')).toBeVisible();
+  await expect(
+    stock.getByRole('button', { name: 'Stock by article version' }),
+  ).toHaveCount(0);
   await expect(journal.getByText('Not on a location')).toBeVisible();
   const receiptId = journal.getByText(location, { exact: true });
   await expect(receiptId).toBeHidden();

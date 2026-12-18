@@ -192,6 +192,17 @@ export const warehouseEn = {
   warehouseAllLocations: 'Entire warehouse',
   warehousePool: 'Not on a location',
   warehouseFree: 'Free',
+  warehouseVersionStock: 'Stock by article version',
+  warehouseVersionPool: 'Stock outside bins by version',
+  warehouseVersionRetry: 'Reload stock by version',
+  warehouseVersionsDenied:
+    'Ask for access to reservations to see stock by version.',
+  warehouseVersionsMissing:
+    'Inventory has no stock pool for this article and revision in this warehouse.',
+  warehouseVersionsLegacy:
+    'Inventory recorded this stock without a version breakdown. Use the balances above.',
+  warehouseVersionsFailed:
+    'The stock by version could not be verified. Try again.',
   warehouseTotal: 'Warehouse total',
   warehouseStockMissing:
     'No stock was found for this selection. The warehouse or article may not exist.',
@@ -442,6 +453,17 @@ export const warehouseDe: typeof warehouseEn = {
   warehouseAllLocations: 'Gesamtes Lager',
   warehousePool: 'Ohne Lagerplatz',
   warehouseFree: 'Frei',
+  warehouseVersionStock: 'Bestand nach Artikelversion',
+  warehouseVersionPool: 'Bestand ohne Lagerplatz nach Version',
+  warehouseVersionRetry: 'Bestand je Version neu laden',
+  warehouseVersionsDenied:
+    'Fordere Leserechte für Reservierungen an, um den Bestand je Version zu sehen.',
+  warehouseVersionsMissing:
+    'Für diesen Artikel und diese Revision ist in diesem Lager kein Bestandspool erfasst.',
+  warehouseVersionsLegacy:
+    'Der Bestand wurde ohne Aufteilung nach Versionen erfasst. Nutze die Mengen oben.',
+  warehouseVersionsFailed:
+    'Der Bestand je Version ließ sich nicht prüfen. Versuche es erneut.',
   warehouseTotal: 'Lagergesamtbestand',
   warehouseStockMissing:
     'Für diese Auswahl wurde kein Bestand gefunden. Das Lager oder der Artikel existiert womöglich nicht.',
