@@ -1107,9 +1107,9 @@ test('fixture: a prepared quotation is saved only after Confirm and links the ne
   });
   await expect(proposal).toContainText('Synthetic Handling (CUS-SYN)');
   await expect(proposal).toContainText(
-    'Article no.: FIX-DRIVE · Article: Synthetic drive · Quantity: 2 EA · Unit price: EUR 1200.00 · Net: EUR 2400.00',
+    'Article no.: FIX-DRIVE · Article: Synthetic drive · Quantity: 2 EA · Unit price: EUR 1,200.00 · Net: EUR 2,400.00',
   );
-  await expect(proposal).toContainText('Total: EUR 2400.00');
+  await expect(proposal).toContainText('Total: EUR 2,400.00');
   await expect(proposal).toContainText('Nothing is saved until you confirm.');
   expect(calls).toEqual([]);
   expect(

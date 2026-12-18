@@ -91,8 +91,9 @@ function conversation(day) {
     history: [],
     ...extra,
   });
-  const analysis = (type, step, purpose, role, summary, priority) => ({
+  const analysis = (type, step, purpose, role, summary, priority, lines) => ({
     type,
+    ...(lines ? { lines } : {}),
     step,
     purpose,
     role,
@@ -197,6 +198,7 @@ function conversation(day) {
           'sales',
           'Atlas bittet um ein Angebot über 20 Antriebsmotoren bis Ende Februar.',
           'normal',
+          [{ quantity: 20, article: 'NM-MOTOR-48' }],
         ),
         purposes: ['sales', 'invoices_out', 'general'],
         text: 'Guten Tag,\n\nbitte senden Sie uns ein Angebot über 20 Antriebsmotoren NM-MOTOR-48, Lieferung bis Ende Februar.\n\nMit freundlichen Grüßen\nMara Lind\nAtlas Handling Technologies GmbH',

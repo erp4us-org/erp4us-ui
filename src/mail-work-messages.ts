@@ -75,6 +75,10 @@ export const mailWorkEn = {
   newByMailHigh: '{count} high priority',
   mwSubject: 'Subject',
   mwSummary: 'Summary',
+  mwPrepare: 'Prepare',
+  mwPrepareHint:
+    'The assistant prepares the next step from this mail for you to confirm',
+  mwPrepareQuestion: 'prepare mail {id}',
   mwSender: 'Sender',
   mwAge: 'Received',
   mwRecord: 'Record',
@@ -275,6 +279,10 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   newByMailHigh: '{count} mit hoher Priorität',
   mwSubject: 'Betreff',
   mwSummary: 'Zusammenfassung',
+  mwPrepare: 'Vorbereiten',
+  mwPrepareHint:
+    'Die Assistenz bereitet den nächsten Schritt aus dieser E-Mail zur Bestätigung vor',
+  mwPrepareQuestion: 'Bereite E-Mail {id} vor',
   mwSender: 'Absender',
   mwAge: 'Eingang',
   mwRecord: 'Vorgang',

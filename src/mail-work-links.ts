@@ -99,6 +99,13 @@ export function mailThreads(mails: readonly WorkMail[]) {
         mails: sorted,
         subject: sorted[0].subject,
         last: at(sorted[sorted.length - 1]),
+        // What the newest received mail is about, from Documents' analysis.
+        summary:
+          [...sorted]
+            .reverse()
+            .find(
+              (mail) => mail.direction === 'inbound' && mail.analysis?.summary,
+            )?.analysis?.summary ?? null,
         fresh: sorted.filter((mail) => mail.work?.state === 'new').length,
         high: sorted.some(
           (mail) =>

@@ -24,6 +24,7 @@ import type { Message } from './messages';
 import { importRoute, stockImportRoute } from './master-data-import-api';
 import { stockCorrectionRoute } from './stock-correction-api';
 import { Preferences } from './preferences';
+import { Values } from './values';
 import { recordScopeQuery } from './record-links';
 import {
   cancelProposal,
@@ -158,7 +159,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
               · {{ t()('assistantFactExpected') }} {{ expected }}
             }
             @if (group.total; as total) {
-              · {{ t()('assistantFactTotal') }} {{ total }}
+              · {{ t()('assistantFactTotal') }} {{ shown(total) }}
             }
           </p>
         }
@@ -172,7 +173,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
                   }
                   <span
                     >{{ t()(facts[fact.fact]) }}:
-                    <bdi>{{ fact.value }}</bdi></span
+                    <bdi>{{ shown(fact.value) }}</bdi></span
                   >
                 }
               </li>
@@ -181,7 +182,7 @@ const outcomeLinks: Readonly<Record<string, Message>> = {
         }
       }
       @if (item.total; as total) {
-        <p class="total">{{ t()('assistantFactTotal') }}: {{ total }}</p>
+        <p class="total">{{ t()('assistantFactTotal') }}: {{ shown(total) }}</p>
       }
       @switch (current.kind) {
         @case ('confirmed') {
@@ -342,6 +343,13 @@ export class WorkspaceProposal {
   readonly answer = input<string | null>(null);
   protected readonly headingId = `workspace-proposal-${WorkspaceProposal.next++}`;
   protected readonly facts = facts;
+  private readonly format = inject(Values).format;
+  // An owner's plain amount (`EUR 2400.00`) in the reader's number format;
+  // other values stay exactly as reported.
+  protected shown(value: string) {
+    const money = /^([A-Z]{3}) (\d{1,18}(?:\.\d{1,18})?)$/.exec(value);
+    return money ? this.format().money(money[2], money[1]) : value;
+  }
   protected readonly commandTitles = commandTitles;
   protected readonly decisions = decisionLabels;
   protected readonly outcomeLinks = outcomeLinks;
