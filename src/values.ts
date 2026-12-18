@@ -115,6 +115,12 @@ export const statuses = {
     declined: { label: 'quotationStatusDeclined', tone: 'error' },
     expired: { label: 'quotationStatusExpired', tone: 'neutral' },
   },
+  invoice: {
+    open: { label: 'invoiceStatusOpen', tone: 'neutral' },
+    partly_paid: { label: 'invoiceStatusPartlyPaid', tone: 'warning' },
+    overdue: { label: 'invoiceStatusOverdue', tone: 'error' },
+    paid: { label: 'invoiceStatusPaid', tone: 'success' },
+  },
   purchaseOrder: {
     draft: { label: 'orderPurchasingDraft', tone: 'neutral' },
     issued: { label: 'orderPurchasingIssued', tone: 'success' },

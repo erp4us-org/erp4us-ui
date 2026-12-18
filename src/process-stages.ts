@@ -6,6 +6,7 @@ import {
   LucideListChecks,
   LucidePackageCheck,
   LucidePackageOpen,
+  LucideReceiptText,
   LucideShoppingCart,
   LucideTruck,
 } from '@lucide/angular';
@@ -32,6 +33,7 @@ export const salesSteps = [
   'order',
   'reservation',
   'shipment',
+  'invoice',
 ] as const;
 export type SalesStep = (typeof salesSteps)[number];
 export const purchaseSteps = [
@@ -61,6 +63,7 @@ export const salesDefinitions: Record<SalesStep, Definition> = {
   order: { label: 'stageOrder', icon: LucideClipboardList },
   reservation: { label: 'stageReservation', icon: LucidePackageCheck },
   shipment: { label: 'stageShipment', icon: LucideTruck },
+  invoice: { label: 'stageInvoice', icon: LucideReceiptText },
 };
 export const purchaseDefinitions: Record<PurchaseStep, Definition> = {
   need: { label: 'stageNeed', icon: LucideListChecks },
@@ -97,7 +100,7 @@ function build<Step extends string>(
   });
 }
 
-/** Quotation → Order → Reservation → Shipment. */
+/** Quotation → Order → Reservation → Shipment → Invoice. */
 export function salesProcess(
   t: Translate,
   facts: Partial<Record<SalesStep, StageFacts>> = {},
