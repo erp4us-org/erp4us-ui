@@ -252,12 +252,10 @@ export class SalesQuotations {
   protected readonly canRead = computed(
     () => this.api.freshCredential() && this.has(quotationGrants.read),
   );
-  // Sales resolves the customer and product under the actor's own grants.
+  // Sales resolves the customer and article under the actor's own grants.
+  // Catalog articles need no planning read; only manufacturing products do.
   protected readonly canWrite = computed(
-    () =>
-      this.has(quotationGrants.draft) &&
-      this.api.canReadPartners() &&
-      this.api.canPlan(),
+    () => this.has(quotationGrants.draft) && this.api.canReadPartners(),
   );
   protected readonly scopeQuery = computed(() =>
     recordScopeQuery(this.api.grant()),

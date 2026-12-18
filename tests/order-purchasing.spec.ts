@@ -1008,11 +1008,15 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
   await created.getByRole('button', { name: 'Issue' }).click();
   await expect(created).toContainText('PO-00000042');
   await created.getByRole('button', { name: 'Send to supplier' }).click();
-  await expect(created).toContainText('To: orders@drive-works.example');
-  await expect(created.getByLabel('Subject')).toHaveValue(
+  const mail = page.getByRole('dialog', {
+    name: 'Send purchase order PO-00000042',
+  });
+  await expect(mail).toContainText('orders@drive-works.example');
+  await expect(mail.getByLabel('Subject')).toHaveValue(
     'Purchase order PO-00000042',
   );
-  await created.getByRole('button', { name: 'Send mail' }).click();
+  await mail.getByRole('button', { name: 'Send mail' }).click();
+  await expect(mail).toHaveCount(0);
   await expect(created).toContainText('Sent to orders@drive-works.example.');
   expect(posts.map((post) => post.path)).toEqual([
     '/v1/procurement/reorder-purchase-orders',

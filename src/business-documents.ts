@@ -230,7 +230,11 @@ export class BusinessDocuments {
       this.view.set(
         result.ok
           ? { kind: 'list', page: result.value }
-          : { kind: 'error', message: documentFailure(result.status) },
+          : // The page has read the record already: Documents answering 404
+            // for it means it holds no documents here (erp4us-platform#375).
+            result.status === 404 && !this.cursor()
+            ? { kind: 'list', page: { items: [], nextCursor: null } }
+            : { kind: 'error', message: documentFailure(result.status) },
       );
   }
 

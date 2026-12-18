@@ -201,7 +201,7 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
     drawer(page).getByText('Acknowledged', { exact: true }),
   ).toBeVisible();
   await expect(
-    drawer(page).getByRole('button', { name: 'Refresh inbox' }),
+    drawer(page).getByRole('button', { name: 'Refresh notifications' }),
   ).toBeFocused();
   expect(writes).toEqual([{ state: 'read' }, { state: 'acknowledged' }]);
   expect(evidenceReads).toBe(1);
@@ -347,9 +347,9 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
     });
   });
   await connectStockReader(page, token);
-  await expect(badge(page)).toHaveText('Inbox disabled');
+  await expect(badge(page)).toHaveText('Notifications disabled');
   await toggle(page).press('Enter');
-  await expect(drawer(page).getByText('Inbox disabled')).toBeVisible();
+  await expect(drawer(page).getByText('Notifications disabled')).toBeVisible();
   expect(countRequests).toBe(0);
   await page.keyboard.press('Escape');
 
@@ -372,10 +372,14 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
     drawer(page).getByText('No retained notifications in this scope.'),
   ).toBeVisible();
   outage = true;
-  const refresh = drawer(page).getByRole('button', { name: 'Refresh inbox' });
+  const refresh = drawer(page).getByRole('button', {
+    name: 'Refresh notifications',
+  });
   await refresh.click();
-  await expect(drawer(page).getByText('Inbox unavailable')).toBeVisible();
-  await expect(badge(page)).toHaveText('Inbox unavailable');
+  await expect(
+    drawer(page).getByText('Notifications unavailable'),
+  ).toBeVisible();
+  await expect(badge(page)).toHaveText('Notifications unavailable');
 
   const listPath = `${inbox}?limit=25`;
   const countPath = `${inbox}/count`;
@@ -423,12 +427,14 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
     release?.();
     await signals.dispose();
   }
-  await expect(badge(page)).toHaveText('Inbox access denied');
+  await expect(badge(page)).toHaveText('Notifications access denied');
   await toggle(page).press('Enter');
-  await expect(drawer(page).getByText('Inbox access denied')).toBeVisible();
+  await expect(
+    drawer(page).getByText('Notifications access denied'),
+  ).toBeVisible();
   await page.keyboard.press('Escape');
   const before = countRequests;
   await page.getByLabel('Company and organization').selectOption('2');
-  await expect(badge(page)).toHaveText('Inbox access denied');
+  await expect(badge(page)).toHaveText('Notifications access denied');
   expect(countRequests).toBe(before);
 });

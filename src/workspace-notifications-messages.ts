@@ -1,14 +1,14 @@
 export const notificationsEn = {
   notificationsUnknown: 'Sign in to check notifications',
-  notificationsDisabled: 'Inbox disabled',
-  notificationsDenied: 'Inbox access denied',
+  notificationsDisabled: 'Notifications disabled',
+  notificationsDenied: 'Notifications access denied',
   notificationsLoading: 'Checking unread count',
-  notificationsUnavailable: 'Inbox unavailable',
+  notificationsUnavailable: 'Notifications unavailable',
   notificationsUnreadCount: '{count} unread',
   notificationsLimitedCount: '{count} unread (latest 1,000)',
   notificationsPersonalState:
-    'Reading or acknowledging an alert updates your inbox only. The shortage itself is unchanged.',
-  notificationsRefresh: 'Refresh inbox',
+    'Reading or acknowledging an alert updates your notifications only. The shortage itself is unchanged.',
+  notificationsRefresh: 'Refresh notifications',
   notificationsLoadingPage: 'Loading notifications',
   notificationsEmpty: 'No retained notifications in this scope.',
   notificationsEmptyPage: 'No retained notifications on this page.',
@@ -30,20 +30,20 @@ export const notificationsEn = {
     'You do not have access to update this notification.',
   notificationsActionMissing: 'This notification is no longer available.',
   notificationsActionUnconfirmed:
-    'The inbox could not confirm the update. Check your status before trying again.',
+    'Notifications could not confirm the update. Check your status before trying again.',
 };
 
 export const notificationsDe: typeof notificationsEn = {
   notificationsUnknown: 'Zum Prüfen der Benachrichtigungen anmelden',
-  notificationsDisabled: 'Posteingang deaktiviert',
-  notificationsDenied: 'Kein Zugriff auf den Posteingang',
+  notificationsDisabled: 'Benachrichtigungen deaktiviert',
+  notificationsDenied: 'Kein Zugriff auf die Benachrichtigungen',
   notificationsLoading: 'Anzahl ungelesener Meldungen wird geprüft',
-  notificationsUnavailable: 'Posteingang nicht verfügbar',
+  notificationsUnavailable: 'Benachrichtigungen nicht verfügbar',
   notificationsUnreadCount: '{count} ungelesen',
   notificationsLimitedCount: '{count} ungelesen (letzte 1.000)',
   notificationsPersonalState:
-    'Lesen oder Quittieren ändert nur Ihren Posteingang. Der Materialengpass bleibt unverändert.',
-  notificationsRefresh: 'Posteingang aktualisieren',
+    'Lesen oder Quittieren ändert nur Ihre Benachrichtigungen. Der Materialengpass bleibt unverändert.',
+  notificationsRefresh: 'Benachrichtigungen aktualisieren',
   notificationsLoadingPage: 'Benachrichtigungen werden geladen',
   notificationsEmpty:
     'Keine gespeicherten Benachrichtigungen in diesem Bereich.',

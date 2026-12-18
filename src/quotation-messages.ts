@@ -17,6 +17,7 @@ export const quotationEn = {
   quotationSaveChanges: 'Save changes',
   quotationChooseCustomer: 'Find and choose a customer first.',
   quotationChooseProduct: 'Choose an article',
+  quotationEnterArticleSku: 'Enter the article no.',
   quotationNoProductMatch:
     'No article matches. An exact article no. is looked up in Master Data.',
   quotationPiecesHelp: 'Whole pieces from 1 to 1,000.',
@@ -142,6 +143,7 @@ export const quotationDe: Record<keyof typeof quotationEn, string> = {
   quotationSaveChanges: 'Änderungen speichern',
   quotationChooseCustomer: 'Zuerst einen Kunden suchen und auswählen.',
   quotationChooseProduct: 'Artikel auswählen',
+  quotationEnterArticleSku: 'Artikelnummer eingeben',
   quotationNoProductMatch:
     'Kein Artikel passt. Eine genaue Artikelnummer wird in den Stammdaten gesucht.',
   quotationPiecesHelp: 'Ganze Stück von 1 bis 1.000.',

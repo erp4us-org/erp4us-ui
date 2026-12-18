@@ -560,7 +560,7 @@ const en = {
     'Inventory reserves eligible finished stock. An outstanding quantity is not a purchase or shipment commitment.',
   reservationDenied:
     'You do not have permission to read reservations in this organization.',
-  reservationRequested: 'Requested',
+  reservationRequested: 'Still needed',
   reservationReserved: 'Reserved',
   reservationOutstanding: 'Outstanding',
   reservationWarehouse: 'Warehouse ID',
@@ -2101,7 +2101,7 @@ const de: typeof en = {
     'Die Lagerverwaltung reserviert verfügbaren Fertigbestand. Eine Fehlmenge ist keine Kauf- oder Lieferzusage.',
   reservationDenied:
     'Für diese Organisation fehlt die Leseberechtigung für Reservierungen.',
-  reservationRequested: 'Angefordert',
+  reservationRequested: 'Noch benötigt',
   reservationReserved: 'Reserviert',
   reservationOutstanding: 'Offen',
   reservationWarehouse: 'Lager-ID',

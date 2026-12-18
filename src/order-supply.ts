@@ -56,8 +56,13 @@ type Plan =
         @case ('found') {
           @if (state.kind === 'found') {
             @let row = state.reservation;
+            @let sold = delivery();
             <p class="summary">
-              @if (row.outstanding === '0') {
+              @if (fulfilled()) {
+                <erp-status-label tone="success">{{
+                  t()('supplyFulfilled')
+                }}</erp-status-label>
+              } @else if (row.outstanding === '0') {
                 <erp-status-label tone="success">{{
                   t()('supplyReserved')
                 }}</erp-status-label>
@@ -69,18 +74,34 @@ type Plan =
               }
             </p>
             <dl class="figures">
+              @if (sold) {
+                <div>
+                  <dt>{{ t()('supplyOrdered') }}</dt>
+                  <dd>{{ number(sold.ordered) }} {{ row.unit }}</dd>
+                </div>
+                @if (sold.shipped !== null) {
+                  <div>
+                    <dt>{{ t()('supplyShipped') }}</dt>
+                    <dd>{{ number(sold.shipped) }} {{ row.unit }}</dd>
+                  </div>
+                }
+              }
+              <!-- Inventory lowers its requested quantity with every
+                   shipment: it is the need still open, not the order. -->
               <div>
                 <dt>{{ t()('supplyRequested') }}</dt>
                 <dd>{{ number(row.requested) }} {{ row.unit }}</dd>
               </div>
-              <div>
-                <dt>{{ t()('supplyReservedPieces') }}</dt>
-                <dd>{{ number(row.reserved) }} {{ row.unit }}</dd>
-              </div>
-              <div>
-                <dt>{{ t()('supplyOutstanding') }}</dt>
-                <dd>{{ number(row.outstanding) }} {{ row.unit }}</dd>
-              </div>
+              @if (!fulfilled()) {
+                <div>
+                  <dt>{{ t()('supplyReservedPieces') }}</dt>
+                  <dd>{{ number(row.reserved) }} {{ row.unit }}</dd>
+                </div>
+                <div>
+                  <dt>{{ t()('supplyOutstanding') }}</dt>
+                  <dd>{{ number(row.outstanding) }} {{ row.unit }}</dd>
+                </div>
+              }
             </dl>
           }
         }
@@ -151,6 +172,19 @@ type Plan =
 export class OrderSupply {
   readonly orderId = input.required<string>();
   readonly lineId = input.required<string>();
+  /** Sales' ordered and shipped quantities of the line, when it reports
+   * them. Inventory only knows the need that is still open. */
+  readonly delivery = input<{
+    ordered: string;
+    shipped: string | null;
+    open: string | null;
+  } | null>(null);
+  protected readonly fulfilled = computed(() => {
+    const line = this.delivery();
+    return (
+      !!line && line.open === '0' && !!line.shipped && line.shipped !== '0'
+    );
+  });
   private readonly api = inject(ArticleApi);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;

@@ -245,7 +245,7 @@ for (const design of designs) {
       const drawer = page.getByRole('dialog', { name: 'Notifications' });
       const close = drawer.getByRole('button', { name: 'Close', exact: true });
       await expect(close).toBeFocused();
-      await expect(drawer).toContainText('Inbox disabled');
+      await expect(drawer).toContainText('Notifications disabled');
       await page.locator('#content').evaluate((main) => main.focus());
       await expect(close).toBeFocused();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -719,7 +719,9 @@ test('the verified workspace goal is separate from header preferences', async ({
   ).toBeVisible();
   await expect(goal).toBeVisible();
   await expect(
-    page.getByRole('contentinfo').getByText('Inbox disabled', { exact: true }),
+    page
+      .getByRole('contentinfo')
+      .getByText('Notifications disabled', { exact: true }),
   ).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
