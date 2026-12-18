@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { articles } from './novamotion.mjs';
 
 // Synthetic Sales quotations (sales-v1.yaml, erp4us#541). Sales owns
 // numbering, prices, validity and expiry; this scenario mirrors those rules.
@@ -44,18 +45,12 @@ export function quotationPermission(method, path, body) {
   if (path !== root && !path.startsWith(`${root}/`)) return null;
   const action = path.slice(root.length + 1).split('/')[1];
   if (method === 'GET' && (!action || action === 'pdf')) return [grants.read];
+  // Catalog articles need no planning read (erp4us-ui#515); Sales checks
+  // a manufacturing product under the actor's own grants.
   if (method === 'POST' && path === root)
-    return [
-      grants.draft,
-      'master-data.partner.read',
-      'manufacturing.plan.read',
-    ];
+    return [grants.draft, 'master-data.partner.read'];
   if (method === 'PUT' && !action)
-    return [
-      grants.draft,
-      'master-data.partner.read',
-      'manufacturing.plan.read',
-    ];
+    return [grants.draft, 'master-data.partner.read'];
   if (method !== 'POST') return null;
   if (action === 'issue') return [grants.issue];
   if (action === 'accept' || action === 'decline') return [grants.decide];
@@ -298,8 +293,8 @@ export function createQuotationScenario(
       if (
         !keysWithin(
           line,
-          ['sku', 'product_revision', 'quantity'],
-          ['unit_price', 'discount_percent'],
+          ['sku', 'quantity'],
+          ['product_revision', 'unit_price', 'discount_percent'],
         ) ||
         !keysWithin(line.quantity, ['value', 'unit']) ||
         line.quantity.unit !== 'EA' ||
@@ -313,11 +308,37 @@ export function createQuotationScenario(
           !percentPattern.test(line.discount_percent))
       )
         return null;
-      const item = quotationProducts.find(
-        (row) => row.sku === line.sku && row.revision === line.product_revision,
-      );
+      // Without a product revision Sales prices a Master Data article.
+      const article =
+        line.product_revision === undefined
+          ? articles.find(
+              (row) =>
+                row.sku === line.sku &&
+                row.commercial?.sales_price?.per?.value === '1',
+            )
+          : null;
+      const item = article
+        ? {
+            sku: article.sku,
+            revision: null,
+            name: article.name,
+            price_eur: article.commercial.sales_price.amount,
+          }
+        : quotationProducts.find(
+            (row) =>
+              row.sku === line.sku && row.revision === line.product_revision,
+          );
       if (!item || !piecesPattern.test(line.quantity.value)) return undefined;
       lines.push({
+        ...(article
+          ? {
+              articleVersion: {
+                article_id: article.id,
+                version_id: article.id.replace(/^0/, '6'),
+                label: `v${article.revision}.0`,
+              },
+            }
+          : {}),
         product: item,
         pieces: line.quantity.value,
         price: price?.amount ?? item.price_eur,

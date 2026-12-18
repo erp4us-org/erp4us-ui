@@ -92,6 +92,10 @@ import {
   serialShippingPermission,
 } from './serial-shipping.mjs';
 import {
+  createFulfilledOrderScenario,
+  fulfilledOrderPermission,
+} from './fulfilled-order.mjs';
+import {
   createDeliveredUnitScenario,
   deliveredUnitPermission,
 } from './delivered-units.mjs';
@@ -139,6 +143,55 @@ const modes = [
   'host-agent-missing',
   // A fresh erpctl install: one unnamed company, a newer release, no service updates.
   'fresh-install',
+  // The unchanged standard sales role from the Registry access catalog
+  // (erp4us-ui#515): quotations for catalog articles, no planning read.
+  'sales-role',
+];
+const salesRolePermissions = [
+  'sales.quotation.read',
+  'sales.quotation.draft.write',
+  'sales.quotation.issue',
+  'sales.quotation.record-decision',
+  'sales.quotation.convert',
+  'sales.order.read',
+  'sales.order.draft.create',
+  'sales.order.confirm',
+  'sales.order.change',
+  'sales.order.cancel',
+  'sales.order.dispatch',
+  'sales.order.service-done',
+  'sales.invoice.read',
+  'sales.invoice.issue',
+  'sales.payment.record',
+  'sales.invoice.export',
+  'inventory.warehouse.read',
+  'inventory.warehouse-stock.read',
+  'inventory.warehouse-stock.directory.read',
+  'inventory.reservation.read',
+  'inventory.warehouse-stock.reservation.read',
+  'inventory.instance.read',
+  'master-data.article.read',
+  'master-data.article-image.read',
+  'master-data.article-pack-rule.read',
+  'master-data.article-substitution.read',
+  'master-data.article-unit-roles.read',
+  'master-data.unit.read',
+  'master-data.classification.read',
+  'master-data.partner.read',
+  'master-data.partner.register',
+  'master-data.partner.details.write',
+  'master-data.partner.addresses.write',
+  'master-data.partner.roles.assign',
+  'master-data.company-profile.read',
+  'documents.directory.read',
+  'documents.document.read',
+  'documents.version.read',
+  'documents.upload',
+  'documents.metadata.write',
+  'documents.link.write',
+  'documents.mail.read',
+  'documents.mail.send',
+  'documents.mail.process',
 ];
 const articleRead = 'master-data.article.read';
 const classificationRead = 'master-data.classification.read';
@@ -306,6 +359,15 @@ function withPermissions(extra) {
   };
 }
 
+function onlyPermissions(permissions) {
+  return {
+    ...session,
+    grants: session.grants.map((grant) =>
+      grant.tenant_id === tenant ? { ...grant, permissions } : grant,
+    ),
+  };
+}
+
 function unnamedCompany() {
   const { tenant_name, organization_name, ...grant } = session.grants[0];
   return { ...session, grants: [grant] };
@@ -370,10 +432,16 @@ function initialScenario(mode) {
           ? withPermissions([articleVersionWrite])
           : mode === 'fresh-install'
             ? unnamedCompany()
-            : mode === 'normal'
-              ? withPermissions([classificationRead])
-              : session,
-    mail: createMailScenario(new Date().toISOString().slice(0, 10)),
+            : mode === 'sales-role'
+              ? onlyPermissions(salesRolePermissions)
+              : mode === 'normal'
+                ? withPermissions([classificationRead])
+                : session,
+    mail: createMailScenario(
+      new Date().toISOString().slice(0, 10),
+      (documentId, version) =>
+        documents.documents.get(documentId)?.versions[version - 1] ?? null,
+    ),
     supplierInvoices: createSupplierInvoiceScenario(
       new Date().toISOString().slice(0, 10),
       supplier,
@@ -413,6 +481,7 @@ function initialScenario(mode) {
     ),
     remainder: createRemainderScenario(session.actor_id, session.display_name),
     serialShipping,
+    fulfilledOrder: createFulfilledOrderScenario(session.actor_id),
     deliveredUnits: createDeliveredUnitScenario(
       serialShipping.shipments,
       (articleId) => articleVersions.shippedReleases(articleId)[0],
@@ -998,7 +1067,16 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             attach: [partnerRead, 'master-data.partner.details.write'],
           },
           'sales-order': {
-            ids: activeMode === 'empty' ? [] : [salesOrder.id],
+            ids:
+              activeMode === 'empty'
+                ? []
+                : [
+                    salesOrder.id,
+                    ...extraOrders.map(({ order }) => order.id),
+                    activeScenario.invoices.entry.order.id,
+                    activeScenario.serialShipping.entry.order.id,
+                    activeScenario.fulfilledOrder.entry.order.id,
+                  ],
             read: ['sales.order.read'],
             attach: ['sales.order.read', 'sales.order.draft.create'],
           },
@@ -1443,6 +1521,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                   activeScenario.remainder.entry,
                   activeScenario.serialShipping.entry,
                   activeScenario.invoices.entry,
+                  activeScenario.fulfilledOrder.entry,
                 ].map((entry) => ({ kind: 'legacy', ...entry })),
               ];
         if (combined && activeMode === 'partial-fulfillment')
@@ -1505,6 +1584,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           activeScenario.remainder.entry,
           activeScenario.serialShipping.entry,
           activeScenario.invoices.entry,
+          activeScenario.fulfilledOrder.entry,
         ].find(({ order }) => order.id === orderDelivery[1]);
         if (!entry) return send(response, 404, { code: 'not_found' });
         if (entry.order.status === 'cancelled')
@@ -1564,6 +1644,21 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           return send(response, result.status, result.json);
         },
       );
+    const fulfilledAccess = fulfilledOrderPermission(method, path);
+    if (fulfilledAccess && activeMode !== 'empty' && grant.tenant_id === tenant)
+      return scoped([fulfilledAccess], () => {
+        const result = activeScenario.fulfilledOrder.handle(method, path);
+        if (result.pdf) {
+          response.writeHead(200, {
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            'Content-Type': 'application/pdf',
+            'Content-Disposition': `inline; filename="${result.name}.pdf"`,
+          });
+          return response.end(result.pdf);
+        }
+        return send(response, result.status, result.json);
+      });
     const serialShipping = serialShippingPermission(method, path);
     if (serialShipping && activeMode !== 'empty' && grant.tenant_id === tenant)
       return scoped([serialShipping], async () => {
@@ -1647,6 +1742,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           activeScenario.remainder.entry,
           activeScenario.serialShipping.entry,
           activeScenario.invoices.entry,
+          activeScenario.fulfilledOrder.entry,
         ].find(({ order }) => order.id === orderChange[1]);
         if (!entry) return send(response, 404, { code: 'not_found' });
         const { order } = entry;
@@ -1673,9 +1769,11 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
     const orderPdf = /^\/v1\/sales\/orders\/([^/]+)\/pdf$/.exec(path);
     if (get && orderPdf && activeMode !== 'empty' && grant.tenant_id === tenant)
       return scoped(['sales.order.read'], () => {
-        const entry = [...extraOrders, activeScenario.invoices.entry].find(
-          ({ order }) => order.id === orderPdf[1],
-        );
+        const entry = [
+          ...extraOrders,
+          activeScenario.invoices.entry,
+          activeScenario.fulfilledOrder.entry,
+        ].find(({ order }) => order.id === orderPdf[1]);
         if (!entry) return send(response, 404, { code: 'not_found' });
         const { order, order_number: number } = entry;
         const pdf = syntheticPdf([

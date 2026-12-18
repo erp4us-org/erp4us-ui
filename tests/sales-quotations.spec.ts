@@ -1029,6 +1029,116 @@ test('A Master Data article is quoted by SKU without a product revision', async 
   ).toEqual([{ sku: 'PRT-3028', quantity: { value: '250', unit: 'EA' } }]);
 });
 
+// The unchanged standard sales role from the Registry access catalog: no
+// planning read, so no manufacturing product list (erp4us-ui#515).
+const salesRole = [
+  'sales.quotation.read',
+  'sales.quotation.draft.write',
+  'sales.quotation.issue',
+  'sales.quotation.record-decision',
+  'sales.quotation.convert',
+  'sales.order.read',
+  'sales.order.draft.create',
+  'sales.order.confirm',
+  'sales.order.change',
+  'sales.order.cancel',
+  'sales.order.dispatch',
+  'sales.order.service-done',
+  'sales.invoice.read',
+  'sales.invoice.issue',
+  'sales.payment.record',
+  'sales.invoice.export',
+  'inventory.warehouse.read',
+  'inventory.warehouse-stock.read',
+  'inventory.warehouse-stock.directory.read',
+  'inventory.reservation.read',
+  'inventory.warehouse-stock.reservation.read',
+  'inventory.instance.read',
+  'master-data.article.read',
+  'master-data.article-image.read',
+  'master-data.article-pack-rule.read',
+  'master-data.article-substitution.read',
+  'master-data.article-unit-roles.read',
+  'master-data.unit.read',
+  'master-data.classification.read',
+  'master-data.partner.read',
+  'master-data.partner.register',
+  'master-data.partner.details.write',
+  'master-data.partner.addresses.write',
+  'master-data.partner.roles.assign',
+  'master-data.company-profile.read',
+  'documents.directory.read',
+  'documents.document.read',
+  'documents.version.read',
+  'documents.upload',
+  'documents.metadata.write',
+  'documents.link.write',
+  'documents.mail.read',
+  'documents.mail.send',
+  'documents.mail.process',
+];
+
+test('The standard sales role quotes a catalog article without planning read', async ({
+  page,
+}) => {
+  const calls = await serveQuotations(page);
+  const planning: string[] = [];
+  await page.route('**/v1/manufacturing/**', (route) => {
+    planning.push(route.request().url());
+    return route.fulfill({ status: 403, json: {} });
+  });
+  await page.route('**/v1/articles:find-by-sku?*', (route) => {
+    const sku = new URL(route.request().url()).searchParams.get('sku');
+    return sku === 'NM-SENSOR'
+      ? route.fulfill({
+          json: {
+            id: '52000000-0000-4000-8000-000000000042',
+            sku,
+            name: 'Synthetic sensor',
+            revision: 1,
+            commercial: {
+              kind: 'spare_part',
+              sales_price: {
+                amount: '21.9',
+                currency: 'EUR',
+                per: { value: '1', unit: 'EA' },
+              },
+            },
+          },
+        })
+      : route.fulfill({ status: 404, json: {} });
+  });
+  await signIn(page, salesRole);
+  const main = page.getByRole('main');
+  await visit(page, `/sales/quotations?${scope}`);
+  await main.getByRole('button', { name: 'New quotation' }).click();
+  await chooseCustomer(page);
+  const first = main.getByRole('group', { name: 'Line 1' });
+  const product = first.getByRole('combobox', { name: 'Article and revision' });
+  await expect(product).toHaveAttribute('placeholder', 'Enter the article no.');
+  // A lower-case entry finds the same article number.
+  await product.fill('nm-sensor');
+  await page
+    .getByRole('listbox')
+    .getByRole('option', { name: /^NM-SENSOR · Synthetic sensor/ })
+    .click();
+  await first.getByLabel('Pieces').fill('4');
+  await main.getByRole('button', { name: 'Save quotation draft' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Draft quotation', level: 1 }),
+  ).toBeVisible();
+  const created = calls.filter(
+    ({ method, path }) => method === 'POST' && path === '/v1/sales/quotations',
+  );
+  expect(
+    (created[0].body as { offer: { lines: unknown[] } }).offer.lines,
+  ).toEqual([{ sku: 'NM-SENSOR', quantity: { value: '4', unit: 'EA' } }]);
+  // The draft can be edited with the same role.
+  await expect(main.getByRole('button', { name: 'Edit draft' })).toBeVisible();
+  // Nothing asked Manufacturing, so nothing was refused.
+  expect(planning).toEqual([]);
+});
+
 test('A Master Data service is quoted in hours with decimals', async ({
   page,
 }) => {

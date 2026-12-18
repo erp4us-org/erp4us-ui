@@ -33,6 +33,9 @@ import {
   type ShippingWrite,
 } from './order-shipping-api';
 import { openPdfBlob } from './owner-pdf';
+import { NgTemplateOutlet } from '@angular/common';
+import type { MailRecord, MailReference } from './mail-api';
+import { RecordMail, type StoredPdf } from './record-mail';
 import { Preferences } from './preferences';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { statuses, Values } from './values';
@@ -48,6 +51,9 @@ export type ShippingOrder = {
     product_revision: string | null;
   }[];
   fulfillment: Fulfillment | null;
+  // For mailing a delivery note to the customer.
+  orderNumber?: string | null;
+  customer?: { id?: string };
 };
 
 const readFailures = {
@@ -82,8 +88,22 @@ const maxSerials = 200;
     RecordCell,
     RecordList,
     RouterLink,
+    NgTemplateOutlet,
+    RecordMail,
   ],
   template: `
+    <ng-template #openNoteButton let-shipment>
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        [disabled]="noteBusy() === shipment.id"
+        (click)="openNote(shipment)"
+      >
+        <erp-action-icon action="file" />
+        {{ t()('orderShippingOpenNote').replace('{note}', shipment.note) }}
+      </button>
+    </ng-template>
     <section
       class="min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere]"
       aria-labelledby="order-shipping"
@@ -162,21 +182,36 @@ const maxSerials = 200;
                     </li>
                   }
                 </ul>
-                <button
-                  hlmBtn
-                  variant="outline"
-                  type="button"
-                  [disabled]="noteBusy() === shipment.id"
-                  (click)="openNote(shipment)"
-                >
-                  <erp-action-icon action="file" />
-                  {{
-                    t()('orderShippingOpenNote').replace(
-                      '{note}',
-                      shipment.note
-                    )
-                  }}
-                </button>
+                @let mail = noteMail().get(shipment.id);
+                @if (mail) {
+                  <!-- The delivery note goes to the customer's contact. -->
+                  <erp-record-mail
+                    [record]="mail.record"
+                    [number]="shipment.note"
+                    [partnerId]="mail.customer"
+                    [label]="
+                      t()('mailSendDeliveryNote').replace(
+                        '{number}',
+                        shipment.note
+                      )
+                    "
+                    letter="delivery-note"
+                    purpose="sales"
+                    [references]="mail.references"
+                    [stored]="mail.stored"
+                    audience="customer"
+                  >
+                    <ng-container
+                      [ngTemplateOutlet]="openNoteButton"
+                      [ngTemplateOutletContext]="{ $implicit: shipment }"
+                    />
+                  </erp-record-mail>
+                } @else {
+                  <ng-container
+                    [ngTemplateOutlet]="openNoteButton"
+                    [ngTemplateOutletContext]="{ $implicit: shipment }"
+                  />
+                }
               </li>
             }
           </ul>
@@ -394,7 +429,7 @@ const maxSerials = 200;
       gap: var(--space-3);
       padding-inline-start: var(--space-4);
     }
-    .shipments button {
+    .shipments li > button {
       margin-block-start: var(--space-1);
     }
     .serials {
@@ -480,6 +515,44 @@ export class OrderShipping {
   readonly retryHistory = output<void>();
   /** The shipment Inventory last recorded here, kept across Sales re-reads. */
   readonly recorded = input<Shipment | null>(null);
+  // Per shipment: what mailing its delivery note needs. Documents cannot
+  // print a delivery note, so the PDF is kept at the order and sent.
+  protected readonly noteMail = computed(() => {
+    const order = this.order();
+    const customer = order.customer?.id;
+    const shipments = order.fulfillment?.shipments ?? [];
+    const mails = new Map<
+      string,
+      {
+        record: MailRecord;
+        customer: string;
+        references: MailReference[];
+        stored: StoredPdf;
+      }
+    >();
+    if (order.status !== 'confirmed' || !customer || !order.orderNumber)
+      return mails;
+    const record: MailRecord = { kind: 'sales-order', id: order.id };
+    const references: MailReference[] = [
+      { kind: 'sales-order', id: order.id, number: order.orderNumber },
+      { kind: 'partner', id: customer },
+    ];
+    for (const shipment of shipments)
+      mails.set(shipment.id, {
+        record,
+        customer,
+        references,
+        stored: {
+          key: shipment.id,
+          fileName: `${shipment.note}.pdf`,
+          title: this.t()('orderShippingNote').replace('{note}', shipment.note),
+          subject: record,
+          read: (headers, signal) =>
+            readDeliveryNote(order.id, shipment.id, headers, signal),
+        },
+      });
+    return mails;
+  });
   protected readonly awaitingSales = computed(() => {
     const recorded = this.recorded();
     return (

@@ -55,6 +55,11 @@ Open **Administration → AI & Models** to try saving or disabling assistant
 routes in memory. The `model-review` scenario retains a retired saved profile
 with routing off, so you can review it and choose a compatible replacement.
 See the [desktop and mobile walkthrough](docs/ui-evidence/268/README.md).
+Order `SO-00000009` shipped in full: its **Supply** panel reads **Fulfilled**
+with the ordered and shipped quantities. Send its order confirmation or its
+delivery note to the customer; the mail and the customer's order show as the
+conversation at the order. The `sales-role` scenario signs in with the
+standard sales role only, which quotes catalog articles by article number.
 In `article-versions`, open `NM-ENDPLATE` and switch between **Versions**
 and **History**. History shows the inspection hold and its resolution, not
 the draft design change. Hide **Drawing** in the version list to check that

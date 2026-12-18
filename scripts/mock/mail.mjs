@@ -59,7 +59,7 @@ const skipped = (file_name, media_type, size_bytes, reason) => ({
   reason,
 });
 
-export function createMailScenario(today) {
+export function createMailScenario(today, documentVersion = () => null) {
   const day = (days, time) =>
     `${new Date(Date.parse(`${today}T00:00:00Z`) + days * 864e5)
       .toISOString()
@@ -160,6 +160,30 @@ export function createMailScenario(today) {
           ),
         ],
         text: 'Guten Tag,\n\nanbei unsere Rechnung KI-2026-0417.\n\nMit freundlichen Grüßen\nKessler Industriebedarf GmbH',
+      },
+    ),
+    // The customer's order for SO-00000009 (erp4us-ui#515), tied to the
+    // order by its number: part of the conversation at the order.
+    inbound(
+      7008,
+      'mara.lind@atlas.example',
+      'Bestellung 2 Antriebsmotoren',
+      day(-4, '09:15:00'),
+      {
+        to: ['sales@novamotion.example'],
+        attachments: [
+          kept('Bestellung-ATL-4471.pdf', 'pdf', 'application/pdf', 48211),
+        ],
+        references: [
+          {
+            kind: 'sales-order',
+            id: '00000000-0000-4000-8000-000000027601',
+            number: 'SO-00000009',
+            source: 'person',
+            confidence: 'high',
+          },
+        ],
+        text: 'Guten Tag,\n\nwir bestellen 2 Antriebsmotoren 24 V (NM-MOTOR-24) zur Lieferung bis 17.12.\n\nMit freundlichen Grüßen\nMara Lind\nAtlas Handling Technologies GmbH',
       },
     ),
   ];
@@ -286,6 +310,13 @@ export function createMailScenario(today) {
     if (method === 'GET' && path === '/v1/documents/mail') {
       const address = query.get('address')?.toLowerCase();
       const about = query.get('about');
+      const reference = query.get('reference');
+      const belongs = (entry) =>
+        (entry.about &&
+          `${entry.about.kind}:${entry.about.id}` === reference) ||
+        (entry.references ?? []).some(
+          ({ kind, id }) => `${kind}:${id}` === reference,
+        );
       const direction = query.get('direction');
       const before = query.get('before');
       return {
@@ -301,7 +332,8 @@ export function createMailScenario(today) {
                   entry.to.includes(address)) &&
                 (!about ||
                   (entry.about &&
-                    `${entry.about.kind}:${entry.about.id}` === about)),
+                    `${entry.about.kind}:${entry.about.id}` === about)) &&
+                (!reference || belongs(entry)),
             )
             .map(({ text: _text, ...entry }) => entry),
         },
@@ -348,8 +380,28 @@ export function createMailScenario(today) {
         from: mailbox.smtp.from,
         to: body.to.map((entry) => entry.toLowerCase()),
         subject: body.subject,
-        attachments: [],
+        // Stored versions keep their file name; printable records are named
+        // by the owner, here by the subject's number.
+        attachments: (body.attachments ?? []).map((item) => {
+          const stored = item.document_id
+            ? documentVersion(item.document_id, item.version)
+            : null;
+          return {
+            file_name:
+              stored?.file_name ??
+              `${/[A-Z]{2,3}-\d{8}/.exec(body.subject)?.[0] ?? 'document'}.pdf`,
+            media_type: 'application/pdf',
+            size_bytes: stored?.size_bytes ?? 24576,
+            document_id: item.document_id ?? null,
+            version: item.version ?? null,
+          };
+        }),
         about: body.about ?? null,
+        ...(body.purpose ? { purpose: body.purpose } : {}),
+        references: [
+          ...(body.about ? [body.about] : []),
+          ...(body.references ?? []),
+        ].map((item) => ({ ...item, source: 'sent', confidence: 'high' })),
         command_id: body.command_id,
         size_bytes: 2048,
         attempts: 1,

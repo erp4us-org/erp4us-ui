@@ -513,16 +513,15 @@ export function decodeSalesRow(
 
 /** The order confirmation Sales renders at the current revision (confirmed
  * or cancelled orders; drafts answer 409). */
+export const salesOrderPdfPath = (id: string) =>
+  `${ordersPath}/${encodeURIComponent(id)}/pdf`;
+
 export function readSalesOrderPdf(
   id: string,
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
-  return readOwnerPdf(
-    `${ordersPath}/${encodeURIComponent(id)}/pdf`,
-    headers,
-    signal,
-  );
+  return readOwnerPdf(salesOrderPdfPath(id), headers, signal);
 }
 
 export type SalesOrder = NonNullable<ReturnType<typeof decodeSalesRow>>;

@@ -202,7 +202,13 @@ const lineForm = (line?: QuotationLine): LineForm =>
                 <hlm-combobox-input
                   class="min-h-(--control) max-[761px]:min-h-[44px]"
                   [inputId]="id + '-product'"
-                  [placeholder]="t()('quotationChooseProduct')"
+                  [placeholder]="
+                    t()(
+                      api.canPlan()
+                        ? 'quotationChooseProduct'
+                        : 'quotationEnterArticleSku'
+                    )
+                  "
                   [triggerAriaLabel]="t()('quotationChooseProduct')"
                 />
                 <hlm-combobox-content *hlmComboboxPortal>
@@ -504,6 +510,12 @@ export class QuotationOfferForm {
     });
     effect((onCleanup) => {
       this.api.scopedContext();
+      // Manufacturing products need planning read. Without it the actor
+      // offers catalog articles, found by their article no. in Master Data.
+      if (!this.api.canPlan()) {
+        this.products.set([]);
+        return;
+      }
       if (!this.api.credentialStillCurrent()) return;
       const controller = new AbortController();
       onCleanup(() => controller.abort());
@@ -572,7 +584,9 @@ export class QuotationOfferForm {
   protected findArticle(search: string) {
     stop(this.articleSearch);
     this.articleStatus.set(null);
-    const sku = search.trim();
+    const typed = search.trim();
+    // Article numbers are upper case; a lower-case entry means the same one.
+    const sku = isQuotationSku(typed) ? typed : typed.toUpperCase();
     const text = sku.toLowerCase();
     if (
       !isQuotationSku(sku) ||

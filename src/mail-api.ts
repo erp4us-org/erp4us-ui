@@ -346,7 +346,12 @@ export async function testMailbox(
 }
 
 export function listMail(
-  filter: { address?: string; about?: { kind: string; id: string } },
+  filter: {
+    address?: string;
+    about?: { kind: string; id: string };
+    // Both directions: the conversation at one record (documents-v1 1.9).
+    reference?: { kind: string; id: string };
+  },
   headers: Record<string, string>,
   signal: AbortSignal,
 ) {
@@ -354,6 +359,8 @@ export function listMail(
   if (filter.address) query.set('address', filter.address);
   if (filter.about)
     query.set('about', `${filter.about.kind}:${filter.about.id}`);
+  if (filter.reference)
+    query.set('reference', `${filter.reference.kind}:${filter.reference.id}`);
   return ownerRead(`${root}/mail?${query}`, { headers, signal }, (body) => {
     if (!object(body) || !Array.isArray(body['items'])) return null;
     const items = body['items'].slice(0, 100).map(decodeMail);
@@ -404,9 +411,25 @@ export const mailAttachmentPath = (id: string, index: number) =>
 
 /** A printable record that can be mailed with its owner's PDF. */
 export type MailRecord = {
-  kind: 'sales-quotation' | 'sales-invoice' | 'order-purchase-order';
+  kind:
+    | 'sales-quotation'
+    | 'sales-invoice'
+    | 'sales-order'
+    | 'order-purchase-order';
   id: string;
 };
+/** The letter a mail carries: a record's own PDF, or a delivery note. */
+export type MailLetter = MailRecord['kind'] | 'delivery-note';
+/** What a mailbox is for; Documents picks the sending mailbox by it. */
+export type MailPurpose =
+  | 'sales'
+  | 'purchasing'
+  | 'invoices_in'
+  | 'invoices_out'
+  | 'service'
+  | 'general';
+/** Another record the mail is about, such as the customer. */
+export type MailReference = { kind: string; id: string; number?: string };
 
 /** Sends a plain-text mail with the record's PDF from the company account. */
 export function sendRecordMail(
@@ -418,6 +441,13 @@ export function sendRecordMail(
   // Stored Documents versions sent along, such as the drawings of the
   // ordered article versions (erp4us#753).
   files: { document_id: string; version: number }[] = [],
+  // Since documents-v1 1.9 (erp4us#822): the mailbox purpose, the records
+  // the mail belongs to, and whether the record's own PDF goes along.
+  thread: {
+    purpose?: MailPurpose | null;
+    references?: MailReference[];
+    printable?: boolean;
+  } = {},
 ) {
   return ownerWrite(
     `${root}/mail/outbound`,
@@ -426,8 +456,12 @@ export function sendRecordMail(
       to: [mail.to],
       subject: mail.subject,
       text: mail.text,
-      attachments: [record, ...files],
+      attachments: [...(thread.printable === false ? [] : [record]), ...files],
       about: record,
+      ...(thread.purpose ? { purpose: thread.purpose } : {}),
+      ...(thread.references?.length
+        ? { references: thread.references.slice(0, 10) }
+        : {}),
     },
     { headers, signal, timeout: 45000 },
     decodeMail,
@@ -436,12 +470,32 @@ export function sendRecordMail(
 
 /** The short fixed text Registry also proposes, in the partner's language. */
 export function mailTemplate(
-  kind: MailRecord['kind'],
+  kind: MailLetter,
   language: string,
   number: string,
   name: string,
 ) {
   const de = language === 'de';
+  if (kind === 'sales-order')
+    return de
+      ? {
+          subject: `Auftragsbestätigung ${number}`,
+          text: `Guten Tag,\n\nvielen Dank für Ihren Auftrag. Anbei erhalten Sie unsere Auftragsbestätigung ${number} für ${name}.\n\nBei Fragen melden Sie sich gerne.\n\nMit freundlichen Grüßen\n`,
+        }
+      : {
+          subject: `Order confirmation ${number}`,
+          text: `Hello,\n\nthank you for your order. Please find attached our order confirmation ${number} for ${name}.\n\nDo not hesitate to contact us with any questions.\n\nKind regards\n`,
+        };
+  if (kind === 'delivery-note')
+    return de
+      ? {
+          subject: `Lieferschein ${number}`,
+          text: `Guten Tag,\n\nanbei erhalten Sie den Lieferschein ${number} für ${name}.\n\nBei Fragen melden Sie sich gerne.\n\nMit freundlichen Grüßen\n`,
+        }
+      : {
+          subject: `Delivery note ${number}`,
+          text: `Hello,\n\nplease find attached delivery note ${number} for ${name}.\n\nDo not hesitate to contact us with any questions.\n\nKind regards\n`,
+        };
   if (kind === 'sales-invoice')
     return de
       ? {

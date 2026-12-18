@@ -54,12 +54,14 @@ import {
   salesOrderKindParam,
   salesOrdersRoute,
   readSalesOrderPdf,
+  salesOrderPdfPath,
   type SalesLine,
   type SalesOrder,
   type SalesOrderKind,
 } from './sales-api';
 import { openPdfBlob } from './owner-pdf';
 import { SalesOrderActions, type ActionOrder } from './sales-order-actions';
+import { RecordMail } from './record-mail';
 import { OrderPurchasing } from './order-purchasing';
 import { OrderRemainder } from './order-remainder';
 import {
@@ -119,6 +121,7 @@ type ReadResult =
     OrderShipping,
     SalesOrderActions,
     RecordCell,
+    RecordMail,
     RecordList,
   ],
   template: `
@@ -234,6 +237,7 @@ type ReadResult =
             </dl>
           }
           @let editor = orderEditor();
+          @let mailer = orderMail();
           @let propose =
             canPropose() && saved.status === 'confirmed' && hasGoods();
           @let reserve =
@@ -247,6 +251,7 @@ type ReadResult =
               propose ? date : null,
               editor?.canChange() ? change : null,
               saved.status !== 'draft' ? pdf : null,
+              mailer?.canSend() ? mail : null,
             ].filter((command) => command !== null);
           @let primary = commands.at(0) ?? null;
           <ng-template #invoice>
@@ -331,6 +336,19 @@ type ReadResult =
               {{ t()('salesOrderOpenPdf') }}
             </button>
           </ng-template>
+          <ng-template #mail>
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              aria-haspopup="dialog"
+              [disabled]="mailer?.busy()"
+              (click)="mailer?.prepare()"
+            >
+              <erp-action-icon action="mail" />
+              {{ t()('mailSendCustomer') }}
+            </button>
+          </ng-template>
           <erp-action-group class="mt-3 empty:hidden">
             <ng-container [ngTemplateOutlet]="primary" />
             @if (commands.length > 1) {
@@ -364,6 +382,32 @@ type ReadResult =
             <erp-feedback
               [tone]="pdfMessage() === 'busy' ? 'neutral' : 'error'"
               [message]="pdfMessage() ? t()(pdfMessage()!) : ''"
+            />
+          }
+          @if (
+            saved.status === 'confirmed' &&
+            saved.orderNumber &&
+            saved.customer.id
+          ) {
+            <!-- The order confirmation goes to the customer's contact; the
+                 mails about the order show as its conversation. -->
+            <erp-record-mail
+              [record]="{ kind: 'sales-order', id: saved.id }"
+              [number]="saved.orderNumber"
+              [partnerId]="saved.customer.id"
+              [attachmentPath]="orderPdfPath(saved.id)"
+              [showButton]="false"
+              [conversation]="true"
+              purpose="sales"
+              [references]="[
+                {
+                  kind: 'sales-order',
+                  id: saved.id,
+                  number: saved.orderNumber,
+                },
+                { kind: 'partner', id: saved.customer.id },
+              ]"
+              audience="customer"
             />
           }
           <erp-order-remainder [order]="saved" (saved)="retryRead()" />
@@ -546,7 +590,11 @@ type ReadResult =
           saved.status === 'confirmed' && canReadSupply() && saved.line?.id;
           as lineId
         ) {
-          <erp-order-supply [orderId]="saved.id" [lineId]="lineId" />
+          <erp-order-supply
+            [orderId]="saved.id"
+            [lineId]="lineId"
+            [delivery]="lineDelivery(saved, lineId)"
+          />
         }
         <details class="record-provenance">
           <summary>{{ t()('salesOrderId') }}</summary>
@@ -754,6 +802,20 @@ export class SalesOrderDetail {
     return id && this.partnerScope() ? [partnersRoute, id] : null;
   }
   protected readonly canReadSupply = this.api.canReadReservation;
+  /** What Sales says was ordered and shipped on the line. */
+  protected lineDelivery(
+    order: {
+      fulfillment: SalesOrder['fulfillment'];
+      lines: readonly { id?: string; pieces: string }[];
+    },
+    lineId: string,
+  ) {
+    const line = order.fulfillment?.lines.find((row) => row.lineId === lineId);
+    if (line)
+      return { ordered: line.ordered, shipped: line.shipped, open: line.open };
+    const ordered = order.lines.find((row) => row.id === lineId)?.pieces;
+    return ordered ? { ordered, shipped: null, open: null } : null;
+  }
   // Procurement checks both grants again; they only show the section.
   protected readonly canReadPurchasing = computed(() => {
     const held = this.api.grant()?.permissions ?? [];
@@ -877,6 +939,8 @@ export class SalesOrderDetail {
   });
   protected readonly orderEditor = viewChild(SalesOrderActions);
   protected readonly invoicing = viewChild(OrderInvoicing);
+  protected readonly orderMail = viewChild(RecordMail);
+  protected readonly orderPdfPath = salesOrderPdfPath;
   // Sales bills whole delivery notes; it refuses notes already billed.
   protected readonly invoiceable = computed(
     () =>

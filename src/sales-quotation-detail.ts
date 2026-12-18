@@ -591,9 +591,7 @@ export class SalesQuotationDetail {
     const saved = this.quotation();
     if (!saved || this.busy()) return [];
     const writeDraft =
-      this.has(quotationGrants.draft) &&
-      this.api.canReadPartners() &&
-      this.api.canPlan();
+      this.has(quotationGrants.draft) && this.api.canReadPartners();
     const actions: ('edit' | NonNullable<Pending>)[] = [];
     if (saved.status === 'draft') {
       if (writeDraft) actions.push('edit');
