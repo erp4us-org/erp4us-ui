@@ -211,86 +211,16 @@ html.login-pf body#keycloak-bg {
   overflow-wrap: anywhere;
 }
 
-#keycloak-bg .erp-brand__story,
 #keycloak-bg .erp-brand__art {
   display: none;
 }
 
-#keycloak-bg .erp-brand__claim {
-  margin: 0 0 0.5rem;
-  font-size: 1.625rem;
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-}
-
-#keycloak-bg .erp-brand__lead {
-  margin: 0;
-  max-inline-size: 24rem;
-  color: var(--muted);
-}
-
-#keycloak-bg .erp-brand__art {
+#keycloak-bg .erp-brand__art img {
+  display: block;
   inline-size: 100%;
   max-inline-size: 28rem;
   block-size: auto;
-  margin-block-start: auto;
-  color: var(--accent);
-}
-
-.erp-brand__art pattern circle {
-  fill: var(--edge-strong);
-}
-.erp-art__dots {
-  opacity: 0.28;
-}
-.erp-art__line,
-.erp-art__flow,
-.erp-art__record path,
-.erp-art__done path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.erp-art__line {
-  stroke: var(--edge-strong);
-  stroke-width: 2;
-  opacity: 0.55;
-}
-.erp-art__flow {
-  stroke: currentColor;
-  stroke-width: 2.5;
-}
-.erp-art__node rect {
-  fill: var(--surface);
-  stroke: currentColor;
-  stroke-width: 2.5;
-}
-.erp-art__node .erp-art__node--muted {
-  stroke: var(--edge-strong);
-}
-.erp-art__node .erp-art__node--current {
-  fill: currentColor;
-}
-.erp-art__start {
-  fill: currentColor;
-}
-.erp-art__record rect {
-  fill: var(--surface);
-  stroke: var(--edge-strong);
-  stroke-width: 1.5;
-}
-.erp-art__record path {
-  stroke: var(--edge-strong);
-  stroke-width: 6;
-  opacity: 0.4;
-}
-.erp-art__done circle {
-  fill: currentColor;
-}
-.erp-art__done path {
-  stroke: var(--on-accent);
-  stroke-width: 2.5;
+  margin-inline: auto;
 }
 
 /* Form side */
@@ -351,11 +281,15 @@ html.login-pf body#keycloak-bg {
   text-align: start;
 }
 
-#keycloak-bg .erp-help {
+#keycloak-bg :is(.erp-help, .erp-footer) {
   margin: 0;
   padding: 0 2rem 1.75rem;
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+#keycloak-bg .erp-help {
+  padding-block-end: 0.5rem;
 }
 
 #keycloak-bg .instruction {
@@ -676,9 +610,9 @@ html.login-pf body#keycloak-bg {
     border-inline-end: 1px solid var(--edge);
   }
 
-  #keycloak-bg .erp-brand__story,
   #keycloak-bg .erp-brand__art {
     display: block;
+    margin-block: auto;
   }
 
   #keycloak-bg .pf-v5-c-login__main {
@@ -694,8 +628,12 @@ html.login-pf body#keycloak-bg {
     padding: 0 2.5rem 2rem;
   }
 
-  #keycloak-bg .erp-help {
-    padding: 0 2.5rem 2.5rem;
+  #keycloak-bg :is(.erp-help, .erp-footer) {
+    padding-inline: 2.5rem;
+  }
+
+  #keycloak-bg .erp-footer {
+    padding-block-end: 2.5rem;
   }
 }
 
@@ -740,8 +678,12 @@ html.login-pf body#keycloak-bg {
     padding: 0 1.25rem 1.25rem;
   }
 
-  #keycloak-bg .erp-help {
-    padding: 0 1.25rem 1.5rem;
+  #keycloak-bg :is(.erp-help, .erp-footer) {
+    padding-inline: 1.25rem;
+  }
+
+  #keycloak-bg .erp-footer {
+    padding-block-end: 1.5rem;
   }
 }
 

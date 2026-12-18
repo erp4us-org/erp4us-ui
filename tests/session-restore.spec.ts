@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { fixtureAuthorizationRedirect } from './support/fixture-provider';
 import { stubWorkspaceSignIn } from './support/stock-threshold-signin';
 import {
   holdWorkspaceAccessOnLoad,
@@ -72,28 +73,30 @@ test('a reload restores the signed-in session through the provider without stori
   expect(prompts).toEqual([null, 'none']);
 });
 
-test('an ended provider session returns to the page signed out without retrying', async ({
+test('an ended provider session goes straight to the login form and back to the page', async ({
   page,
 }) => {
   const prompts: (string | null)[] = [];
   await signIn(page, prompts);
   await page.unroute(authorize);
-  await page.route(authorize, (route) => {
-    const request = new URL(route.request().url());
-    const callback = new URL('/auth/callback', 'http://127.0.0.1:4200');
-    callback.searchParams.set('state', request.searchParams.get('state') ?? '');
-    callback.searchParams.set('error', 'login_required');
-    return route.fulfill({ status: 302, headers: { location: callback.href } });
-  });
+  // No provider session any more: silent requests fail, the form signs in.
+  await page.route(authorize, (route) =>
+    route.fulfill({
+      status: 302,
+      headers: {
+        location: fixtureAuthorizationRedirect(
+          route.request().url(),
+          'http://127.0.0.1:4200/auth/callback',
+          'synthetic-stock-code',
+        ),
+      },
+    }),
+  );
   await page.goto(destination);
   await expect(page).toHaveURL(destination);
+  await expect(personalSettings(page)).toHaveAccessibleName(
+    'Personal settings · Robin Example',
+  );
   await expect(page.getByText('Sign-in failed')).toHaveCount(0);
-  await expect(personalSettings(page)).toHaveAccessibleName(
-    'Personal settings',
-  );
-  await page.reload();
-  await expect(personalSettings(page)).toHaveAccessibleName(
-    'Personal settings',
-  );
-  expect(prompts).toEqual([null, 'none']);
+  expect(prompts).toEqual([null, 'none', null]);
 });

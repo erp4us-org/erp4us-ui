@@ -86,6 +86,7 @@ const narrowScreen = '(max-width: 760px)';
   host: {
     '(document:keydown)': 'identity.onActivity($event)',
     '(document:pointerdown)': 'identity.onActivity($event)',
+    '(document:visibilitychange)': 'identity.onActivity($event)',
   },
   imports: [
     SystemBanner,

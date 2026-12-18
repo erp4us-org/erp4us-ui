@@ -13,16 +13,19 @@ For the installed defaults see [Platform](https://github.com/erp4us-org/erp4us-p
 | `user-profile-commons.ftl` | `keycloak.v2/login/user-profile-commons.ftl` (`d6ec4de6…6500`) | The same association for profile fields; error state on the wrapper. |
 | `login-config-totp.ftl` | `keycloak.v2/login/login-config-totp.ftl` (`182a0e44…be1d`) | Labels point to `totp` and `userLabel` instead of `form-vertical-name`; error association. |
 | `login-page-expired.ftl` | `base/login/login-page-expired.ftl` (`df4e9795…078c`) | The same restart and continue URLs as two labelled actions. |
-| `footer.ftl` | replaces the empty `keycloak.v2` footer hook | Help hint on the first sign-in step. |
-| `erp4us-brand.ftl` | new | Branding settings, allowlists, brand panel and inline illustration. |
+| `footer.ftl` | replaces the empty `keycloak.v2` footer hook | Help hint on the first sign-in step; documentation link on every page. |
+| `erp4us-brand.ftl` | new | Branding settings, allowlists, brand panel and process illustration. |
 | `messages/messages_{en,de}.properties` | new | ERP4US wording; all other keys stay Keycloak's. |
 | `resources/css/erp4us.css` | new | Workspace light/dark tokens, layout and component styles. There is deliberately no accent setting: the sign-in uses the Workspace teal in light and dark. |
 | `resources/img/erp4us-symbol.svg`, `favicon.svg` | copies of `public/brand/symbol.svg` and `favicon.svg` at UI `22dd1d3c` (unchanged since `dc079c44`); identical to `erp4us-v1/…/erp4us-symbol.svg` | Logo and favicon. |
+| `resources/img/process-flow.svg`, `process-flow-still.svg` | identical to Platform's `erp4us-v1/…/process-flow*.svg` | Process illustration (animated, and the still frame for `prefers-reduced-motion`). |
 | `resources/fonts/*.woff2`, `LICENSE-*.txt` | `@fontsource/inter` 5.3.0 (latin 400/600/700) and `@fontsource/jetbrains-mono` 5.3.0 (latin 400), the Workspace's own subsets; SIL OFL 1.1 | Self-hosted fonts. |
 
-The illustration is original inline SVG in `erp4us-brand.ftl` (Apache-2.0
-like this repository); it takes the accent through `currentColor` and is
-`aria-hidden`. The upstream checksums refer to
+The illustration shows quotation, order, purchase, goods receipt, shipment
+and invoice as Lucide icons (ISC) without labels; SMIL moves the steps and
+their lines slowly between three layouts. Its colors follow
+`prefers-color-scheme` inside the SVG; a `<picture>` source serves the still
+frame under `prefers-reduced-motion`. It is decorative (`alt=""`). The upstream checksums refer to
 `org.keycloak.keycloak-themes-26.8.2.jar` (sha256 `b62c7f90…0911647`) from
 the image used for the rehearsal.
 
@@ -85,8 +88,7 @@ appear only when the realm enables them.
 ## Content Security Policy
 
 All theme resources are served by Keycloak from `/resources/…`: one
-stylesheet, four WOFF2 fonts, two SVGs. The illustration is inline SVG
-markup; there are no inline `style` attributes, no new scripts and no
+stylesheet, four WOFF2 fonts, four SVGs. There are no inline `style` attributes, no new scripts and no
 external URLs or CDNs. Keycloak's default `frame-src 'self';
 frame-ancestors 'self'; object-src 'none';` is unaffected. A stricter policy
 needs `font-src 'self'`, `style-src 'self'`, `img-src 'self' data:` (the
@@ -131,8 +133,9 @@ on loopback only:
 To reuse Platform's harness, point it at `erp4us` and update its theme
 assertions: the header text is `erp4us` plus the optional installation name;
 `--accent` is `#216f76` light and `#62b5ba` dark (instead of `--erp-primary`);
-the illustration is the inline `.erp-brand__art`, shown from 60rem and hidden
-on phones; the loaded assets are `erp4us-symbol.svg` and the fonts. The UI
+the illustration is `.erp-brand__art`, shown from 60rem and hidden
+on phones; the loaded assets are `erp4us-symbol.svg`, `process-flow.svg` and
+the fonts. The UI
 rehearsal behind the [evidence](../ui-evidence/keycloak-theme/README.md)
 covered every item except the Workspace callback.
 
