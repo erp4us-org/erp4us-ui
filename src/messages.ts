@@ -898,6 +898,7 @@ const en = {
   noPlanningGrant:
     'Sign in with permission to view manufacturing plans in this organization.',
   planningProduct: 'Article and revision',
+  salesArticleVersion: 'Article and version',
   planningPieces: 'Pieces',
   calculatePlan: 'Calculate gross needs',
   structure: 'Bill of materials',
@@ -2440,6 +2441,7 @@ const de: typeof en = {
   noPlanningGrant:
     'Melde dich mit Leseberechtigung für die Fertigungsplanung dieser Organisation an.',
   planningProduct: 'Artikel und Revision',
+  salesArticleVersion: 'Artikel und Version',
   planningPieces: 'Stück',
   calculatePlan: 'Bruttobedarf berechnen',
   structure: 'Stückliste',

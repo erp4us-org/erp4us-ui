@@ -397,7 +397,7 @@ type ReadResult =
             <dl
               class="m-0 grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dt]:text-muted-foreground"
             >
-              <dt>{{ t()('planningProduct') }}</dt>
+              <dt>{{ t()('salesArticleVersion') }}</dt>
               <dd>
                 @if (line.name) {
                   {{ line.name }}
@@ -577,7 +577,7 @@ export class SalesOrderDetail {
     return [
       {
         key: 'product',
-        label: t('planningProduct'),
+        label: t('salesArticleVersion'),
         header: true,
         sort: (line) => line.name ?? line.sku,
       },

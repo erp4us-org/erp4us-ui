@@ -144,6 +144,7 @@ interface PartRow {
               [hideCaption]="true"
               [rows]="partRows(record.value.current, 'current')"
               [columns]="partColumns()"
+              [phoneSort]="false"
               [emptyText]="t()('unitNoParts')"
               key="key"
             />
@@ -159,6 +160,7 @@ interface PartRow {
               [hideCaption]="true"
               [rows]="partRows(record.value.delivered, 'delivered')"
               [columns]="partColumns()"
+              [phoneSort]="false"
               [emptyText]="t()('unitNoParts')"
               key="key"
             />
