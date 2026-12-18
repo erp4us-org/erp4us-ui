@@ -53,6 +53,10 @@ import { supplyDe, supplyEn } from './supply-messages';
 import { measuredDe, measuredEn } from './measured-definition-messages';
 import { salesOrderDe, salesOrderEn } from './sales-order-messages';
 import { salesInvoiceDe, salesInvoiceEn } from './sales-invoice-messages';
+import {
+  supplierInvoiceDe,
+  supplierInvoiceEn,
+} from './supplier-invoice-messages';
 import { releaseUpdateDe, releaseUpdateEn } from './release-update-messages';
 import { mailDe, mailEn } from './mail-messages';
 import { articleVersionDe, articleVersionEn } from './article-version-messages';
@@ -110,6 +114,7 @@ const en = {
   ...measuredEn,
   ...salesOrderEn,
   ...salesInvoiceEn,
+  ...supplierInvoiceEn,
   ...orderPurchasingEn,
   ...releaseUpdateEn,
   ...mailEn,
@@ -1624,6 +1629,7 @@ const de: typeof en = {
   ...measuredDe,
   ...salesOrderDe,
   ...salesInvoiceDe,
+  ...supplierInvoiceDe,
   ...orderPurchasingDe,
   ...releaseUpdateDe,
   ...mailDe,

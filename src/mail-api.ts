@@ -241,13 +241,39 @@ export async function removeMailSettings(
 }
 export type MailCheck = { ok: boolean; error: string | null };
 
+export type MailAttachment = NonNullable<ReturnType<typeof decodeAttachment>>;
+function decodeAttachment(value: unknown) {
+  if (
+    !object(value) ||
+    !text(value['file_name'], 1000) ||
+    !text(value['media_type'], 255) ||
+    typeof value['size_bytes'] !== 'number' ||
+    !Number.isSafeInteger(value['size_bytes']) ||
+    value['size_bytes'] < 0 ||
+    (value['status'] !== undefined &&
+      !['accepted', 'skipped'].includes(value['status'] as string)) ||
+    (value['kind'] !== undefined && !text(value['kind'], 40)) ||
+    (value['reason'] !== undefined && !text(value['reason']))
+  )
+    return null;
+  return {
+    fileName: value['file_name'],
+    mediaType: value['media_type'],
+    size: value['size_bytes'] as number,
+    status: (value['status'] as 'accepted' | 'skipped' | undefined) ?? null,
+    kind: (value['kind'] as string | undefined) ?? null,
+    reason: (value['reason'] as string | undefined) ?? null,
+  };
+}
+
+export type MailState = 'received' | 'skipped' | 'sending' | 'sent' | 'failed';
 export type Mail = NonNullable<ReturnType<typeof decodeMail>>;
 function decodeMail(value: unknown) {
   if (
     !object(value) ||
     !text(value['id'], 64) ||
     !['inbound', 'outbound'].includes(value['direction'] as string) ||
-    !['received', 'sending', 'sent', 'failed'].includes(
+    !['received', 'skipped', 'sending', 'sent', 'failed'].includes(
       value['state'] as string,
     ) ||
     !text(value['from'], 320) ||
@@ -256,19 +282,30 @@ function decodeMail(value: unknown) {
     !text(value['subject'], 1000) ||
     !optional(value['error'], text) ||
     !instant(value['created_at']) ||
-    !optional(value['sent_at'], instant)
+    !optional(value['sent_at'], instant) ||
+    (value['reason'] !== undefined && !text(value['reason'])) ||
+    // At most 16 KiB of text; characters may take several bytes.
+    (value['text'] !== undefined && !text(value['text'], 16384))
   )
     return null;
+  const attachments = Array.isArray(value['attachments'])
+    ? value['attachments'].slice(0, 100).map(decodeAttachment)
+    : [];
+  if (!attachments.every(Boolean)) return null;
   return {
     id: value['id'],
     direction: value['direction'] as 'inbound' | 'outbound',
-    state: value['state'] as 'received' | 'sending' | 'sent' | 'failed',
+    state: value['state'] as MailState,
     from: value['from'],
     to: value['to'] as string[],
     subject: value['subject'],
     error: value['error'] as string | null,
     createdAt: value['created_at'],
     sentAt: value['sent_at'] as string | null,
+    size: typeof value['size_bytes'] === 'number' ? value['size_bytes'] : null,
+    attachments: attachments as MailAttachment[],
+    reason: (value['reason'] as string | undefined) ?? null,
+    text: (value['text'] as string | undefined) ?? null,
   };
 }
 
@@ -323,6 +360,47 @@ export function listMail(
     return items.every(Boolean) ? (items as Mail[]) : null;
   });
 }
+
+export const inboundMailRoute = '/documents/mail';
+export const inboundMailPageSize = 50;
+
+/** Received mail, newest first; `before` is the last item's created_at. */
+export function listInboundMail(
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  before?: string,
+) {
+  const query = new URLSearchParams({
+    direction: 'inbound',
+    limit: String(inboundMailPageSize),
+  });
+  if (before) query.set('before', before);
+  return ownerRead(
+    `${root}/mail?${query}`,
+    { headers, signal, limit: 2 * 1024 * 1024 },
+    (body) => {
+      if (!object(body) || !Array.isArray(body['items'])) return null;
+      const items = body['items'].slice(0, 100).map(decodeMail);
+      return items.every(Boolean) ? (items as Mail[]) : null;
+    },
+  );
+}
+
+/** One stored message with its plain text. */
+export function readMail(
+  id: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+) {
+  return ownerRead(
+    `${root}/mail/${encodeURIComponent(id)}`,
+    { headers, signal, limit: 256 * 1024 },
+    decodeMail,
+  );
+}
+
+export const mailAttachmentPath = (id: string, index: number) =>
+  `${root}/mail/${encodeURIComponent(id)}/attachments/${index}`;
 
 /** A printable record that can be mailed with its owner's PDF. */
 export type MailRecord = {

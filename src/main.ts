@@ -48,7 +48,7 @@ import { stockRunGrants, stockRunsRoute } from './stock-run-api';
 import { supplierQuoteRoute } from './supplier-quote-api';
 import { issuedPurchaseRoute } from './purchase-batch-api';
 import { purchaseDirectoryRoute } from './purchase-directory-api';
-import { mailGrants, mailRoute } from './mail-api';
+import { inboundMailRoute, mailGrants, mailRoute } from './mail-api';
 import {
   orderPurchasingGrants,
   reorderRoute,
@@ -99,6 +99,17 @@ import { SalesQuotationGuide, SalesQuotations } from './sales-quotations';
 import { SalesInvoiceGuide, SalesInvoices } from './sales-invoices';
 import { SalesInvoiceDetail } from './sales-invoice-detail';
 import { invoiceGrants, salesInvoicesRoute } from './sales-invoice-api';
+import {
+  supplierInvoiceGrants,
+  supplierInvoicesRoute,
+} from './supplier-invoice-api';
+import { SupplierInvoiceGuide, SupplierInvoices } from './supplier-invoices';
+import { SupplierInvoiceDetail } from './supplier-invoice-detail';
+import {
+  InboundMail,
+  InboundMailDetail,
+  InboundMailGuide,
+} from './inbound-mail';
 import { SalesQuotationDetail } from './sales-quotation-detail';
 import { quotationGrants, salesQuotationsRoute } from './sales-quotation-api';
 import { salesAllocationSegment, salesOrdersRoute } from './sales-api';
@@ -301,6 +312,12 @@ const registration: ShellRegistration = {
               permissions: [purchaseOrderRead],
             },
             {
+              id: 'supplier-invoices',
+              label: 'supplierInvoiceList',
+              route: supplierInvoicesRoute,
+              permissions: [supplierInvoiceGrants.read],
+            },
+            {
               id: 'reorder',
               label: 'reorder',
               route: reorderRoute,
@@ -385,7 +402,26 @@ const registration: ShellRegistration = {
       label: 'documentsDirectory',
       icon: LucideFiles,
       route: documentsRoute,
-      groups: [],
+      groups: [
+        {
+          id: 'documents-area',
+          label: 'documentsDirectory',
+          entries: [
+            {
+              id: 'documents-directory',
+              label: 'documentsDirectory',
+              route: documentsRoute,
+              permissions: [documentGrants.read, documentGrants.directory],
+            },
+            {
+              id: 'inbound-mail',
+              label: 'inboundMail',
+              route: inboundMailRoute,
+              permissions: [mailGrants.read],
+            },
+          ],
+        },
+      ],
       permissions: [documentGrants.read, documentGrants.directory],
     },
     {
@@ -527,6 +563,16 @@ const registration: ShellRegistration = {
       component: SalesInvoiceGuide,
     },
     {
+      id: 'supplier-invoice-guide',
+      title: 'supplierInvoiceGuide',
+      component: SupplierInvoiceGuide,
+    },
+    {
+      id: 'inbound-mail-guide',
+      title: 'inboundMailGuide',
+      component: InboundMailGuide,
+    },
+    {
       id: 'material-plan-guide',
       title: 'materialPlanGuide',
       component: MaterialPlanGuide,
@@ -654,6 +700,26 @@ const routes: Routes = [
     loadComponent: () =>
       import('./stock-order').then((page) => page.StockOrder),
     data: { module: 'procurement' },
+  },
+  {
+    path: supplierInvoicesRoute.slice(1),
+    component: SupplierInvoices,
+    data: { module: 'procurement', panel: 'supplier-invoice-guide' },
+  },
+  {
+    path: `${supplierInvoicesRoute.slice(1)}/:invoiceId`,
+    component: SupplierInvoiceDetail,
+    data: { module: 'procurement', panel: 'supplier-invoice-guide' },
+  },
+  {
+    path: inboundMailRoute.slice(1),
+    component: InboundMail,
+    data: { module: 'documents', panel: 'inbound-mail-guide' },
+  },
+  {
+    path: `${inboundMailRoute.slice(1)}/:mailId`,
+    component: InboundMailDetail,
+    data: { module: 'documents', panel: 'inbound-mail-guide' },
   },
   {
     path: documentsRoute.slice(1),

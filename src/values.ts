@@ -121,6 +121,13 @@ export const statuses = {
     overdue: { label: 'invoiceStatusOverdue', tone: 'error' },
     paid: { label: 'invoiceStatusPaid', tone: 'success' },
   },
+  supplierInvoice: {
+    matched: { label: 'siStatusMatched', tone: 'neutral' },
+    exception: { label: 'siStatusException', tone: 'warning' },
+    approved: { label: 'siStatusApproved', tone: 'success' },
+    disputed: { label: 'siStatusDisputed', tone: 'error' },
+    paid: { label: 'siStatusPaid', tone: 'success' },
+  },
   purchaseOrder: {
     draft: { label: 'orderPurchasingDraft', tone: 'neutral' },
     issued: { label: 'orderPurchasingIssued', tone: 'success' },

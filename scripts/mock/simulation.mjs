@@ -1,4 +1,8 @@
 import { createMailScenario, mailPermission } from './mail.mjs';
+import {
+  createSupplierInvoiceScenario,
+  supplierInvoicePermission,
+} from './supplier-invoices.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { articleAnswer } from '../../tests/fixtures/assistant-evidence.mjs';
@@ -370,6 +374,12 @@ function initialScenario(mode) {
               ? withPermissions([classificationRead])
               : session,
     mail: createMailScenario(new Date().toISOString().slice(0, 10)),
+    supplierInvoices: createSupplierInvoiceScenario(
+      new Date().toISOString().slice(0, 10),
+      supplier,
+      multiLineOrder.lines[0],
+      session,
+    ),
     orderPurchasing: createOrderPurchasingScenario(
       multiLineOrder,
       supplier,
@@ -909,7 +919,55 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
       return scoped(mailAccess, async () => {
         const body = get ? undefined : await json(request);
         const result = activeScenario.mail(method, path, query, body);
+        if (result.file) {
+          response.writeHead(200, {
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Erp4us-Simulation': 'novamotion',
+            'Content-Type': result.file.type,
+            'Content-Disposition': `attachment; filename="${result.file.name}"`,
+          });
+          return response.end(result.file.body);
+        }
         return send(response, result.status, result.json);
+      });
+    const supplierInvoiceAccess = supplierInvoicePermission(method, path);
+    if (
+      supplierInvoiceAccess &&
+      activeMode !== 'empty' &&
+      grant.tenant_id === tenant
+    )
+      return scoped(supplierInvoiceAccess, async () => {
+        const file = activeScenario.supplierInvoices.original(path);
+        if (get && file) {
+          response.writeHead(200, {
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Erp4us-Simulation': 'novamotion',
+            'Content-Type': file.type,
+            'Content-Disposition': `attachment; filename="${file.name}"`,
+          });
+          return response.end(file.body);
+        }
+        const upload =
+          method === 'POST' && path === '/v1/procurement/supplier-invoices';
+        const body = get
+          ? undefined
+          : upload
+            ? await readBody(request, 2 * 1024 * 1024)
+            : await json(request);
+        const result = activeScenario.supplierInvoices.handle(
+          method,
+          path,
+          query,
+          body,
+        );
+        return send(
+          response,
+          result.status,
+          result.json,
+          result.problem ? { 'Content-Type': 'application/problem+json' } : {},
+        );
       });
     if (path === '/v1/documents' || path.startsWith('/v1/documents/'))
       return simulateDocuments(activeScenario.documents, {

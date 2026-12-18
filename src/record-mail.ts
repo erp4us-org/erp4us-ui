@@ -179,6 +179,7 @@ export class RecordMail {
   );
   protected readonly stateLabel = {
     received: 'mailReceived',
+    skipped: 'mailSkipped',
     sending: 'mailSending',
     sent: 'mailSent',
     failed: 'mailFailed',

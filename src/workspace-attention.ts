@@ -40,6 +40,11 @@ import {
   salesInvoicesRoute,
 } from './sales-invoice-api';
 import { pendingUpdates, ServiceReleases } from './service-releases-api';
+import {
+  readSupplierInvoiceAttention,
+  supplierInvoiceGrants,
+  supplierInvoicesRoute,
+} from './supplier-invoice-api';
 
 /** One count that needs attention, linked to the list that shows it. */
 export type TodayItem = {
@@ -51,7 +56,8 @@ export type TodayItem = {
   route: string;
   query: Record<string, string>;
 };
-type Source = 'purchasing' | 'reorder' | 'quotations' | 'invoices';
+type Source =
+  'purchasing' | 'supplierInvoices' | 'reorder' | 'quotations' | 'invoices';
 type Read = OwnerRead<TodayItem[]>;
 
 const views = ['overdue', 'unconfirmed'] as const;
@@ -232,6 +238,7 @@ export class WorkspaceAttentionFeed {
       this.identity.available()?.workspaceAttention
     )
       sources.push('purchasing');
+    if (this.has(supplierInvoiceGrants.read)) sources.push('supplierInvoices');
     if (
       this.has(
         orderPurchasingGrants.read,
@@ -392,6 +399,43 @@ export class WorkspaceAttentionFeed {
           tone: 'warning',
           route: purchaseDirectoryRoute,
           query: { ...query, view: 'unconfirmed' },
+        });
+      return { kind: 'ok', value: items };
+    }
+    if (source === 'supplierInvoices') {
+      const read = await readSupplierInvoiceAttention(headers, signal);
+      if (read.kind !== 'ok') return read;
+      const { toCheck, exceptions, overdue } = read.value;
+      const items: TodayItem[] = [];
+      if (toCheck)
+        items.push({
+          key: 'supplier-invoices-to-check',
+          icon: 'invoice',
+          count: toCheck,
+          label: 'attentionSupplierInvoicesToCheck',
+          tone: 'info',
+          route: supplierInvoicesRoute,
+          query: { ...query, view: 'to-check' },
+        });
+      if (exceptions)
+        items.push({
+          key: 'supplier-invoice-exceptions',
+          icon: 'warning',
+          count: exceptions,
+          label: 'attentionSupplierInvoiceExceptions',
+          tone: 'warning',
+          route: supplierInvoicesRoute,
+          query: { ...query, view: 'exception' },
+        });
+      if (overdue)
+        items.push({
+          key: 'supplier-invoices-overdue',
+          icon: 'late',
+          count: overdue,
+          label: 'attentionSupplierInvoicesOverdue',
+          tone: 'error',
+          route: supplierInvoicesRoute,
+          query: { ...query, view: 'overdue' },
         });
       return { kind: 'ok', value: items };
     }

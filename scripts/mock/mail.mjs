@@ -19,25 +19,149 @@ export function mailPermission(method, path) {
   return null;
 }
 
+const mailId = (number) =>
+  `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
+const inbound = (number, from, subject, time, extra) => ({
+  id: mailId(number),
+  direction: 'inbound',
+  state: 'received',
+  message_id: `<m${number}@${from.split('@')[1]}>`,
+  from,
+  to: ['purchasing@novamotion.example'],
+  subject,
+  attachments: [],
+  about: null,
+  command_id: null,
+  size_bytes: 18240,
+  attempts: 0,
+  error: null,
+  created_at: time,
+  sent_at: null,
+  ...extra,
+});
+const kept = (file_name, kind, media_type, size_bytes) => ({
+  file_name,
+  media_type,
+  size_bytes,
+  document_id: null,
+  version: null,
+  status: 'accepted',
+  kind,
+  sha256: file_name.length.toString(16).padStart(64, '0'),
+});
+const skipped = (file_name, media_type, size_bytes, reason) => ({
+  file_name,
+  media_type,
+  size_bytes,
+  document_id: null,
+  version: null,
+  status: 'skipped',
+  reason,
+});
+
 export function createMailScenario(today) {
+  const day = (days, time) =>
+    `${new Date(Date.parse(`${today}T00:00:00Z`) + days * 864e5)
+      .toISOString()
+      .slice(0, 10)}T${time}Z`;
+  // Received mail (erp4us#812): e-invoices, a skipped archive and a mail
+  // over the size limit. The text is the sender's, shown as plain text.
   const mail = [
-    {
-      id: '00000000-0000-4000-8000-000000007001',
-      direction: 'inbound',
-      state: 'received',
-      message_id: '<offer-77@vectordrive.example>',
-      from: 'einkauf@vectordrive.example',
-      to: ['purchasing@novamotion.example'],
-      subject: 'Order confirmation AB-2291',
-      attachments: [],
-      about: null,
-      command_id: null,
-      size_bytes: 4120,
-      attempts: 0,
-      error: null,
-      created_at: `${today}T07:42:00Z`,
-      sent_at: null,
-    },
+    inbound(
+      7003,
+      'rechnung@vectordrive.example',
+      'Invoice VD-RE-24903',
+      day(0, '08:41:00'),
+      {
+        attachments: [
+          kept('VD-RE-24903.xml', 'e_invoice', 'application/xml', 9420),
+          kept('Delivery-note-LS-55187.pdf', 'pdf', 'application/pdf', 61204),
+        ],
+        text: 'Hello,\n\nplease find attached our invoice VD-RE-24903 for purchase order PO-00000801 (end plates, second delivery) and the delivery note.\n\nKind regards\nVectorDrive Components GmbH\nAccounts receivable',
+      },
+    ),
+    inbound(
+      7004,
+      'j.weber@vectordrive.example',
+      'Drawings for the new end plate',
+      day(0, '08:12:00'),
+      {
+        size_bytes: 2412880,
+        attachments: [
+          skipped(
+            'drawings-endplate-rev-C.zip',
+            'application/zip',
+            2380112,
+            'archives are not processed',
+          ),
+          kept('endplate-photo.png', 'png', 'image/png', 30120),
+        ],
+        text: 'Hi,\n\nthe drawings for revision C are in the archive. A photo of the first sample is attached as well.\n\nBest regards\nJonas Weber',
+      },
+    ),
+    inbound(
+      7002,
+      'rechnung@vectordrive.example',
+      'Invoice VD-RE-24877',
+      day(0, '07:55:00'),
+      {
+        attachments: [
+          kept('VD-RE-24877.xml', 'e_invoice', 'application/xml', 9184),
+        ],
+        text: 'Hello,\n\nplease find attached our invoice VD-RE-24877.\n\nKind regards\nVectorDrive Components GmbH',
+      },
+    ),
+    inbound(
+      7001,
+      'einkauf@vectordrive.example',
+      'Order confirmation AB-2291',
+      day(0, '07:42:00'),
+      {
+        size_bytes: 4120,
+        text: 'Hello,\n\nwe confirm your order. Delivery as requested.\n\nKind regards',
+      },
+    ),
+    inbound(
+      7005,
+      'scans@print-shop.example',
+      'Scanned catalogue (all pages)',
+      day(-1, '16:03:00'),
+      {
+        state: 'skipped',
+        size_bytes: 41943040,
+        reason: 'the mail is larger than the 25 MB limit',
+      },
+    ),
+    inbound(
+      7007,
+      'rechnung@vectordrive.example',
+      'Invoice VD-RE-24811 (copy)',
+      day(-1, '10:20:00'),
+      {
+        attachments: [
+          kept('VD-RE-24811-copy.xml', 'e_invoice', 'application/xml', 9188),
+        ],
+        text: 'Hello,\n\nas requested, a copy of invoice VD-RE-24811.\n\nKind regards',
+      },
+    ),
+    inbound(
+      7006,
+      'buchhaltung@kessler-industrie.example',
+      'Rechnung KI-2026-0417',
+      day(-8, '09:02:00'),
+      {
+        attachments: [
+          kept('KI-2026-0417.xml', 'e_invoice', 'application/xml', 7730),
+          skipped(
+            'AGB-2026.docx',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            48211,
+            'Word documents are not processed',
+          ),
+        ],
+        text: 'Guten Tag,\n\nanbei unsere Rechnung KI-2026-0417.\n\nMit freundlichen Grüßen\nKessler Industriebedarf GmbH',
+      },
+    ),
   ];
   const mailbox = {
     configured: true,
@@ -162,18 +286,45 @@ export function createMailScenario(today) {
     if (method === 'GET' && path === '/v1/documents/mail') {
       const address = query.get('address')?.toLowerCase();
       const about = query.get('about');
+      const direction = query.get('direction');
+      const before = query.get('before');
       return {
         status: 200,
         json: {
-          items: mail.filter(
-            (entry) =>
-              (!address ||
-                entry.from === address ||
-                entry.to.includes(address)) &&
-              (!about ||
-                (entry.about &&
-                  `${entry.about.kind}:${entry.about.id}` === about)),
-          ),
+          items: mail
+            .filter(
+              (entry) =>
+                (!direction || entry.direction === direction) &&
+                (!before || entry.created_at < before) &&
+                (!address ||
+                  entry.from === address ||
+                  entry.to.includes(address)) &&
+                (!about ||
+                  (entry.about &&
+                    `${entry.about.kind}:${entry.about.id}` === about)),
+            )
+            .map(({ text: _text, ...entry }) => entry),
+        },
+      };
+    }
+    const one =
+      /^\/v1\/documents\/mail\/([^/]+)(?:\/attachments\/(\d+))?$/.exec(path);
+    if (method === 'GET' && one) {
+      const found = mail.find((entry) => entry.id === one[1]);
+      if (!found) return { status: 404, json: { error: 'not_found' } };
+      if (one[2] === undefined) return { status: 200, json: found };
+      const attachment = found.attachments[Number(one[2])];
+      if (attachment?.status !== 'accepted' || found.direction !== 'inbound')
+        return { status: 404, json: { error: 'not_found' } };
+      return {
+        status: 200,
+        file: {
+          name: attachment.file_name,
+          type: attachment.media_type,
+          body:
+            attachment.kind === 'e_invoice'
+              ? `<?xml version="1.0" encoding="UTF-8"?>\n<!-- Synthetic e-invoice ${attachment.file_name} -->\n`
+              : `Synthetic attachment ${attachment.file_name}\n`,
         },
       };
     }
