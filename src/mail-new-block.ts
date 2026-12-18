@@ -285,6 +285,11 @@ export class MailNewBlock {
             ? { route: [inboundMailRoute, mail.id], queryParams: scope }
             : null,
       },
+      {
+        key: 'summary',
+        label: t('mwSummary'),
+        value: (mail) => mail.analysis?.summary ?? '',
+      },
       { key: 'sender', label: t('mwSender'), summary: 'reference' },
       {
         key: 'age',

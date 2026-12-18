@@ -205,6 +205,18 @@ export function decodeWorkMail(value: unknown) {
         .map((entry) => oneOf(entry, mailPurposes))
         .filter((entry): entry is MailPurpose => !!entry)
     : [];
+  const rawAnalysis = value['analysis'];
+  const analysis = object(rawAnalysis)
+    ? {
+        type: text(rawAnalysis['type'], 40) ? rawAnalysis['type'] : 'other',
+        step: text(rawAnalysis['step'], 40) ? rawAnalysis['step'] : null,
+        summary: text(rawAnalysis['summary'], 240)
+          ? rawAnalysis['summary']
+          : null,
+        source:
+          oneOf(rawAnalysis['source'], ['rules', 'model'] as const) ?? 'rules',
+      }
+    : null;
   const handoffs = Array.isArray(value['handoffs'])
     ? value['handoffs'].filter(object).map((entry) => ({
         state: text(entry['state'], 20) ? entry['state'] : 'pending',
@@ -242,6 +254,7 @@ export function decodeWorkMail(value: unknown) {
     history,
     trash,
     handoffs,
+    analysis,
   };
 }
 
@@ -780,15 +793,25 @@ export const mailRecords = (mail: WorkMail) =>
       !!ref.id && (recordKinds as readonly string[]).includes(ref.kind),
   );
 
-// Documents has no mail type yet (the analysis comes later): a delivery
-// note is told from a confirmation only by the words in its subject or
-// attachment names. Everything else follows the purpose and the record.
+// Documents' analysis names the step (documents-v1 1.10). It is used when
+// that step's list reads the mail's purpose; otherwise, and for mail
+// without an analysis, the step follows the purpose, the record and the
+// words of the subject or attachment names.
+const mailSteps: readonly MailStep[] = [
+  'quotations',
+  'sales-orders',
+  'purchase-orders',
+  'supplier-invoices',
+  'goods-receipts',
+];
 const deliveryWords =
   /lieferschein|delivery note|versandavis|versandanzeige|shipping notice|despatch|dispatch advice/i;
 
 /** The one step whose "new by mail" list shows this mail, if any. */
 export function mailStep(mail: WorkMail): MailStep | null {
   const purpose = mail.work?.purpose;
+  const analysed = oneOf(mail.analysis?.step, mailSteps);
+  if (analysed && stepPurpose[analysed] === purpose) return analysed;
   const kinds = new Set(mailRecords(mail).map((ref) => ref.kind));
   if (purpose === 'invoices_in' || kinds.has('supplier-invoice'))
     return 'supplier-invoices';
