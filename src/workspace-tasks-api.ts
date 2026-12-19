@@ -73,7 +73,7 @@ function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function text(value: unknown): OwnerText | null {
+export function ownerText(value: unknown): OwnerText | null {
   if (!object(value)) return null;
   const { key, params, text } = value;
   if (typeof key !== 'string' || typeof text !== 'string' || !object(params))
@@ -108,8 +108,8 @@ function decodeTask(value: unknown): WorkTask | null {
         (taken['name'] !== undefined && typeof taken['name'] !== 'string')))
   )
     return null;
-  const heading = text(title);
-  const line = detail === undefined ? undefined : text(detail);
+  const heading = ownerText(title);
+  const line = detail === undefined ? undefined : ownerText(detail);
   if (!heading || line === null) return null;
   return {
     id,

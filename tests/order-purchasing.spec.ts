@@ -1017,7 +1017,11 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
   );
   await mail.getByRole('button', { name: 'Send mail' }).click();
   await expect(mail).toHaveCount(0);
-  await expect(created).toContainText('Sent to orders@drive-works.example.');
+  await expect(
+    page
+      .locator('[data-sonner-toast]')
+      .filter({ hasText: 'Sent to orders@drive-works.example.' }),
+  ).toBeVisible();
   expect(posts.map((post) => post.path)).toEqual([
     '/v1/procurement/reorder-purchase-orders',
     `/v1/procurement/order-purchase-orders/${draft.purchase_order_id}/issue`,

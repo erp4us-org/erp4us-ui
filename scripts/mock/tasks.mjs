@@ -5,7 +5,26 @@
 // `shared: false` is the solo company: everything open is simply "mine".
 // `shared: true` gives sales and purchasing a colleague each, with take-overs
 // and absence. Names are synthetic.
+import { createHash } from 'node:crypto';
+
 const sharedAreas = new Set(['sales', 'purchasing']);
+
+// A stable id per occurrence, as Registry hashes what happened.
+const noticeId = (...parts) => {
+  const hex = createHash('sha256').update(parts.join('|')).digest('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+};
+const fill = (text, params) =>
+  text.replace(/\{(\w+)\}/g, (_, name) => params[name] ?? '');
+const notice = (code, category, severity, occurredAt, params, text, rest) => ({
+  id: noticeId(code, rest.record.id, occurredAt),
+  code,
+  category,
+  severity,
+  occurredAt,
+  title: { key: `notification.${code}`, params, text: fill(text, params) },
+  ...rest,
+});
 
 const item = (kind, record, area, params, text, extra = {}) => ({
   id: `${kind}:${record.id}`,
@@ -216,7 +235,90 @@ export function createTaskScenario({ shared, me, colleagues }) {
     takeOvers.set('pending-exception', { ...second, at });
   }
 
+  // Notifications (registry-workspace-notifications-v1 1.1, include=all),
+  // derived like Registry from the same sections; the order's severity
+  // change and the export run have fixed synthetic times.
+  const started = Date.now();
+  const ago = (hours) => new Date(started - hours * 3600_000).toISOString();
+  function notices(sources) {
+    const current = sections(sources);
+    const found = [];
+    for (const entry of current.others)
+      found.push(
+        notice(
+          'task.taken-over',
+          'task',
+          'info',
+          entry.taken_over_by.at,
+          { person: entry.taken_over_by.name ?? '' },
+          '{person} took over a task of your area',
+          { detail: entry.title, record: entry.record },
+        ),
+      );
+    const all = [...current.mine, ...current.unowned, ...current.others];
+    for (const [index, entry] of all.entries()) {
+      const order = {
+        'sales-order-blocked': ['sales-order.blocked', 'is blocked'],
+        'sales-order-at-risk': ['sales-order.at-risk', 'is at risk'],
+      }[entry.kind];
+      if (order)
+        found.push(
+          notice(
+            order[0],
+            'business-alert',
+            'warning',
+            ago(5 + index),
+            {
+              order: entry.title.params.order,
+              customer: entry.title.params.customer,
+            },
+            `Order {order} of {customer} ${order[1]}`,
+            {
+              ...(entry.detail ? { detail: entry.detail } : {}),
+              record: entry.record,
+            },
+          ),
+        );
+      if (entry.kind === 'mail-new' && entry.severity !== 'info')
+        found.push(
+          notice(
+            'mail.high-priority',
+            'task',
+            'warning',
+            entry.since ?? ago(1),
+            {
+              from: entry.title.params.from,
+              subject: entry.title.params.subject,
+            },
+            'High-priority mail from {from}: {subject}',
+            {
+              ...(entry.detail ? { detail: entry.detail } : {}),
+              record: entry.record,
+            },
+          ),
+        );
+    }
+    found.push(
+      notice(
+        'export.finished',
+        'business-event',
+        'info',
+        ago(2),
+        { from: '2026-11-01', to: '2026-11-30', invoices: '14' },
+        'The export of {invoices} invoices from {from} to {to} is ready',
+        {
+          record: {
+            kind: 'sales-invoice-export',
+            id: '00000000-0000-4000-8000-000000000519',
+          },
+        },
+      ),
+    );
+    return found;
+  }
+
   return {
+    notices,
     /** Who took over the current step of a record, for boards and files. */
     assignee(record) {
       if (!shared) return undefined;

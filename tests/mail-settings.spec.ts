@@ -48,6 +48,10 @@ test('fixture: an administrator tests, switches off and adds mailboxes', async (
     'their mail goes through the general mailbox: Service.',
   );
   await expect(main).not.toContainText('password');
+  // A failing mailbox is a persistent page problem: a spartan alert on top.
+  await expect(
+    main.getByRole('alert').filter({ hasText: 'Mail is not being fetched' }),
+  ).toContainText('The last check of Einkauf failed.');
 
   await buying
     .getByRole('button', { name: 'Test connection: Einkauf' })
@@ -74,7 +78,11 @@ test('fixture: an administrator tests, switches off and adds mailboxes', async (
   await inbox.getByLabel('Password').fill('synthetic-secret');
   await dialog.getByRole('button', { name: 'Save mailbox' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(main).toContainText('The mailbox was saved.');
+  await expect(
+    page
+      .locator('[data-sonner-toast]')
+      .filter({ hasText: 'The mailbox was saved.' }),
+  ).toBeVisible();
   await expect(
     list.getByRole('row', { name: /service@novamotion\.example/ }),
   ).toContainText('Service');
@@ -138,4 +146,51 @@ test('fixture: mailboxes from the mail file are shown, not edited', async ({
   await expect(main.getByRole('button', { name: /^Edit/ })).toHaveCount(0);
   await expect(main.getByRole('button', { name: /^Delete/ })).toHaveCount(0);
   expect(unexpected).toEqual([]);
+});
+
+test('fixture: a failed action shows an error toast whose details open the notification popup', async ({
+  page,
+  baseURL,
+}) => {
+  const mail = createMailScenario(new Date().toISOString().slice(0, 10));
+  await openFixtureWorkspace(
+    page,
+    baseURL,
+    [
+      'documents.mail.read',
+      'documents.mail.configure',
+      'documents.mailbox.manage',
+    ],
+    (route, url) => {
+      const method = route.request().method();
+      if (!mailPermission(method, url.pathname)) return undefined;
+      if (url.pathname.endsWith('/disable'))
+        return route.fulfill({ status: 503 });
+      const body =
+        method === 'GET' ? undefined : route.request().postDataJSON();
+      const result = mail(method, url.pathname, url.searchParams, body);
+      return route.fulfill({ status: result.status, json: result.json });
+    },
+  );
+  await visit(page, '/administration/mail');
+  const main = page.getByRole('main');
+  await main
+    .getByRole('row', { name: /vertrieb@novamotion\.example/ })
+    .getByRole('button', { name: 'Switch off: Vertrieb' })
+    .click();
+  const toast = page.locator('[data-sonner-toast][data-type="error"]');
+  await expect(toast).toContainText('That did not work. Try again.');
+  await toast.getByRole('button', { name: 'Details' }).click();
+  const popup = page.getByRole('dialog', { name: 'Notifications' });
+  const todo = popup.getByRole('region', { name: 'To do · 1' });
+  await expect(todo).toContainText('That did not work. Try again.');
+  await expect(
+    todo.getByRole('button', { name: 'Mark as done' }),
+  ).toBeFocused();
+  await todo.getByRole('button', { name: 'Mark as done' }).click();
+  await expect(popup.getByRole('region', { name: 'Done · 1' })).toContainText(
+    'That did not work. Try again.',
+  );
+  await page.keyboard.press('Escape');
+  await expect(popup).toBeHidden();
 });

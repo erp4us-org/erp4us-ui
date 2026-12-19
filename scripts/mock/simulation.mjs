@@ -63,7 +63,8 @@ import {
   extraOrders,
   frozen,
   multiLineOrder,
-  notification,
+  notifications,
+  initialNotificationStates,
   orderNumber,
   organization,
   partners,
@@ -499,7 +500,12 @@ function initialScenario(mode) {
     stockCorrections: null,
     releaseStock:
       mode === 'article-versions' ? releaseStock(articleVersions) : null,
-    notificationState: 'unread',
+    notificationStates: new Map(
+      notifications.map(({ id }, index) => [
+        id,
+        initialNotificationStates[index],
+      ]),
+    ),
     listPreferences: new Map(),
     ranking: searchRanking(),
     modelPolicy: initialModelPolicy(mode),
@@ -753,6 +759,34 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         });
         return response.end(boardRead.pdf);
       });
+    // The owners' open work the person may read (tasks and notifications).
+    const workSources = () => {
+      const empty = activeMode === 'empty' || grant.tenant_id !== tenant;
+      return empty
+        ? {}
+        : {
+            board: allowed('sales.order.read')
+              ? activeScenario.orderBoard.handle(
+                  '/v1/sales/board/sales-order',
+                  new URLSearchParams(),
+                ).json
+              : null,
+            mails: allowed('documents.mail.process')
+              ? activeScenario.mail(
+                  'GET',
+                  '/v1/documents/mail/work',
+                  new URLSearchParams({ state: 'new', limit: '50' }),
+                )?.json
+              : null,
+            invoices: allowed('procurement.supplier-invoice.read')
+              ? activeScenario.supplierInvoices.handle(
+                  'GET',
+                  '/v1/procurement/supplier-invoices',
+                  new URLSearchParams(),
+                ).json
+              : null,
+          };
+    };
     // Tasks, take-over and absence (erp4us#826), derived from the owners'
     // lists the person may read.
     if (
@@ -762,32 +796,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
     )
       return scoped([], async () => {
         const body = method === 'PUT' ? await json(request) : undefined;
-        const empty = activeMode === 'empty' || grant.tenant_id !== tenant;
-        const sources = () =>
-          empty
-            ? {}
-            : {
-                board: allowed('sales.order.read')
-                  ? activeScenario.orderBoard.handle(
-                      '/v1/sales/board/sales-order',
-                      new URLSearchParams(),
-                    ).json
-                  : null,
-                mails: allowed('documents.mail.process')
-                  ? activeScenario.mail(
-                      'GET',
-                      '/v1/documents/mail/work',
-                      new URLSearchParams({ state: 'new', limit: '50' }),
-                    )?.json
-                  : null,
-                invoices: allowed('procurement.supplier-invoice.read')
-                  ? activeScenario.supplierInvoices.handle(
-                      'GET',
-                      '/v1/procurement/supplier-invoices',
-                      new URLSearchParams(),
-                    ).json
-                  : null,
-              };
+        const sources = () => workSources();
         const result = activeScenario.tasks.handle(
           method,
           path,
@@ -2090,11 +2099,24 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         activeMode === 'empty' ? missing() : reply(frozen),
       );
     if (get && [notificationPath, `${notificationPath}/count`].includes(path)) {
-      return scoped([planRead, 'manufacturing.plan.read'], () => {
+      // include=all (contract 1.1): every member gets what is derived from
+      // the open work of their areas; shortages stay permission-bound.
+      const all = query.get('include') === 'all';
+      const shortages = allowed(planRead) && allowed('manufacturing.plan.read');
+      return scoped(all ? [] : [planRead, 'manufacturing.plan.read'], () => {
+        const states = activeScenario.notificationStates;
         const entries =
           activeMode === 'empty'
             ? []
-            : [{ ...notification, state: activeScenario.notificationState }];
+            : [
+                ...(shortages ? notifications : []),
+                ...(all ? activeScenario.tasks.notices(workSources()) : []),
+              ]
+                .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+                .map((entry) => ({
+                  ...entry,
+                  state: states.get(entry.id) ?? 'unread',
+                }));
         return reply(
           path === notificationPath
             ? { items: entries, nextCursor: null }
@@ -2107,17 +2129,22 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         );
       });
     }
-    if (
-      method === 'PUT' &&
-      path === `${notificationPath}/${notification.id}/state`
-    )
-      return scoped([planRead, 'manufacturing.plan.read'], async () => {
-        if (activeMode === 'empty') return missing();
+    const notificationState = new RegExp(
+      `^${notificationPath}/([0-9a-f-]{36})/state$`,
+    ).exec(path);
+    if (method === 'PUT' && notificationState)
+      return scoped([], async () => {
+        const id = notificationState[1];
+        const known = [
+          ...notifications,
+          ...activeScenario.tasks.notices(workSources()),
+        ].some((entry) => entry.id === id);
+        if (activeMode === 'empty' || !known) return missing();
         const body = await json(request);
         if (!['read', 'acknowledged'].includes(body?.state))
           return reject(422, 'invalid_notification_state');
-        if (activeScenario.notificationState !== 'acknowledged')
-          activeScenario.notificationState = body.state;
+        const states = activeScenario.notificationStates;
+        if (states.get(id) !== 'acknowledged') states.set(id, body.state);
         return send(response, 204);
       });
     if (get && path === modelStatusPath)

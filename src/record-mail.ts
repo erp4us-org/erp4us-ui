@@ -37,6 +37,7 @@ import { readPartner } from './partner-api';
 import { readInvoiceXml } from './sales-invoice-api';
 import { versionAttachments } from './article-versions-api';
 import { Preferences } from './preferences';
+import { Toasts } from './toasts';
 import { Feedback } from './ui';
 import { Values } from './values';
 
@@ -338,6 +339,7 @@ export class RecordMail {
   protected readonly subject = new FormControl('', { nonNullable: true });
   protected readonly text = new FormControl('', { nonNullable: true });
   readonly busy = signal(false);
+  private readonly toasts = inject(Toasts);
   private readonly notice = signal<{
     key: Message;
     tone: 'neutral' | 'error';
@@ -553,11 +555,10 @@ export class RecordMail {
       this.retry = null;
       this.dialog()?.close();
       this.draft.set(null);
-      this.notice.set({
-        key: 'mailSentTo',
-        tone: 'neutral',
-        values: { to: mail.to.join(', ') },
-      });
+      this.notice.set(null);
+      this.toasts.success(
+        this.t()('mailSentTo').replace('{to}', mail.to.join(', ')),
+      );
     }
     this.history.update((list) =>
       [mail, ...list.filter((entry) => entry.id !== mail.id)].slice(0, 3),

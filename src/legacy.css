@@ -20,6 +20,10 @@ app-root {
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
 }
+/* The toaster places its own list; it takes no grid row. */
+app-root > hlm-toaster {
+  position: fixed;
+}
 app-root.provider-unreachable > :not(.provider-unreachable-page) {
   display: none !important;
 }

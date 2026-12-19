@@ -14,7 +14,7 @@ import { BrowserIdentity } from './browser-identity';
 import { BuildDetails } from './build-details';
 import { Preferences } from './preferences';
 import { recordReturnTarget } from './record-links';
-import { WorkspaceNotificationInbox } from './workspace-notification-inbox';
+import { WorkspaceNotificationCenter } from './workspace-notification-center';
 import { WorkspaceNotifications } from './workspace-notifications';
 
 @Component({
@@ -27,7 +27,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
     LucideLogIn,
     LucideRotateCw,
     LucideTriangleAlert,
-    WorkspaceNotificationInbox,
+    WorkspaceNotificationCenter,
     BuildDetails,
   ],
   template: `
@@ -124,8 +124,9 @@ import { WorkspaceNotifications } from './workspace-notifications';
         aria-haspopup="dialog"
         aria-controls="workspace-notifications"
         aria-describedby="workspace-notification-count"
+        aria-keyshortcuts="Alt+N"
         [title]="countLabel()"
-        (click)="openNotifications(drawer)"
+        (click)="openNotifications()"
         (keydown.escape)="closeDetails(detailsToggle)"
       >
         <erp-action-icon action="notifications" />
@@ -136,27 +137,7 @@ import { WorkspaceNotifications } from './workspace-notifications';
       </button>
       <span id="workspace-notification-count">{{ countLabel() }}</span>
     </div>
-    <dialog
-      #drawer
-      id="workspace-notifications"
-      aria-labelledby="workspace-notifications-title"
-      (cancel)="inboxOpen.set(false)"
-    >
-      <div class="panel-heading">
-        <h2 id="workspace-notifications-title">
-          {{ t()('shellNotifications') }}
-        </h2>
-        <button type="button" autofocus (click)="closeNotifications(drawer)">
-          <erp-action-icon action="cancel" />
-          {{ t()('shellClose') }}
-        </button>
-      </div>
-      @if (inboxOpen()) {
-        <erp-workspace-notification-inbox
-          (evidenceOpened)="closeNotifications(drawer)"
-        />
-      }
-    </dialog>
+    <erp-workspace-notification-center />
   `,
   styles: `
     .status-metadata,
@@ -193,25 +174,6 @@ import { WorkspaceNotifications } from './workspace-notifications';
 
     .relay-warning {
       color: var(--warning);
-    }
-
-    dialog {
-      inset: 0 0 0 auto;
-      margin: 0;
-      inline-size: min(100%, 28rem);
-      max-inline-size: 100%;
-      block-size: 100%;
-      max-block-size: 100%;
-      background: var(--surface);
-      color: var(--ink);
-      border: 0;
-      border-inline-start: var(--border-width) solid var(--edge-strong);
-      padding: var(--space-4);
-      font-size: 1rem;
-    }
-
-    dialog::backdrop {
-      background: color-mix(in srgb, var(--bg) 75%, transparent);
     }
 
     .mobile-status {
@@ -327,7 +289,6 @@ export class WorkspaceStatus {
     }
   });
   readonly detailsOpen = signal(false);
-  protected readonly inboxOpen = signal(false);
   readonly healthLabel = this.health.label;
   readonly relayStale = computed(() => {
     const state = this.health.state();
@@ -343,14 +304,7 @@ export class WorkspaceStatus {
     toggle.focus();
   }
 
-  protected openNotifications(drawer: HTMLDialogElement): void {
-    this.notifications.refreshCount();
-    this.inboxOpen.set(true);
-    drawer.showModal();
-  }
-
-  protected closeNotifications(drawer: HTMLDialogElement): void {
-    this.inboxOpen.set(false);
-    drawer.close();
+  protected openNotifications(): void {
+    this.notifications.open();
   }
 }

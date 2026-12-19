@@ -13,8 +13,21 @@ import {
   type NotificationCount,
 } from './workspace-notifications-api';
 
+/** A failure of the user's own action in this browser tab, until marked done. */
+export interface SessionNotice {
+  id: string;
+  message: string;
+  detail: string;
+  occurredAt: string;
+  done: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class WorkspaceNotifications {
+  /** Open requests for the notification popup, optionally at one entry. */
+  readonly openRequest = signal<{ focus: string | null } | null>(null);
+  readonly session = signal<readonly SessionNotice[]>([]);
+
   private readonly api = inject(ArticleApi);
   private readonly identity = inject(BrowserIdentity);
   readonly access = computed(() => {
@@ -22,8 +35,8 @@ export class WorkspaceNotifications {
       return { kind: 'disabled' } as const;
     if (!this.api.signedIn()) return { kind: 'unknown' } as const;
     const grant = this.api.grant();
-    if (!grant || !this.api.canExplainMaterialShortages())
-      return { kind: 'denied' } as const;
+    // Every company member has an inbox; the owner filters what each may see.
+    if (!grant) return { kind: 'denied' } as const;
     return {
       kind: 'allowed',
       grant,
@@ -71,6 +84,25 @@ export class WorkspaceNotifications {
           this.result.set(result);
       });
     });
+  }
+
+  open(focus: string | null = null): void {
+    this.openRequest.set({ focus });
+  }
+
+  recordError(message: string, detail = ''): string {
+    const id = `session-${crypto.randomUUID()}`;
+    const occurredAt = new Date().toISOString();
+    this.session.update((list) =>
+      [{ id, message, detail, occurredAt, done: false }, ...list].slice(0, 20),
+    );
+    return id;
+  }
+
+  markSessionDone(id: string): void {
+    this.session.update((list) =>
+      list.map((item) => (item.id === id ? { ...item, done: true } : item)),
+    );
   }
 
   refreshCount(): void {

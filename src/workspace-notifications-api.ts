@@ -6,18 +6,39 @@ import {
   type PlanSelection,
 } from './material-shortages-api';
 import { receiptId } from './purchase-receipt-api';
+import type { OwnerText } from './record-file-api';
+import type { Severity } from './severity';
+import { ownerText, type TaskRecord } from './workspace-tasks-api';
 
 const inboxPath = '/v1/workspace/notifications';
 const pageSize = 25;
 
 export type NotificationUpdate = 'read' | 'acknowledged';
-export interface WorkspaceNotification {
+type NotificationState = 'unread' | NotificationUpdate;
+/** Inventory's frozen material shortage (contract 1.0). */
+export interface ShortageNotification {
+  kind: 'shortage';
   id: string;
+  severity: Severity;
   occurredAt: string;
   uncoveredMaterials: number;
   evidence: PlanSelection;
-  state: 'unread' | NotificationUpdate;
+  state: NotificationState;
 }
+/** What the Workspace derives from the open work of the actor's areas
+ * (contract 1.1, include=all). Unknown codes show the owner's English. */
+export interface RecordNotification {
+  kind: 'record';
+  id: string;
+  code: string;
+  severity: Severity;
+  occurredAt: string;
+  title: OwnerText;
+  detail?: OwnerText;
+  record: TaskRecord;
+  state: NotificationState;
+}
+export type WorkspaceNotification = ShortageNotification | RecordNotification;
 
 export type NotificationReadError = { kind: 'denied' | 'unavailable' };
 export type NotificationCount =
@@ -75,7 +96,7 @@ export async function readNotificationCount(
 ): Promise<NotificationCount> {
   try {
     const response = await notificationRequest(
-      `${inboxPath}/count`,
+      `${inboxPath}/count?include=all`,
       headers,
       signal,
     );
@@ -96,8 +117,55 @@ export async function readNotificationCount(
   return { kind: 'unavailable' };
 }
 
+const states: readonly unknown[] = ['unread', 'read', 'acknowledged'];
+const severities: readonly unknown[] = ['info', 'success', 'warning', 'error'];
+
+function decodeRecordNotification(
+  value: Record<string, unknown>,
+): RecordNotification {
+  const { id, code, severity, occurredAt, record, state } = value;
+  const title = ownerText(value['title']);
+  const detail =
+    value['detail'] === undefined || value['detail'] === null
+      ? undefined
+      : ownerText(value['detail']);
+  if (
+    !receiptId(id) ||
+    typeof code !== 'string' ||
+    !timestamp(occurredAt) ||
+    !title ||
+    detail === null ||
+    !object(record) ||
+    typeof record['kind'] !== 'string' ||
+    !receiptId(record['id']) ||
+    (record['number'] !== undefined && typeof record['number'] !== 'string') ||
+    !states.includes(state)
+  )
+    throw new Error('Invalid Workspace notification');
+  return {
+    kind: 'record',
+    id,
+    code,
+    // A severity this UI does not know yet reads as info.
+    severity: severities.includes(severity) ? (severity as Severity) : 'info',
+    occurredAt,
+    title,
+    ...(detail ? { detail } : {}),
+    record: {
+      kind: record['kind'],
+      id: record['id'],
+      ...(typeof record['number'] === 'string'
+        ? { number: record['number'] }
+        : {}),
+    },
+    state: state as NotificationState,
+  };
+}
+
 function decodeNotification(value: unknown): WorkspaceNotification {
   if (!object(value)) throw new Error('Invalid Workspace notification');
+  if (value['code'] !== 'inventory.material-shortage')
+    return decodeRecordNotification(value);
   const { id, occurredAt, parameters, evidence, state } = value;
   if (
     !receiptId(id) ||
@@ -121,7 +189,9 @@ function decodeNotification(value: unknown): WorkspaceNotification {
   if (!plan || evidence['path'] !== frozenShortagesPath(plan))
     throw new Error('Invalid frozen evidence reference');
   return {
+    kind: 'shortage',
     id,
+    severity: 'warning',
     occurredAt,
     uncoveredMaterials: parameters['uncoveredMaterials'],
     evidence: plan,
@@ -134,7 +204,10 @@ export async function readNotificationPage(
   signal: AbortSignal,
   cursor: string | null,
 ): Promise<NotificationPage> {
-  const query = new URLSearchParams({ limit: String(pageSize) });
+  const query = new URLSearchParams({
+    limit: String(pageSize),
+    include: 'all',
+  });
   if (cursor !== null) query.set('cursor', cursor);
   try {
     const response = await notificationRequest(
