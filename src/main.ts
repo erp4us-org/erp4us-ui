@@ -32,6 +32,7 @@ import {
   LucideFactory,
   LucideLayoutDashboard,
   LucideShoppingCart,
+  LucideWallet,
   LucideFiles,
   LucideWarehouse,
 } from '@lucide/angular';
@@ -97,6 +98,14 @@ import {
 import { SalesOrders } from './sales-orders';
 import { SalesQuotationGuide, SalesQuotations } from './sales-quotations';
 import { SalesInvoiceGuide, SalesInvoices } from './sales-invoices';
+import { OpenItems, OpenItemsGuide } from './open-items';
+import {
+  exportGrants,
+  openItemGrants,
+  openItemsRoute,
+  taxAdvisorExportRoute,
+} from './open-items-api';
+import { TaxAdvisorExport, TaxAdvisorExportGuide } from './tax-advisor-export';
 import { SalesInvoiceDetail } from './sales-invoice-detail';
 import { invoiceGrants, salesInvoicesRoute } from './sales-invoice-api';
 import {
@@ -353,6 +362,40 @@ const registration: ShellRegistration = {
       ],
       permissions: [purchaseOrderRead],
     },
+    // No ledger (ROADMAP #804): receivables and payables from the invoices,
+    // and the export for the tax advisor.
+    {
+      schemaVersion: 1,
+      id: 'finance',
+      section: 'operations',
+      label: 'financeModule',
+      icon: LucideWallet,
+      route: openItemsRoute,
+      groups: [
+        {
+          id: 'finance-area',
+          label: 'financeArea',
+          entries: [
+            {
+              id: 'open-items',
+              label: 'openItemsTitle',
+              route: openItemsRoute,
+              anyPermission: [
+                openItemGrants.receivable,
+                openItemGrants.payable,
+              ],
+            },
+            {
+              id: 'tax-advisor-export',
+              label: 'taxExportTitle',
+              route: taxAdvisorExportRoute,
+              anyPermission: [exportGrants.receivable, exportGrants.payable],
+            },
+          ],
+        },
+      ],
+      anyPermission: [openItemGrants.receivable, openItemGrants.payable],
+    },
     {
       schemaVersion: 1,
       id: 'inventory',
@@ -573,6 +616,16 @@ const registration: ShellRegistration = {
       component: SalesInvoiceGuide,
     },
     {
+      id: 'open-items-guide',
+      title: 'openItemsGuide',
+      component: OpenItemsGuide,
+    },
+    {
+      id: 'tax-advisor-export-guide',
+      title: 'taxExportGuide',
+      component: TaxAdvisorExportGuide,
+    },
+    {
       id: 'supplier-invoice-guide',
       title: 'supplierInvoiceGuide',
       component: SupplierInvoiceGuide,
@@ -654,6 +707,7 @@ const registration: ShellRegistration = {
       'manufacturing',
       'administration',
       'sales',
+      'finance',
       'documents',
     ]),
     enabled: new Set([
@@ -664,6 +718,7 @@ const registration: ShellRegistration = {
       'manufacturing',
       'administration',
       'sales',
+      'finance',
       'documents',
     ]),
     permissions: new Set(),
@@ -1054,6 +1109,16 @@ const routes: Routes = [
     path: salesQuotationsRoute.slice(1),
     component: SalesQuotations,
     data: { module: 'sales', panel: 'sales-quotation-guide' },
+  },
+  {
+    path: openItemsRoute.slice(1),
+    component: OpenItems,
+    data: { module: 'finance', panel: 'open-items-guide' },
+  },
+  {
+    path: taxAdvisorExportRoute.slice(1),
+    component: TaxAdvisorExport,
+    data: { module: 'finance', panel: 'tax-advisor-export-guide' },
   },
   {
     path: salesInvoicesRoute.slice(1),

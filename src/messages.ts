@@ -55,6 +55,7 @@ import { salesOrderDe, salesOrderEn } from './sales-order-messages';
 import { recordFileDe, recordFileEn } from './record-file-messages';
 import { workspaceTasksDe, workspaceTasksEn } from './workspace-tasks-messages';
 import { salesInvoiceDe, salesInvoiceEn } from './sales-invoice-messages';
+import { openItemsDe, openItemsEn } from './open-items-messages';
 import {
   supplierInvoiceDe,
   supplierInvoiceEn,
@@ -120,6 +121,7 @@ const en = {
   ...workspaceTasksEn,
   ...salesInvoiceEn,
   ...supplierInvoiceEn,
+  ...openItemsEn,
   ...orderPurchasingEn,
   ...releaseUpdateEn,
   ...mailEn,
@@ -1638,6 +1640,7 @@ const de: typeof en = {
   ...workspaceTasksDe,
   ...salesInvoiceDe,
   ...supplierInvoiceDe,
+  ...openItemsDe,
   ...orderPurchasingDe,
   ...releaseUpdateDe,
   ...mailDe,
