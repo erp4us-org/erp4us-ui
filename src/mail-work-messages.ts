@@ -156,6 +156,9 @@ export const mailWorkEn = {
   mbEnable: 'Switch on',
   mbDisable: 'Switch off',
   mbSwitched: 'Saved.',
+  mbPollFailingTitle: 'Mail is not being fetched',
+  mbPollFailing:
+    'The last check of {mailboxes} failed. Check the server and access data below.',
   mbTest: 'Test connection',
   mbTestResult: '{name} – receiving: {imap}; sending: {smtp}.',
   mbTestOk: 'works',
@@ -363,6 +366,9 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mbEnable: 'Einschalten',
   mbDisable: 'Ausschalten',
   mbSwitched: 'Gespeichert.',
+  mbPollFailingTitle: 'Mail wird nicht abgerufen',
+  mbPollFailing:
+    'Die letzte Prüfung von {mailboxes} ist fehlgeschlagen. Prüfen Sie Server und Zugangsdaten unten.',
   mbTest: 'Verbindung testen',
   mbTestResult: '{name} – Empfang: {imap}; Versand: {smtp}.',
   mbTestOk: 'funktioniert',

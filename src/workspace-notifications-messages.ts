@@ -1,4 +1,10 @@
 export const notificationsEn = {
+  notifyTodo: 'To do',
+  notifyInfo: 'Info',
+  notifyDone: 'Done',
+  notifyMore: 'Show more',
+  notifyPersonal: 'Read and done apply to you only.',
+  notifyDetails: 'Details',
   notificationsUnknown: 'Sign in to check notifications',
   notificationsDisabled: 'Notifications disabled',
   notificationsDenied: 'Notifications access denied',
@@ -6,26 +12,20 @@ export const notificationsEn = {
   notificationsUnavailable: 'Notifications unavailable',
   notificationsUnreadCount: '{count} unread',
   notificationsLimitedCount: '{count} unread (latest 1,000)',
-  notificationsPersonalState:
-    'Reading or acknowledging an alert updates your notifications only. The shortage itself is unchanged.',
   notificationsRefresh: 'Refresh notifications',
   notificationsLoadingPage: 'Loading notifications',
   notificationsEmpty: 'No retained notifications in this scope.',
-  notificationsEmptyPage: 'No retained notifications on this page.',
   notificationsShortage: 'Material shortage',
   notificationsOneMaterial: '{count} uncovered material in the saved plan.',
   notificationsManyMaterials: '{count} uncovered materials in the saved plan.',
   notificationsUnread: 'Unread',
   notificationsRead: 'Read',
-  notificationsAcknowledged: 'Acknowledged',
-  notificationsEvidence: 'Open frozen shortage evidence',
+  notificationsAcknowledged: 'Done',
   notificationsMarkRead: 'Mark as read',
-  notificationsAcknowledge: 'Acknowledge',
-  notificationsPrevious: 'Previous page',
-  notificationsNext: 'Next page',
+  notificationsAcknowledge: 'Mark as done',
   notificationsSaving: 'Saving your notification status',
   notificationsReadSaved: 'Marked as read for you.',
-  notificationsAckSaved: 'Acknowledged for you.',
+  notificationsAckSaved: 'Marked as done for you.',
   notificationsActionDenied:
     'You do not have access to update this notification.',
   notificationsActionMissing: 'This notification is no longer available.',
@@ -34,6 +34,12 @@ export const notificationsEn = {
 };
 
 export const notificationsDe: typeof notificationsEn = {
+  notifyTodo: 'Zu erledigen',
+  notifyInfo: 'Info',
+  notifyDone: 'Erledigt',
+  notifyMore: 'Weitere anzeigen',
+  notifyPersonal: 'Gelesen und Erledigt gelten nur für Sie.',
+  notifyDetails: 'Details',
   notificationsUnknown: 'Zum Prüfen der Benachrichtigungen anmelden',
   notificationsDisabled: 'Benachrichtigungen deaktiviert',
   notificationsDenied: 'Kein Zugriff auf die Benachrichtigungen',
@@ -41,14 +47,10 @@ export const notificationsDe: typeof notificationsEn = {
   notificationsUnavailable: 'Benachrichtigungen nicht verfügbar',
   notificationsUnreadCount: '{count} ungelesen',
   notificationsLimitedCount: '{count} ungelesen (letzte 1.000)',
-  notificationsPersonalState:
-    'Lesen oder Quittieren ändert nur Ihre Benachrichtigungen. Der Materialengpass bleibt unverändert.',
   notificationsRefresh: 'Benachrichtigungen aktualisieren',
   notificationsLoadingPage: 'Benachrichtigungen werden geladen',
   notificationsEmpty:
     'Keine gespeicherten Benachrichtigungen in diesem Bereich.',
-  notificationsEmptyPage:
-    'Keine gespeicherten Benachrichtigungen auf dieser Seite.',
   notificationsShortage: 'Materialengpass',
   notificationsOneMaterial:
     '{count} Material im gespeicherten Plan ist nicht gedeckt.',
@@ -56,15 +58,12 @@ export const notificationsDe: typeof notificationsEn = {
     '{count} Materialien im gespeicherten Plan sind nicht gedeckt.',
   notificationsUnread: 'Ungelesen',
   notificationsRead: 'Gelesen',
-  notificationsAcknowledged: 'Quittiert',
-  notificationsEvidence: 'Gespeicherten Engpassnachweis öffnen',
+  notificationsAcknowledged: 'Erledigt',
   notificationsMarkRead: 'Als gelesen markieren',
-  notificationsAcknowledge: 'Quittieren',
-  notificationsPrevious: 'Vorherige Seite',
-  notificationsNext: 'Nächste Seite',
+  notificationsAcknowledge: 'Als erledigt markieren',
   notificationsSaving: 'Ihr Benachrichtigungsstatus wird gespeichert',
   notificationsReadSaved: 'Für Sie als gelesen markiert.',
-  notificationsAckSaved: 'Für Sie quittiert.',
+  notificationsAckSaved: 'Für Sie als erledigt markiert.',
   notificationsActionDenied:
     'Sie dürfen diese Benachrichtigung nicht aktualisieren.',
   notificationsActionMissing:

@@ -72,6 +72,8 @@ import { stockThresholdRoute } from './stock-threshold-api';
 import { WorkspaceGoalInput } from './workspace-goal-input';
 import { WorkspaceGoalNavigation } from './workspace-goal-navigation';
 import { WorkspaceStatus } from './workspace-status';
+import { HlmToaster } from '@spartan-ng/helm/sonner';
+import { toasterStyle, toastOptions } from './severity';
 import { SystemBanner } from './system-banner';
 import { recordReturnTarget } from './record-links';
 import { extendedSearchRoute } from './workspace-search-state';
@@ -94,6 +96,7 @@ const narrowScreen = '(max-width: 760px)';
   },
   imports: [
     HlmButton,
+    HlmToaster,
     SystemBanner,
     RouterLink,
     RouterOutlet,
@@ -132,6 +135,8 @@ export class Shell {
   protected readonly page = inject(PageCrumbs).current;
   readonly loopback = this.registration.localSetup;
   readonly simulatedWorkspace = simulatedWorkspace;
+  protected readonly toasterStyle = toasterStyle;
+  protected readonly toastOptions = toastOptions;
   readonly t = this.prefs.t;
   readonly api = inject(ArticleApi);
   readonly identity = inject(BrowserIdentity);

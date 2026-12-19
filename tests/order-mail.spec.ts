@@ -246,7 +246,11 @@ test('fixture: a shipped order reads as fulfilled and sends its confirmation and
   );
   await dialog.getByRole('button', { name: 'Send mail' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(main).toContainText('Sent to mara.lind@atlas.example.');
+  await expect(
+    page
+      .locator('[data-sonner-toast]')
+      .filter({ hasText: 'Sent to mara.lind@atlas.example.' }),
+  ).toBeVisible();
   const record = { kind: 'sales-order', id: orderId };
   expect(sent).toHaveLength(1);
   expect(sent[0]).toMatchObject({

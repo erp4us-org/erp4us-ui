@@ -6,6 +6,7 @@ import {
   type PlanSelection,
 } from './material-shortages-api';
 import { receiptId } from './purchase-receipt-api';
+import type { Severity } from './severity';
 
 const inboxPath = '/v1/workspace/notifications';
 const pageSize = 25;
@@ -13,6 +14,7 @@ const pageSize = 25;
 export type NotificationUpdate = 'read' | 'acknowledged';
 export interface WorkspaceNotification {
   id: string;
+  severity: Severity;
   occurredAt: string;
   uncoveredMaterials: number;
   evidence: PlanSelection;
@@ -122,6 +124,7 @@ function decodeNotification(value: unknown): WorkspaceNotification {
     throw new Error('Invalid frozen evidence reference');
   return {
     id,
+    severity: 'warning',
     occurredAt,
     uncoveredMaterials: parameters['uncoveredMaterials'],
     evidence: plan,

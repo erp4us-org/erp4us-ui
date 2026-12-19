@@ -63,7 +63,8 @@ import {
   extraOrders,
   frozen,
   multiLineOrder,
-  notification,
+  notifications,
+  initialNotificationStates,
   orderNumber,
   organization,
   partners,
@@ -499,7 +500,12 @@ function initialScenario(mode) {
     stockCorrections: null,
     releaseStock:
       mode === 'article-versions' ? releaseStock(articleVersions) : null,
-    notificationState: 'unread',
+    notificationStates: new Map(
+      notifications.map(({ id }, index) => [
+        id,
+        initialNotificationStates[index],
+      ]),
+    ),
     listPreferences: new Map(),
     ranking: searchRanking(),
     modelPolicy: initialModelPolicy(mode),
@@ -2094,7 +2100,10 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         const entries =
           activeMode === 'empty'
             ? []
-            : [{ ...notification, state: activeScenario.notificationState }];
+            : notifications.map((entry) => ({
+                ...entry,
+                state: activeScenario.notificationStates.get(entry.id),
+              }));
         return reply(
           path === notificationPath
             ? { items: entries, nextCursor: null }
@@ -2107,17 +2116,18 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         );
       });
     }
-    if (
-      method === 'PUT' &&
-      path === `${notificationPath}/${notification.id}/state`
-    )
+    const notificationState = notifications.find(
+      ({ id }) => path === `${notificationPath}/${id}/state`,
+    );
+    if (method === 'PUT' && notificationState)
       return scoped([planRead, 'manufacturing.plan.read'], async () => {
         if (activeMode === 'empty') return missing();
         const body = await json(request);
         if (!['read', 'acknowledged'].includes(body?.state))
           return reject(422, 'invalid_notification_state');
-        if (activeScenario.notificationState !== 'acknowledged')
-          activeScenario.notificationState = body.state;
+        const states = activeScenario.notificationStates;
+        if (states.get(notificationState.id) !== 'acknowledged')
+          states.set(notificationState.id, body.state);
         return send(response, 204);
       });
     if (get && path === modelStatusPath)

@@ -398,6 +398,13 @@
 @if (!narrow()) {
   <ng-container [ngTemplateOutlet]="statusBar" />
 }
+<hlm-toaster
+  closeButton
+  [theme]="prefs.theme()"
+  [style]="toasterStyle"
+  [toastOptions]="toastOptions"
+  [offset]="narrow() ? '16px' : '56px'"
+/>
 @if (identity.unreachable()) {
   <main class="provider-unreachable-page">
     <img src="/brand/symbol.svg" alt="" width="34" height="34" />

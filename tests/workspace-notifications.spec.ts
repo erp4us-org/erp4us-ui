@@ -82,6 +82,8 @@ const toggle = (page: Page) =>
   });
 const drawer = (page: Page) =>
   page.getByRole('dialog', { name: /^(Notifications|Benachrichtigungen)$/ });
+const entry = (page: Page, title = /^(Material shortage|Materialengpass)/) =>
+  drawer(page).getByRole('link', { name: title });
 
 test('fixture: opens frozen evidence and changes only the signed-in actor’s notification state', async ({
   page,
@@ -168,13 +170,18 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
   await expect(badge(page)).toHaveText('1 unread');
   await toggle(page).focus();
   await page.keyboard.press('Enter');
-  await expect(
-    drawer(page).getByRole('button', { name: 'Close', exact: true }),
-  ).toBeFocused();
-  const evidence = drawer(page).getByRole('link', {
-    name: 'Open frozen shortage evidence',
-  });
+  // Centred like the search; the first entry takes focus and opens its record.
+  const evidence = entry(page);
+  await expect(evidence).toBeFocused();
   await expect(evidence).toHaveAttribute('href', evidenceLink);
+  await expect(evidence).toHaveAccessibleName(
+    /^Material shortage 1 uncovered material in the saved plan\. .* · Unread$/,
+  );
+  await expect(
+    drawer(page).getByRole('region', { name: 'To do · 1' }),
+  ).toContainText('Material shortage');
+  const box = await drawer(page).boundingBox();
+  expect(box && Math.round(box.x + box.width / 2)).toBe(720);
   await captureDesignReference(page, testInfo, 'shortage-inbox-desktop');
   await page.keyboard.press('Escape');
   await expect(toggle(page)).toBeFocused();
@@ -192,17 +199,20 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
   await drawer(page)
     .getByRole('button', { name: 'Mark as read' })
     .press('Enter');
-  await expect(drawer(page).getByText('Read', { exact: true })).toBeVisible();
+  await expect(evidence).toHaveAccessibleName(/ · Read$/);
+  await expect(drawer(page)).toContainText('Marked as read for you.');
   await expect(badge(page)).toHaveText('0 unread');
   await drawer(page)
-    .getByRole('button', { name: 'Acknowledge', exact: true })
+    .getByRole('button', { name: 'Mark as done', exact: true })
     .press('Enter');
+  const done = drawer(page).getByRole('region', { name: 'Done · 1' });
+  await expect(done.getByRole('link', { name: / · Done$/ })).toBeFocused();
   await expect(
-    drawer(page).getByText('Acknowledged', { exact: true }),
-  ).toBeVisible();
-  await expect(
-    drawer(page).getByRole('button', { name: 'Refresh notifications' }),
-  ).toBeFocused();
+    drawer(page).getByRole('region', { name: /^To do/ }),
+  ).toHaveCount(0);
+  await expect(done.getByRole('button', { name: 'Mark as done' })).toHaveCount(
+    0,
+  );
   expect(writes).toEqual([{ state: 'read' }, { state: 'acknowledged' }]);
   expect(evidenceReads).toBe(1);
 
@@ -215,9 +225,7 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
     });
     await expect(badge(secondPage)).toHaveText('1 unread');
     await toggle(secondPage).press('Enter');
-    await expect(
-      drawer(secondPage).getByText('Unread', { exact: true }),
-    ).toBeVisible();
+    await expect(entry(secondPage)).toHaveAccessibleName(/ · Unread$/);
   } finally {
     await second.close();
   }
@@ -234,7 +242,7 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
   expect(evidenceReads).toBe(2);
 });
 
-test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard accessible', async ({
+test('fixture: loads more by the owner cursor and keeps the mobile German popup keyboard accessible', async ({
   page,
 }, testInfo) => {
   await session(page);
@@ -297,18 +305,30 @@ test('fixture: pages the owner cursor and keeps the mobile German inbox keyboard
       '1 Material im gespeicherten Plan ist nicht gedeckt.',
     ),
   ).toBeVisible();
-  const next = drawer(page).getByRole('button', { name: 'Nächste Seite' });
-  await next.press('Enter');
+  // Phones get a full-height sheet.
+  expect(await drawer(page).boundingBox()).toMatchObject({
+    y: 0,
+    height: 780,
+  });
+  const more = drawer(page).getByRole('button', { name: 'Weitere anzeigen' });
+  await more.press('Enter');
   await expect(
     drawer(page).getByText(
       '2 Materialien im gespeicherten Plan sind nicht gedeckt.',
     ),
   ).toBeVisible();
-  await expect(next).toHaveCount(0);
-  await drawer(page)
-    .getByRole('button', { name: 'Vorherige Seite' })
-    .press('Enter');
-  await expect(next).toBeVisible();
+  await expect(
+    drawer(page).getByText(
+      '1 Material im gespeicherten Plan ist nicht gedeckt.',
+    ),
+  ).toBeVisible();
+  await expect(more).toHaveCount(0);
+  // Arrow keys move between entries as in the search.
+  await entry(page).first().focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(entry(page).nth(1)).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(entry(page).first()).toBeFocused();
   expect(
     await drawer(page).evaluate((panel) => panel.scrollWidth),
   ).toBeLessThanOrEqual(360);

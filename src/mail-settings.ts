@@ -35,6 +35,8 @@ import { Preferences } from './preferences';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { Feedback, ListPanel, PageHeading, StatusLabel } from './ui';
 import { Values } from './values';
+import { severityAlert } from './severity';
+import { Toasts } from './toasts';
 
 type Row = {
   id: string;
@@ -97,6 +99,17 @@ type Row = {
     }
     @if (loaded()) {
       <div class="grid gap-(--section-gap)">
+        @if (failing(); as names) {
+          <div hlmAlert [class]="severityAlert.warning">
+            <svg lucideTriangleAlert aria-hidden="true"></svg>
+            <h2 hlmAlertTitle class="m-0 text-sm">
+              {{ t()('mbPollFailingTitle') }}
+            </h2>
+            <p hlmAlertDescription>
+              {{ t()('mbPollFailing').replace('{mailboxes}', names) }}
+            </p>
+          </div>
+        }
         @if (settings()?.source === 'file') {
           <div hlmAlert>
             <svg lucideInfo aria-hidden="true"></svg>
@@ -240,7 +253,7 @@ type Row = {
             [message]="noticeText()"
           />
           @if (fallback().length) {
-            <div hlmAlert>
+            <div hlmAlert [class]="severityAlert.warning">
               <svg lucideTriangleAlert aria-hidden="true"></svg>
               <p hlmAlertDescription>
                 {{ t()('mbFallback').replace('{purposes}', fallbackText()) }}
@@ -341,6 +354,15 @@ export class MailSettings {
     tone: 'neutral' | 'error';
     values?: Record<string, string>;
   } | null>(null);
+  private readonly toasts = inject(Toasts);
+  protected readonly severityAlert = severityAlert;
+  /** Enabled mailboxes whose last check failed: a page-level problem. */
+  protected readonly failing = computed(() =>
+    this.rows()
+      .filter((row) => row.enabled && row.lastError)
+      .map((row) => row.name)
+      .join(', '),
+  );
   protected readonly editable = computed(
     () => this.canConfigure() && !!this.settings()?.editable,
   );
@@ -465,7 +487,8 @@ export class MailSettings {
   }
 
   protected saved() {
-    this.notice.set({ key: 'mbSaved', tone: 'neutral' });
+    this.notice.set(null);
+    this.toasts.success(this.t()('mbSaved'));
     void this.load();
   }
 
@@ -482,21 +505,17 @@ export class MailSettings {
     const result = await call(signal);
     if (signal.aborted) return;
     this.busy.set(false);
+    this.notice.set(null);
+    const t = this.t();
     if (result.kind === 'ok') {
-      this.notice.set({ key: success, tone: 'neutral' });
+      this.toasts.success(t(success));
       await this.load();
     } else
-      this.notice.set(
+      this.toasts.error(
         result.kind === 'conflict'
-          ? {
-              key: 'mbConflict',
-              tone: 'error',
-              values: { detail: result.detail ?? '' },
-            }
-          : {
-              key: result.kind === 'denied' ? 'mwDenied' : 'mwActionFailed',
-              tone: 'error',
-            },
+          ? t('mbConflict').replace('{detail}', result.detail ?? '')
+          : t(result.kind === 'denied' ? 'mwDenied' : 'mwActionFailed'),
+        t('mailSettings'),
       );
   }
 

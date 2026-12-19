@@ -414,3 +414,22 @@ export const notification = {
     path: shortagePath,
   },
 };
+// Earlier alerts on the same frozen plan: one read, one done (#519 popup).
+export const notifications = [
+  notification,
+  {
+    ...notification,
+    id: id(34),
+    occurredAt: '2026-12-09T14:30:00Z',
+    correlationId: id(35),
+    parameters: { uncoveredMaterials: 1 },
+  },
+  {
+    ...notification,
+    id: id(36),
+    occurredAt: '2026-12-08T08:15:00Z',
+    correlationId: id(37),
+    parameters: { uncoveredMaterials: 3 },
+  },
+];
+export const initialNotificationStates = ['unread', 'read', 'acknowledged'];
