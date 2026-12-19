@@ -31,3 +31,9 @@ User-visible changes get one line `Changelog: <one plain sentence>` in the PR bo
 Open a DCO-signed-off draft before costly integration. Run focused local checks from [README.md](README.md#standalone-local-checks) and use existing CI for the suites it covers. Preserve required pinned backend compatibility and actual HTTPS/OIDC evidence, including evidence for changed scope. Browser fixtures establish fixture behavior only. Report exact commands, outcomes, pending CI and remaining gaps. Preserve required CI, branch protection, legacy upstream gates and paths during staging, and separate explicit approval for publication, release and exposure. Follow [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Use the local [engineering](.agents/skills/erp4us-engineering/SKILL.md) and [code review](.agents/skills/erp4us-code-review/SKILL.md) skills for non-trivial changes, and [security](.agents/skills/erp4us-security/SKILL.md) and [testing](.agents/skills/erp4us-testing/SKILL.md) for the corresponding boundaries. Canonical engineering documents remain in the main repository; local checks and security reporting follow this repository.
+
+## Product principles
+
+[Manifest](https://github.com/erp4us-org/.github/blob/main/MANIFESTO.md) · [Vision](https://github.com/erp4us-org/.github/blob/main/VISION.md) · [English manifesto](https://github.com/erp4us-org/.github/blob/main/MANIFESTO.en.md) · [English vision](https://github.com/erp4us-org/.github/blob/main/VISION.en.md)
+
+Start with the decision on the order. Can someone see which part is missing, verify the source and open the next permitted action without retyping an order number? Keep the direct route usable without AI.
