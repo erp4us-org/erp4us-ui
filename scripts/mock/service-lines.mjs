@@ -1,6 +1,6 @@
 import { articles, customer } from './novamotion.mjs';
 
-// An order with a machine and on-site hours (erp4us#684): the service line is
+// An order with a machine and on-site hours (core#684): the service line is
 // never shipped; Sales marks it done.
 const id = (number) =>
   `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;

@@ -1,4 +1,4 @@
-// Configured runtime diagnostics v2 (erp4us#612, #614).
+// Configured runtime diagnostics v2 (core#612, #614).
 export const runtimeV2En = {
   runtimeV2: 'Service containers',
   runtimeV2Intro:

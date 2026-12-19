@@ -1,4 +1,4 @@
-// Generic record file, timeline and board (erp4us#821, erp4us-ui#520), and
+// Generic record file, timeline and board (core#821, ui#520), and
 // the customer order adapter. Owner keys are translated in record-texts.ts.
 export const recordFileEn = {
   recordTimeline: 'Timeline',

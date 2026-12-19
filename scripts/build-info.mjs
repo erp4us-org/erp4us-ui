@@ -7,8 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out =
-  process.env.ERP4US_UI_BUILD_INFO_OUT ??
-  join(root, 'public', 'build-info.json');
+  process.env.NABS_UI_BUILD_INFO_OUT ?? join(root, 'public', 'build-info.json');
 const { version } = JSON.parse(
   readFileSync(join(root, 'package.json'), 'utf8'),
 );
@@ -25,23 +24,23 @@ const git = (...args) => {
   }
 };
 
-const sha = /^[0-9a-f]{40}$/.test(process.env.ERP4US_UI_GIT_SHA ?? '')
-  ? process.env.ERP4US_UI_GIT_SHA
+const sha = /^[0-9a-f]{40}$/.test(process.env.NABS_UI_GIT_SHA ?? '')
+  ? process.env.NABS_UI_GIT_SHA
   : git('rev-parse', 'HEAD');
 const builtAt = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(
-  process.env.ERP4US_UI_BUILT_AT ?? '',
+  process.env.NABS_UI_BUILT_AT ?? '',
 )
-  ? process.env.ERP4US_UI_BUILT_AT
+  ? process.env.NABS_UI_BUILT_AT
   : null;
 // A local checkout may contain uncommitted changes; an injected SHA comes from a clean CI checkout.
-const dirty = process.env.ERP4US_UI_GIT_SHA
+const dirty = process.env.NABS_UI_GIT_SHA
   ? false
   : sha
     ? git('status', '--porcelain') !== ''
     : null;
 
 const info = {
-  component: 'erp4us-ui',
+  component: 'nabs-ui',
   version,
   git_sha: /^[0-9a-f]{40}$/.test(sha ?? '') ? sha : null,
   git_dirty: dirty,

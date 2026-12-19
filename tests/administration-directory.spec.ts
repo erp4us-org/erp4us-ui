@@ -54,15 +54,15 @@ async function serve(
       return route.fulfill({ json: session(permissions) });
     if (/^\/v1\/admin\/(users|roles|permissions)/.test(url.pathname)) {
       requested.push(`${request.method()} ${url.pathname}`);
-      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-      expect(request.headers()['x-erp4us-organization']).toBe(organization);
+      expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+      expect(request.headers()['x-nabs-organization']).toBe(organization);
       if (directory.access)
         return directory.access(route, request.method(), url.pathname);
     }
     if (url.pathname === '/v1/admin/identity/organizations') {
       requested.push(`${url.pathname}?${url.searchParams}`);
       expect(request.method()).toBe('GET');
-      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+      expect(request.headers()['x-nabs-tenant']).toBe(tenant);
       return directory.organizations(route, url.searchParams);
     }
     return route.fulfill({ status: 403 });
@@ -163,7 +163,7 @@ test('fixture: without the directory grant no directory request is sent', async 
 });
 
 const lockout = {
-  type: 'https://erp4us.org/problems/access',
+  type: 'https://notbs.org/problems/access',
   title: 'Lockout',
   status: 409,
   detail: 'Nobody else could manage users and roles afterwards.',

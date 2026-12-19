@@ -1,6 +1,6 @@
 # Buyer confirmation pilot
 
-The buyer needs to decide whether one supplier acknowledgment supports recording a date on one issued line. The pilot uses 14 synthetic examples for [UI #62](https://github.com/erp4us-org/erp4us-ui/issues/62) and exercises the existing Procurement contract: [v2 read-only preview and exact line GET](https://github.com/erp4us-org/erp4us/blob/8a4e0c15dfb205e547fd6530769a40a1453aed0b/contracts/openapi/procurement-v2.yaml), then the [explicit revision-bound v1 apply](https://github.com/erp4us-org/erp4us/blob/8a4e0c15dfb205e547fd6530769a40a1453aed0b/contracts/openapi/procurement-v1.yaml). It uses the same browser fixtures as the confirmation regression suite. It runs locally against Chromium and the Angular workspace with intercepted owner calls.
+The buyer needs to decide whether one supplier acknowledgment supports recording a date on one issued line. The pilot uses 14 synthetic examples for [UI #62](https://github.com/notbs-org/ui/issues/62) and exercises the existing Procurement contract: [v2 read-only preview and exact line GET](https://github.com/notbs-org/core/blob/8a4e0c15dfb205e547fd6530769a40a1453aed0b/contracts/openapi/procurement-v2.yaml), then the [explicit revision-bound v1 apply](https://github.com/notbs-org/core/blob/8a4e0c15dfb205e547fd6530769a40a1453aed0b/contracts/openapi/procurement-v1.yaml). It uses the same browser fixtures as the confirmation regression suite. It runs locally against Chromium and the Angular workspace with intercepted owner calls.
 
 ## Run and read the measurements
 

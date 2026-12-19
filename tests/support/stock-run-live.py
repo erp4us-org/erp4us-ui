@@ -57,9 +57,9 @@ def owner_origin(service, default):
     return f"http://127.0.0.1:{os.getenv(service, default)}"
 
 
-master = owner_origin("ERP4US_PORT", 8080)
-manufacturing = owner_origin("ERP4US_MANUFACTURING_PORT", 8090)
-inventory = owner_origin("ERP4US_INVENTORY_PORT", 8093)
+master = owner_origin("NABS_PORT", 8080)
+manufacturing = owner_origin("NABS_MANUFACTURING_PORT", 8090)
+inventory = owner_origin("NABS_INVENTORY_PORT", 8093)
 
 
 def seed():

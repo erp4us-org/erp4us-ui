@@ -4,15 +4,15 @@ set -euo pipefail
 
 : "${TMPDIR:?use a private scratch directory}"
 : "${COMPOSE_PROJECT_NAME:?select the disposable Compose project}"
-: "${ERP4US_UI_RUNTIME_IMAGE:?load and select the tested UI image}"
-: "${ERP4US_IDENTITY_IMAGE:?verify and pull the qualified identity artifact}"
-[[ "$ERP4US_IDENTITY_IMAGE" =~ ^ghcr\.io/erp4us-org/preview-keycloak@sha256:[0-9a-f]{64}$ ]]
-test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$ERP4US_IDENTITY_IMAGE")" = linux/amd64
-identity_image_id=$(docker image inspect --format '{{.Id}}' "$ERP4US_IDENTITY_IMAGE")
+: "${NABS_UI_RUNTIME_IMAGE:?load and select the tested UI image}"
+: "${NABS_IDENTITY_IMAGE:?verify and pull the qualified identity artifact}"
+[[ "$NABS_IDENTITY_IMAGE" =~ ^ghcr\.io/notbs-org/preview-keycloak@sha256:[0-9a-f]{64}$ ]]
+test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$NABS_IDENTITY_IMAGE")" = linux/amd64
+identity_image_id=$(docker image inspect --format '{{.Id}}' "$NABS_IDENTITY_IMAGE")
 ui=$(cd -- "$(dirname -- "$0")/../.." && pwd)
 backend=$(cd -- "${1:?supply a clean checkout of the pinned Backend}" && pwd)
 backend_sha=$(git -C "$backend" rev-parse HEAD)
-partner_search_image=${ERP4US_PARTNER_SEARCH_IMAGE:-}
+partner_search_image=${NABS_PARTNER_SEARCH_IMAGE:-}
 if [[ -n "$partner_search_image" ]]; then
     test "$backend_sha" = 67df1e078463d23f984828bdbb4d7b40490836af
     test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$partner_search_image")" = linux/amd64
@@ -22,16 +22,16 @@ else
     test "$backend_sha" = ca5dd67427c47979666f21918966fcad0c78661d
 fi
 test "$(node --version)" = "v$(cat "$ui/.nvmrc")"
-registry_binary=${ERP4US_HTTPS_REGISTRY_BINARY:-}
-export ERP4US_HTTPS_UI_SHA
-ERP4US_HTTPS_UI_SHA=$(git -C "$ui" rev-parse HEAD)
+registry_binary=${NABS_HTTPS_REGISTRY_BINARY:-}
+export NABS_HTTPS_UI_SHA
+NABS_HTTPS_UI_SHA=$(git -C "$ui" rev-parse HEAD)
 if [[ -n "$registry_binary" ]]; then
     registry_pin=2f374404ce21b405cd0099e9145c2f76b3d0694e
     test -n "$partner_search_image"
-    test "$(git -C "${ERP4US_HTTPS_REGISTRY_CHECKOUT:?supply the reviewed Registry checkout}" rev-parse HEAD)" = "$registry_pin"
+    test "$(git -C "${NABS_HTTPS_REGISTRY_CHECKOUT:?supply the reviewed Registry checkout}" rev-parse HEAD)" = "$registry_pin"
     test -x "$registry_binary"
     git -C "$ui" diff --quiet HEAD
-    test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$ERP4US_UI_RUNTIME_IMAGE")" = "$ERP4US_HTTPS_UI_SHA"
+    test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$NABS_UI_RUNTIME_IMAGE")" = "$NABS_HTTPS_UI_SHA"
     printf 'Registry development source: %s\n' "$registry_pin"
     printf 'Registry binary SHA-256: %s\n' "$(sha256sum < "$registry_binary" | cut -d ' ' -f1)"
 fi
@@ -65,7 +65,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-ERP4US_ENV_FILE="$scratch/fixture.env" sh "$backend/scripts/init-dev.sh"
+NABS_ENV_FILE="$scratch/fixture.env" sh "$backend/scripts/init-dev.sh"
 if [[ -n "$registry_binary" ]]; then
     printf 'REGISTRY_FIXTURE_MONGO_PASSWORD=%s\n' "$(openssl rand -hex 24)" >> "$scratch/fixture.env"
 fi
@@ -74,21 +74,21 @@ export PYTHONDONTWRITEBYTECODE=1
 for profile in north south; do
     printf 'Rehearsing the %s HTTPS profile\n' "$profile"
     unset HTTPS_MASTER_DATA_IMAGE
-    export ERP4US_HTTPS_PARTNER_SEARCH=0 ERP4US_HTTPS_WORKSPACE_ASSISTANT=0
+    export NABS_HTTPS_PARTNER_SEARCH=0 NABS_HTTPS_WORKSPACE_ASSISTANT=0
     if [[ "$profile" == south && -n "$partner_search_image" ]]; then
-        export HTTPS_MASTER_DATA_IMAGE="$partner_search_image" ERP4US_HTTPS_PARTNER_SEARCH=1
+        export HTTPS_MASTER_DATA_IMAGE="$partner_search_image" NABS_HTTPS_PARTNER_SEARCH=1
         if [[ -n "$registry_binary" ]]; then
-            export ERP4US_HTTPS_WORKSPACE_ASSISTANT=1
+            export NABS_HTTPS_WORKSPACE_ASSISTANT=1
         fi
     fi
     fixture_dir="$scratch/$profile"
     export HTTPS_WORKSPACE_HOST="workspace.$profile.test" HTTPS_IDENTITY_HOST="login.$profile.test"
     workspace="https://$HTTPS_WORKSPACE_HOST:8443"
-    issuer="https://$HTTPS_IDENTITY_HOST:8443/realms/erp4us-preview"
+    issuer="https://$HTTPS_IDENTITY_HOST:8443/realms/nabs-preview"
     mkdir -p "$fixture_dir"/{ingress,keycloak,mongo,mongo-startup,owner,probe/browser-home/.pki/nssdb,public,registry}
     tls="$fixture_dir/ingress"
     # Trust only the disposable CA in the dedicated browser home; use normal TLS verification.
-    openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=ERP4US $profile fixture CA" \
+    openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=NABS $profile fixture CA" \
         -keyout "$fixture_dir/ca.key" -out "$tls/ca.crt" >/dev/null 2>&1
     chmod 600 "$fixture_dir/ca.key"
     openssl req -new -newkey rsa:2048 -nodes -subj "/CN=$HTTPS_WORKSPACE_HOST" \
@@ -102,7 +102,7 @@ for profile in north south; do
     chmod 644 "$tls/server.key"
     nss="$fixture_dir/probe/browser-home/.pki/nssdb"
     certutil -N --empty-password -d "sql:$nss"
-    certutil -A -d "sql:$nss" -n "ERP4US $profile fixture CA" -t 'C,,' -i "$tls/ca.crt"
+    certutil -A -d "sql:$nss" -n "NABS $profile fixture CA" -t 'C,,' -i "$tls/ca.crt"
 
     python3 - "$backend" "$fixture_dir" "$workspace" "$issuer" <<'PY'
 import importlib.util
@@ -118,7 +118,7 @@ fixture = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fixture)
 fixture.ORIGIN = workspace
 fixture.ISSUER = issuer
-assistant = os.environ["ERP4US_HTTPS_WORKSPACE_ASSISTANT"] == "1"
+assistant = os.environ["NABS_HTTPS_WORKSPACE_ASSISTANT"] == "1"
 if assistant:
     operator = "a2320166-c14a-4677-afe0-f328f03283d9"
     model_reader = "e7011a88-6c77-41e2-a946-c7ca3d8ba480"
@@ -126,7 +126,7 @@ if assistant:
     fixture.USERS["model-reader"] = model_reader
 fixture.prepare(Path(directory) / "identity")
 public = {"workspaceOrigin": workspace, "issuer": issuer, "clientId": fixture.CLIENT}
-if os.environ["ERP4US_HTTPS_PARTNER_SEARCH"] == "1":
+if os.environ["NABS_HTTPS_PARTNER_SEARCH"] == "1":
     # Seed disposable records through the owner using only this local test realm.
     policy = fixture.identity_policy(issuer)
     policy["principals"][fixture.USERS["production"]]["grants"][0]["permissions"].extend(
@@ -192,7 +192,7 @@ if assistant:
 fixture.save(Path(directory) / "public/demo-oidc.json", public, 0o644)
 PY
     cp "$tls"/server.{crt,key} "$fixture_dir/keycloak/"
-    mv "$fixture_dir/identity/realm/erp4us-preview-realm.json" "$fixture_dir/keycloak/"
+    mv "$fixture_dir/identity/realm/nabs-preview-realm.json" "$fixture_dir/keycloak/"
     mv "$fixture_dir/identity/identity-policy.json" "$fixture_dir/owner/"
     mv "$fixture_dir/identity/credentials.json" "$fixture_dir/probe/synthetic-accounts.json"
     install -m 0644 "$backend/infrastructure/compose/"{start-mongo,init-replica-set}.sh "$fixture_dir/mongo/"
@@ -204,7 +204,7 @@ PY
     cp "$ui/tests/support/"{administration,design-reference,preview-browser,workspace-preferences,workspace-search}.ts "$fixture_dir/probe/tests/support/"
     cp -R "$ui/node_modules/"{playwright,playwright-core} "$fixture_dir/probe/node_modules/"
     cp -R "$ui/node_modules/@playwright/test" "$fixture_dir/probe/node_modules/@playwright/"
-    if [[ "$ERP4US_HTTPS_WORKSPACE_ASSISTANT" == 1 ]]; then
+    if [[ "$NABS_HTTPS_WORKSPACE_ASSISTANT" == 1 ]]; then
         install -m 0755 "$registry_binary" "$fixture_dir/registry/registry"
         install -m 0644 "$ui/tests/support/https-workspace-registry.mjs" "$fixture_dir/registry/run.mjs"
         cat > "$fixture_dir/mongo-startup/init-registry-fixture.sh" <<'MONGO'
@@ -224,7 +224,7 @@ MONGO
         if ($is_args != "") { return 404; }
         add_header Cache-Control no-store always;
         if ($request_method = HEAD) {
-            add_header X-Erp4us-Workspace-Assistant-Contract assistant-v1;
+            add_header X-Nabs-Workspace-Assistant-Contract assistant-v1;
             add_header Cache-Control no-store always;
             return 204;
         }
@@ -272,7 +272,7 @@ EOF
     compose up --no-build --pull never -d --wait --wait-timeout 90 mongo mongo-init
     compose up --no-build --pull never -d keycloak workspace-ui workspace-ingress
     test "$(docker inspect --format '{{.Image}}' "$(compose ps -q workspace-ui)")" = \
-        "$(docker image inspect --format '{{.Id}}' "$ERP4US_UI_RUNTIME_IMAGE")"
+        "$(docker image inspect --format '{{.Id}}' "$NABS_UI_RUNTIME_IMAGE")"
     test "$(docker inspect --format '{{.Image}}' "$(compose ps -q keycloak)")" = "$identity_image_id"
     # The fixture CA and network alias validate the actual Keycloak endpoint.
     if ! compose exec -T workspace-ingress curl --fail --silent \
@@ -284,14 +284,14 @@ EOF
     compose run --rm --no-deps -T stage sh -ec 'cat > /fixture/owner/issuer-jwks.json' \
         < "$fixture_dir/owner/issuer-jwks.json"
     compose up --no-build --pull never -d --wait --wait-timeout 90 master-data
-    if [[ "$ERP4US_HTTPS_PARTNER_SEARCH" == 1 ]]; then
+    if [[ "$NABS_HTTPS_PARTNER_SEARCH" == 1 ]]; then
         test "$(docker inspect --format '{{.Image}}' "$(compose ps -q master-data)")" = "$partner_search_image_id"
         printf 'Master Data partner search image: %s (%s)\n' "$partner_search_image_id" "$backend_sha"
     fi
     compose exec -T workspace-ingress curl --fail --silent --show-error \
         --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 \
         http://master-data:8080/health/ready -o /dev/null
-    if [[ "$ERP4US_HTTPS_WORKSPACE_ASSISTANT" == 1 ]]; then
+    if [[ "$NABS_HTTPS_WORKSPACE_ASSISTANT" == 1 ]]; then
         compose up --no-build --pull never -d workspace-registry
         compose exec -T workspace-ingress curl --fail --silent --show-error \
             --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 \
@@ -299,7 +299,7 @@ EOF
     fi
     compose run --rm --no-deps -T browser ./node node_modules/playwright/cli.js test \
         --output /probe/browser-home/results --workers 1 --trace off tests/https-workspace.spec.ts
-    if [[ "$ERP4US_HTTPS_WORKSPACE_ASSISTANT" == 1 ]]; then
+    if [[ "$NABS_HTTPS_WORKSPACE_ASSISTANT" == 1 ]]; then
         test "$(compose exec -T workspace-registry cat /tmp/model-calls)" = $'proposal\nanswer\nprobe'
         output="$ui/test-results/workspace-https"
         mkdir -p "$output"

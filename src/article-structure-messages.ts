@@ -1,4 +1,4 @@
-// Files and bill of materials on the article page (erp4us-ui#462, #385).
+// Files and bill of materials on the article page (ui#462, #385).
 export const articleStructureEn = {
   articleFiles: 'Files',
   articleFilesTab: 'Files',

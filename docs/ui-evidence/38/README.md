@@ -1,6 +1,6 @@
 # Workspace goal browser evidence
 
-Refs [#38](https://github.com/erp4us-org/erp4us-ui/issues/38).
+Refs [#38](https://github.com/notbs-org/ui/issues/38).
 
 | Viewport | Before | After |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ comfortable density. They show the synthetic NovaMotion workspace after entering
 Playwright browser fixtures for session and Article data.
 
 The base is `638f627a5962d5b9f5fb283cac48538750c72e1f`; the after source is
-`04f755537422547b92e133ac66c102e769405329`. The [capture artifact](https://github.com/erp4us-org/erp4us-ui/actions/runs/47583053408/artifacts/15959272065)
+`04f755537422547b92e133ac66c102e769405329`. The [capture artifact](https://github.com/notbs-org/ui/actions/runs/47583053408/artifacts/15959272065)
 also includes the dark-mode pairs and provenance for all eight images.
 
 On desktop the goal now has a dedicated row immediately below the organization

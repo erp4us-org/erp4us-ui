@@ -63,7 +63,7 @@ const breakRow = () =>
     price: new FormControl('', { nonNullable: true }),
   });
 type BreakRowForm = ReturnType<typeof breakRow>;
-// Master Data's plain reasons for refused breaks (erp4us#803), translated.
+// Master Data's plain reasons for refused breaks (core#803), translated.
 const breakDetails: Record<string, Message> = {
   'Price breaks need a price from the first unit': 'articleBreaksNeedPrice',
   'At most 10 price breaks per price': 'articleBreaksMax',

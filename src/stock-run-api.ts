@@ -153,8 +153,8 @@ function decodeCompletion(
   const unit_role_pins = bomItems(value['unit_role_pins'], 33, decodeUnitPin);
   if (
     run_id !== id ||
-    tenant_id !== headers['X-Erp4us-Tenant'] ||
-    organization_id !== headers['X-Erp4us-Organization'] ||
+    tenant_id !== headers['X-Nabs-Tenant'] ||
+    organization_id !== headers['X-Nabs-Organization'] ||
     !receiptId(recorded_by) ||
     !matches(sku, skuPattern) ||
     !validRevision(revision) ||

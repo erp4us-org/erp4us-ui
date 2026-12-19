@@ -10,14 +10,14 @@ for path in .env .dev-auth; do
     test ! -e "$path" && test ! -L "$path"
 done
 case "${COMPOSE_PROJECT_NAME:?Set the disposable Compose project}" in
-    erp4us|erp4us-preview) echo 'Use a disposable project' >&2; exit 2 ;;
+    nabs|nabs-preview) echo 'Use a disposable project' >&2; exit 2 ;;
 esac
-export CI=1 ERP4US_PLANNED_QUOTE_BACKEND="$PWD"
+export CI=1 NABS_PLANNED_QUOTE_BACKEND="$PWD"
 export COMPOSE_PARALLEL_LIMIT="${COMPOSE_PARALLEL_LIMIT:-1}"
-export ERP4US_IDENTITY_DIR=./.dev-auth ERP4US_TEST_IDENTITY_DIR=./.dev-auth
-export ERP4US_TEST_ENV_FILE=.env
-unset ERP4US_PLAYWRIGHT_FIXTURE_PORT ERP4US_E2E_STATIC_RUNTIME
-unset ERP4US_REAL_OIDC_E2E ERP4US_EXECUTION_E2E ERP4US_MASTER_DATA_IMAGE
+export NABS_IDENTITY_DIR=./.dev-auth NABS_TEST_IDENTITY_DIR=./.dev-auth
+export NABS_TEST_ENV_FILE=.env
+unset NABS_PLAYWRIGHT_FIXTURE_PORT NABS_E2E_STATIC_RUNTIME
+unset NABS_REAL_OIDC_E2E NABS_EXECUTION_E2E NABS_MASTER_DATA_IMAGE
 
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
@@ -28,11 +28,11 @@ cat > "$scratch/quote-review.yaml" <<'YAML'
 services:
   procurement:
     environment:
-      ERP4US_PROCUREMENT_SUPPLIER_QUOTE_REVIEW_KEY_FILE: /etc/erp4us/quote-review.key
+      NABS_PROCUREMENT_SUPPLIER_QUOTE_REVIEW_KEY_FILE: /etc/nabs/quote-review.key
     volumes:
       - type: bind
         source: ${QUOTE_REVIEW_KEY:?Generate disposable review key}
-        target: /etc/erp4us/quote-review.key
+        target: /etc/nabs/quote-review.key
         read_only: true
 YAML
 
@@ -48,7 +48,7 @@ cleanup() {
     exit "$status"
 }
 
-ERP4US_ENV_FILE=.env sh scripts/init-dev.sh
+NABS_ENV_FILE=.env sh scripts/init-dev.sh
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM

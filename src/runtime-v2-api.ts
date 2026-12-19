@@ -1,6 +1,6 @@
 import { readBoundedJson } from './bounded-json';
 
-// Configured runtime diagnostics v2 (erp4us#612, #614). Read-only.
+// Configured runtime diagnostics v2 (core#612, #614). Read-only.
 export const runtimeV2Path = '/v2/admin/runtime';
 export const runtimeV2Grants = [
   'platform.services.read',
@@ -386,7 +386,7 @@ export async function readRuntimeV2(
     await response.body?.cancel();
     if (response.status === 401 || response.status === 403)
       return { state: 'denied' };
-    // Deployments before erp4us#612 have no v2 route.
+    // Deployments before core#612 have no v2 route.
     if (response.status === 404 || response.status === 405)
       return { state: 'missing' };
   } catch {

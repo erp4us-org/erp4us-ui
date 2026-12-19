@@ -73,7 +73,7 @@ async function open(
   );
   await page.route('**/v2/admin/runtime', (route) => {
     reads++;
-    expect(route.request().headers()['x-erp4us-tenant']).toBeUndefined();
+    expect(route.request().headers()['x-nabs-tenant']).toBeUndefined();
     return runtime(route);
   });
   await page.route('**/v1/**', (route) =>

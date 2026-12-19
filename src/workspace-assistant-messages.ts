@@ -1,4 +1,4 @@
-// Assistant answers with their owner sources (erp4us#642, erp4us-ui#361).
+// Assistant answers with their owner sources (core#642, ui#361).
 export const workspaceAssistantEn = {
   assistantSources: 'Sources',
   handbookCheckRelease:

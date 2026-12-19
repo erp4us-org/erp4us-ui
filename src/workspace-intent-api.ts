@@ -24,7 +24,7 @@ import {
 } from './workspace-quote-proposal';
 
 const path = '/v1/workspace/goals';
-// Registry answers an assistant question within 60 s (erp4us#819).
+// Registry answers an assistant question within 60 s (core#819).
 export const assistantDeadlineMs = 75_000;
 export type PilotMode = 'fixture' | 'gateway';
 type Source = 'deterministic' | 'model';
@@ -298,7 +298,7 @@ export async function requestWorkspaceGoal(
   headers: Record<string, string>,
   abort: AbortSignal,
   isCurrent: () => boolean,
-  // Steps a running goal reports while it works (erp4us#735); without a
+  // Steps a running goal reports while it works (core#735); without a
   // listener, or when Registry answers with JSON, the answer comes at once.
   onStep?: (step: unknown) => void,
 ): Promise<{ value: unknown } | { message: Message } | { status: number }> {
@@ -344,9 +344,9 @@ async function sendWorkspaceGoal(
   } as const;
   const endpoint = new URL(path, location.origin);
   const [marker, version] = {
-    fixture: ['X-Erp4us-Workspace-Intent-Fixture', '1'],
-    assistant: ['X-Erp4us-Workspace-Assistant-Contract', 'assistant-v1'],
-    gateway: ['X-Erp4us-Workspace-Intent-Contract', 'read-v1'],
+    fixture: ['X-Nabs-Workspace-Intent-Fixture', '1'],
+    assistant: ['X-Nabs-Workspace-Assistant-Contract', 'assistant-v1'],
+    gateway: ['X-Nabs-Workspace-Intent-Contract', 'read-v1'],
   }[mode];
   const routeUnavailable = {
     message:

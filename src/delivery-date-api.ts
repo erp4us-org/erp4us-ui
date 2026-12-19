@@ -2,7 +2,7 @@ import { ownerRead, ownerRequest, type OwnerRead } from './owner-client';
 import { readBoundedJson } from './bounded-json';
 import { orderPurchasingGrants } from './order-purchasing-api';
 
-// When goods can be delivered (erp4us#714): from reservations, free stock,
+// When goods can be delivered (core#714): from reservations, free stock,
 // open purchase orders and supplier lead times. A read; nothing is reserved
 // or ordered. A line without a date says why and is never guessed.
 export const deliveryDateGrants = [

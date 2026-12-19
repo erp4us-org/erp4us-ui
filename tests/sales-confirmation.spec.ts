@@ -6,11 +6,11 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_SALES_E2E !== '1',
+    process.env.NABS_SALES_E2E !== '1',
     'Requires the scoped Sales fixture stack',
   );
   const supplierConfirmation =
-    process.env.ERP4US_SUPPLIER_CONFIRMATION_E2E === '1';
+    process.env.NABS_SUPPLIER_CONFIRMATION_E2E === '1';
   if (supplierConfirmation) test.slow();
   const token = execFileSync(
     'python3',
@@ -88,7 +88,7 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
   await expect(rowForEndPlates.getByRole('cell').last()).toHaveText(
     `${endPlates?.uncovered} EA`,
   );
-  if (process.env.ERP4US_FROZEN_SHORTAGES_E2E === '1') {
+  if (process.env.NABS_FROZEN_SHORTAGES_E2E === '1') {
     await test.step('Explain the exact frozen plan against the live Inventory owner', async () => {
       const read = page.waitForResponse((response) =>
         response.url().endsWith(`/material-plan/${data.id}/shortages`),
@@ -131,7 +131,7 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
       await expect(rowForEndPlates).toBeVisible();
     });
   }
-  if (process.env.ERP4US_PROCUREMENT_E2E === '1') {
+  if (process.env.NABS_PROCUREMENT_E2E === '1') {
     await page
       .getByRole('button', { name: 'Send shortages to Procurement' })
       .click();
@@ -146,8 +146,8 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
     ).toHaveText(`${endPlates?.uncovered} EA`);
     const proposalRef = page.getByText(/^Proposal ID:/);
     const stableRef = await proposalRef.innerText();
-    const unitPrice = process.env.ERP4US_BUDGET_APPROVAL_E2E === '1' ? 100 : 2;
-    if (process.env.ERP4US_PURCHASE_TERMS_E2E === '1') {
+    const unitPrice = process.env.NABS_BUDGET_APPROVAL_E2E === '1' ? 100 : 2;
+    if (process.env.NABS_PURCHASE_TERMS_E2E === '1') {
       const shortages = data.materials.filter((item) => item.uncovered !== '0');
       for (const { sku } of shortages) {
         await page
@@ -179,14 +179,14 @@ test('fixture: review and confirm a saved order in the authorized scope', async 
       .click();
     await row.getByRole('link', { name: 'Check reservation' }).click();
     await expect(proposalRef).toHaveText(stableRef);
-    if (process.env.ERP4US_PURCHASE_TERMS_E2E === '1') {
+    if (process.env.NABS_PURCHASE_TERMS_E2E === '1') {
       const total =
         unitPrice *
         data.materials.reduce((sum, item) => sum + Number(item.uncovered), 0);
       await expect(
         page.getByText(`Revision: 1 · Draft total: EUR ${total}.00`),
       ).toBeVisible();
-      if (process.env.ERP4US_BUDGET_APPROVAL_E2E === '1') {
+      if (process.env.NABS_BUDGET_APPROVAL_E2E === '1') {
         const budget = page.getByRole('region', { name: 'Budget approval' });
         await expect(
           budget.getByText('Department approval · Pending', { exact: true }),

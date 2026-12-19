@@ -8,7 +8,7 @@ import {
   type OwnerWrite,
 } from './owner-client';
 
-// Inventory stock corrections (erp4us#683): what a count would book, the
+// Inventory stock corrections (core#683): what a count would book, the
 // booking guarded by the expected stock, and an article's history.
 export const stockCorrectionRoute = '/stock/corrections';
 const path = '/v1/inventory/stock-corrections';

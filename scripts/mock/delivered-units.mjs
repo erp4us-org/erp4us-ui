@@ -1,6 +1,6 @@
 import { articles, customer } from './novamotion.mjs';
 
-// Delivered units ("as built", erp4us#753, step 2 erp4us#810) in the
+// Delivered units ("as built", core#753, step 2 core#810) in the
 // NovaMotion simulation: each serial number shipped from the packaging station
 // order becomes an immutable unit with the version that shipped. Both
 // stations carry the parts recorded at delivery, among them a numbered drive

@@ -12,7 +12,7 @@ import {
 } from '../scripts/mock/supplier-invoices.mjs';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
-// Mail as work in the process steps (erp4us#820): the "new by mail" block
+// Mail as work in the process steps (core#820): the "new by mail" block
 // of a list, the conversation at a record, Today and the inbox filter.
 // Runs on the stock mock scenarios. Synthetic data only.
 const query = `tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
@@ -229,7 +229,7 @@ test('fixture: a customer request is prepared by the assistant from the new-mail
     route.request().method() === 'HEAD'
       ? route.fulfill({
           status: 204,
-          headers: { 'X-Erp4us-Workspace-Assistant-Contract': 'assistant-v1' },
+          headers: { 'X-Nabs-Workspace-Assistant-Contract': 'assistant-v1' },
         })
       : route.fallback(),
   );

@@ -26,7 +26,7 @@ import {
   savedRegion,
 } from './support/supplier-quote';
 
-const backend = process.env.ERP4US_SUPPLIER_QUOTE_BACKEND;
+const backend = process.env.NABS_SUPPLIER_QUOTE_BACKEND;
 
 function ownerSetup(code: string, args: string[] = []) {
   return execFileSync(
@@ -82,7 +82,7 @@ test('pinned owners: explicitly save, retry and reopen each policy across pack r
   } = JSON.parse(
     ownerSetup(`
 wait_until_ready()
-wait_until_ready(f"http://127.0.0.1:{os.getenv('ERP4US_PROCUREMENT_PORT', '8094')}")
+wait_until_ready(f"http://127.0.0.1:{os.getenv('NABS_PROCUREMENT_PORT', '8094')}")
 for unit in ("EA", "CASE"):
     master("/v1/units:register", {"code": unit})
 article = master("/v1/articles:register", {
@@ -204,8 +204,8 @@ print(json.dumps({
     async (route) => {
       const request = route.request();
       expect(request.method()).toBe('POST');
-      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-      expect(request.headers()['x-erp4us-organization']).toBe(organization);
+      expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+      expect(request.headers()['x-nabs-organization']).toBe(organization);
       const response = await route.fetch();
       expect(response.status()).toBe(201);
       created = await response.json();
@@ -263,8 +263,8 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
     await link.press('Enter');
     const response = await read;
     expect(response.request().method()).toBe('GET');
-    expect(response.request().headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(response.request().headers()['x-erp4us-organization']).toBe(
+    expect(response.request().headers()['x-nabs-tenant']).toBe(tenant);
+    expect(response.request().headers()['x-nabs-organization']).toBe(
       organization,
     );
     expect(response.status()).toBe(200);
@@ -298,8 +298,8 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
   await fillSupplierQuote(page, terms);
   const writerHeaders = {
     Authorization: `Bearer ${writer}`,
-    'X-Erp4us-Tenant': tenant,
-    'X-Erp4us-Organization': organization,
+    'X-Nabs-Tenant': tenant,
+    'X-Nabs-Organization': organization,
   };
   const halfUpReview = page.getByRole('region', { name: halfUpReviewRegion });
   const saveHalfUp = page.getByRole('button', {
@@ -352,8 +352,8 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
     async (route) => {
       const request = route.request();
       expect(request.method()).toBe('POST');
-      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-      expect(request.headers()['x-erp4us-organization']).toBe(organization);
+      expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+      expect(request.headers()['x-nabs-organization']).toBe(organization);
       reviewedBody = request.postData();
       if (!reviewedBody) throw new Error('Missing reviewed save body');
       const [first, concurrent] = await Promise.all([
@@ -394,8 +394,8 @@ master(f"/v1/articles/{sys.argv[1]}/purchase-pack-rule", {
   // denies callers without a current quote grant even when the path is valid.
   const deniedHeaders = {
     Authorization: `Bearer ${noQuoteGrant}`,
-    'X-Erp4us-Tenant': tenant,
-    'X-Erp4us-Organization': organization,
+    'X-Nabs-Tenant': tenant,
+    'X-Nabs-Organization': organization,
   };
   expect(
     (await page.request.get(policyPath, { headers: deniedHeaders })).status(),

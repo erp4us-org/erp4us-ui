@@ -181,7 +181,7 @@ test('fixture: multi-select assignment decoding keeps empty distinct from omitte
     globalThis.fetch = async (input, init) => {
       expect(input).toBe(path);
       expect(
-        new Headers(init?.headers).get('X-Erp4us-Classification-Multi-Select'),
+        new Headers(init?.headers).get('X-Nabs-Classification-Multi-Select'),
       ).toBe('true');
       return response;
     };
@@ -310,11 +310,10 @@ async function fixture(
   await page.route(`**${current}**`, async (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
-    const optIn = request.headers()['x-erp4us-classification-types'];
-    const multiSelect =
-      request.headers()['x-erp4us-classification-multi-select'];
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    const optIn = request.headers()['x-nabs-classification-types'];
+    const multiSelect = request.headers()['x-nabs-classification-multi-select'];
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     if (request.method() === 'PUT') {
       const command: Assignment = request.postDataJSON();
       expect(optIn).toBe(

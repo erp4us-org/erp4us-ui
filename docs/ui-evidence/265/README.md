@@ -17,4 +17,4 @@ The actual search links include the verified company and organization identifier
 
 The [transient suggestions](../../design/references/search-02-suggestions.svg) reference informs the centered popup and its direct links. The [list](../../design/page-patterns/list.svg) pattern supplies table hierarchy and a contextual filter row. Extended Search adds object-type links above the list and keeps the general search in the header. Controls wrap on mobile; the wider filtered table scrolls within its named region, and SKU references remain intact. The status footer stays available.
 
-This is fixture evidence for discoverability, interaction, and layout. The pinned owner and HTTPS/OIDC checks are tracked separately in [PR #266](https://github.com/erp4us-org/erp4us-ui/pull/266).
+This is fixture evidence for discoverability, interaction, and layout. The pinned owner and HTTPS/OIDC checks are tracked separately in [PR #266](https://github.com/notbs-org/ui/pull/266).

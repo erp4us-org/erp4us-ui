@@ -32,7 +32,7 @@ export function personalSettings(page: Page) {
 // The access page forwards a signed-out visitor straight to the provider's
 // login form, unless it already did so moments ago. Tests that exercise the
 // page's own sign-in button mark that recent attempt first.
-const accessAttempt = 'erp4us.workspace-access-sign-in';
+const accessAttempt = 'nabs.workspace-access-sign-in';
 
 /** Keep the access page on screen for the next in-app visit. */
 export async function holdWorkspaceAccess(page: Page) {

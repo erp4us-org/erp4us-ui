@@ -1,6 +1,6 @@
 # Procurement review browser evidence
 
-Refs [#40](https://github.com/erp4us-org/erp4us-ui/issues/40).
+Refs [#40](https://github.com/notbs-org/ui/issues/40).
 
 | Screen | 1440 × 900 light | 390 × 844 light |
 | --- | --- | --- |
@@ -19,8 +19,8 @@ intercepted by Playwright. The captures evidence the UI, not live owner behavior
   apply action. The scope stays visible, and exact references and excerpt
   evidence are available in the review.
 
-The [capture run](https://github.com/erp4us-org/erp4us-ui/actions/runs/47588596494)
-produced a [32-image artifact](https://github.com/erp4us-org/erp4us-ui/actions/runs/47588596494/artifacts/15961662450)
+The [capture run](https://github.com/notbs-org/ui/actions/runs/47588596494)
+produced a [32-image artifact](https://github.com/notbs-org/ui/actions/runs/47588596494/artifacts/15961662450)
 that also includes the reopened draft and recorded confirmation, dark-mode
 pairs, and provenance JSON with the full source SHA, browser version, route,
 viewport, locale, theme and setup.

@@ -4,7 +4,7 @@ import { isAbsolute, relative, sep } from 'node:path';
 
 export const workspaceOrigin = 'http://127.0.0.1:4200';
 export const keycloakOrigin = 'https://127.0.0.1:9443';
-export const issuer = `${keycloakOrigin}/realms/erp4us-preview`;
+export const issuer = `${keycloakOrigin}/realms/nabs-preview`;
 export const roles = ['production', 'auditor', 'platform-monitor'] as const;
 export type DemoRole = (typeof roles)[number];
 
@@ -33,9 +33,9 @@ const sha256 = /^[a-f0-9]{64}$/;
 
 export function requireRestrictedOptIn(env: NodeJS.ProcessEnv) {
   if (
-    env.ERP4US_RESTRICTED_TARGET !== 'synthetic-disposable-ai-off' ||
-    env.ERP4US_RESTRICTED_UI_ORIGIN !== workspaceOrigin ||
-    env.ERP4US_RESTRICTED_IDENTITY_ORIGIN !== keycloakOrigin
+    env.NABS_RESTRICTED_TARGET !== 'synthetic-disposable-ai-off' ||
+    env.NABS_RESTRICTED_UI_ORIGIN !== workspaceOrigin ||
+    env.NABS_RESTRICTED_IDENTITY_ORIGIN !== keycloakOrigin
   ) {
     throw new Error(
       'Explicit disposable AI-off target and exact loopback origins required.',
@@ -79,8 +79,8 @@ export function requirePublishedManifest(bytes: Buffer, reviewedSha: string) {
           ? 'preview-keycloak'
           : role === 'workspace-ui'
             ? role
-            : `erp4us-runtime-${role}`;
-      return [role, `ghcr.io/erp4us-org/${pkg}@sha256:${digest}`];
+            : `runtime-${role}`;
+      return [role, `ghcr.io/notbs-org/${pkg}@sha256:${digest}`];
     }),
   );
   expected.set('mongo', 'signed store');
@@ -122,13 +122,13 @@ function readLocalInput(path: string | undefined, privateFile = false) {
 
 export function verifyTargetInputs(env: NodeJS.ProcessEnv) {
   requireRestrictedOptIn(env);
-  const manifestSha = env.ERP4US_RESTRICTED_MANIFEST_SHA256 ?? '';
+  const manifestSha = env.NABS_RESTRICTED_MANIFEST_SHA256 ?? '';
   requirePublishedManifest(
-    readLocalInput(env.ERP4US_RESTRICTED_MANIFEST),
+    readLocalInput(env.NABS_RESTRICTED_MANIFEST),
     manifestSha,
   );
   const certificate = new X509Certificate(
-    readLocalInput(env.ERP4US_RESTRICTED_CERT),
+    readLocalInput(env.NABS_RESTRICTED_CERT),
   );
   if (
     !certificate.checkIP('127.0.0.1') ||

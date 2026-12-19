@@ -29,4 +29,4 @@ side by side even on mobile; the form controls stack below it. The shared
 header and status footer remain accessible.
 
 These are mock-first UI captures. The actual Registry and joined HTTPS/OIDC
-evidence are tracked separately in [PR #269](https://github.com/erp4us-org/erp4us-ui/pull/269).
+evidence are tracked separately in [PR #269](https://github.com/notbs-org/ui/pull/269).

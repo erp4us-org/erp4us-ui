@@ -1,6 +1,6 @@
 # Mobile Workspace status
 
-Refs [#125](https://github.com/erp4us-org/erp4us-ui/issues/125).
+Refs [#125](https://github.com/notbs-org/ui/issues/125).
 
 | Viewport and language | Before | After, details closed | Footer height |
 | --- | --- | --- | --- |

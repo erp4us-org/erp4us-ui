@@ -1,6 +1,6 @@
 import { readBoundedJson } from './bounded-json';
 
-// Workspace identity directory, Master Data (erp4us#616). Read-only.
+// Workspace identity directory, Master Data (core#616). Read-only.
 export const identityDirectoryGrant = 'master-data.identity-directory.read';
 const usersPath = '/v1/admin/identity/users';
 const organizationsPath = '/v1/admin/identity/organizations';

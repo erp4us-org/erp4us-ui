@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-labelledby="t d">
-  <title id="t">One ERP4US prompt in three states</title>
+  <title id="t">One NABS prompt in three states</title>
   <desc id="d">Compact search, transient suggestions and expanded conversation with source links. All data illustrative.</desc>
   <rect width="960" height="560" fill="#f8fafc" rx="12"/>
   <g font-family="system-ui,sans-serif" fill="#24364a">
@@ -14,7 +14,7 @@
     <rect x="340" y="82" width="280" height="194" rx="8" fill="white" stroke="#cbd5e1"/>
     <text x="354" y="110" font-size="14" fill="#64748b">⌕ Motor</text>
     <rect x="656" y="82" width="280" height="430" rx="8" fill="white" stroke="#cbd5e1"/>
-    <text x="670" y="110" font-size="14" fill="#64748b">ERP4US Assistent  ▴</text>
+    <text x="670" y="110" font-size="14" fill="#64748b">NABS Assistent  ▴</text>
     <path d="M350 124H610M350 211H610M666 124H926" stroke="#e2e8f0"/>
     <text x="354" y="144" font-size="12" fill="#64748b">Artikel</text>
     <text x="354" y="170" font-size="14">Servomotor 48 V</text>

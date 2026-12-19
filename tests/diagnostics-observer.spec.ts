@@ -7,7 +7,7 @@ const servicesName = 'Service administration';
 const logsName = 'Diagnostic logs (preview)';
 
 function fixtureToken(subject: string): string {
-  const fixture = process.env['ERP4US_DIAGNOSTICS_FIXTURE_DIR'];
+  const fixture = process.env['NABS_DIAGNOSTICS_FIXTURE_DIR'];
   if (!fixture) throw new Error('Missing pinned synthetic identity fixture');
   return execFileSync(
     'python3',
@@ -35,7 +35,7 @@ async function signIn(page: Page, subject: string) {
 }
 
 test.describe('live local diagnostics observer', () => {
-  test.skip(process.env['ERP4US_RUNTIME_DIAGNOSTICS_E2E'] !== '1');
+  test.skip(process.env['NABS_RUNTIME_DIAGNOSTICS_E2E'] !== '1');
 
   test('the Diagnostics owner enforces independent platform grants through the UI origin', async ({
     request,

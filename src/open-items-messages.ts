@@ -1,4 +1,4 @@
-// Open items and the export for the tax advisor (erp4us#805). No ledger:
+// Open items and the export for the tax advisor (core#805). No ledger:
 // the amounts come from the invoices and the payments recorded on them.
 export const openItemsEn = {
   financeModule: 'Finance',
@@ -51,7 +51,7 @@ export const openItemsEn = {
   openItemsGuideIntro:
     'Open items shows which customer invoices are not paid yet (receivables) and which approved supplier invoices you still have to pay (payables).',
   openItemsGuideNoLedger:
-    'erp4us keeps no accounting: the amounts come straight from the invoices and the payments recorded on them. Your tax advisor does the bookkeeping with the export.',
+    'NABS keeps no accounting: the amounts come straight from the invoices and the payments recorded on them. Your tax advisor does the bookkeeping with the export.',
   openItemsGuideAging:
     'The chips group the open amount by days past the due date. Choose one to list only those invoices; open an invoice to record a payment or mark it paid.',
   taxExportTitle: 'Export for the tax advisor',
@@ -83,7 +83,7 @@ export const openItemsEn = {
   taxExportUnavailable: 'The past exports could not be loaded.',
   taxExportDownloadFailed: 'The file could not be downloaded. Try again.',
   taxExportDialogHelp:
-    'Choose the period. erp4us creates a booking batch (CSV) and a ZIP with every invoice document for your tax advisor. Nothing is booked.',
+    'Choose the period. NABS creates a booking batch (CSV) and a ZIP with every invoice document for your tax advisor. Nothing is booked.',
   taxExportPreset: 'Period',
   taxExportPresetLastMonth: 'Last month',
   taxExportPresetThisMonth: 'This month until today',
@@ -182,7 +182,7 @@ export const openItemsDe = {
   openItemsGuideIntro:
     'Offene Posten zeigt, welche Kundenrechnungen noch nicht bezahlt sind (Forderungen) und welche freigegebenen Lieferantenrechnungen ihr noch zahlen müsst (Verbindlichkeiten).',
   openItemsGuideNoLedger:
-    'erp4us führt keine Buchhaltung: Die Beträge kommen direkt aus den Rechnungen und den daran erfassten Zahlungen. Die Buchführung macht dein Steuerberater mit dem Export.',
+    'NABS führt keine Buchhaltung: Die Beträge kommen direkt aus den Rechnungen und den daran erfassten Zahlungen. Die Buchführung macht dein Steuerberater mit dem Export.',
   openItemsGuideAging:
     'Die Kacheln fassen den offenen Betrag nach Tagen über Fälligkeit zusammen. Wähle eine, um nur diese Rechnungen zu sehen; öffne eine Rechnung, um eine Zahlung zu erfassen oder sie als bezahlt zu markieren.',
   taxExportTitle: 'Export für den Steuerberater',
@@ -216,7 +216,7 @@ export const openItemsDe = {
   taxExportDownloadFailed:
     'Die Datei konnte nicht heruntergeladen werden. Versuche es noch einmal.',
   taxExportDialogHelp:
-    'Wähle den Zeitraum. erp4us erstellt einen Buchungsstapel (CSV) und ein ZIP mit allen Rechnungsbelegen für deinen Steuerberater. Es wird nichts gebucht.',
+    'Wähle den Zeitraum. NABS erstellt einen Buchungsstapel (CSV) und ein ZIP mit allen Rechnungsbelegen für deinen Steuerberater. Es wird nichts gebucht.',
   taxExportPreset: 'Zeitraum',
   taxExportPresetLastMonth: 'Letzter Monat',
   taxExportPresetThisMonth: 'Dieser Monat bis heute',

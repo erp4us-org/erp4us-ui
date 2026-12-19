@@ -105,7 +105,7 @@ const multiLineOffer = {
       : { product_revision: 'A' }),
     name,
     quantity: { value: pieces, unit: 'EA' },
-    // Line 3 is priced per 100 EA (erp4us#673); Sales computes its net.
+    // Line 3 is priced per 100 EA (core#673); Sales computes its net.
     unit_price: {
       ...money(price!),
       per: {
@@ -116,7 +116,7 @@ const multiLineOffer = {
     ...(discount ? { discount_percent: discount } : {}),
     net: money(net!),
     // Line 2 reached a quantity break; line 3 has a price entered for it
-    // (erp4us#803).
+    // (core#803).
     ...(id === '51000000-0000-4000-8000-000000000012'
       ? { price_break_from: { value: '5', unit: 'EA' } }
       : {}),
@@ -234,7 +234,7 @@ async function serveQuotations(
   await page.route('**/v1/sales/quotations**', async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     const body = request.postData() ? request.postDataJSON() : undefined;
     calls.push({
       method: request.method(),
@@ -427,7 +427,7 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
     table.getByRole('columnheader', { name: 'Offer total' }),
   ).toHaveAttribute('aria-sort', 'ascending');
   // The browser tab names the page, and on a record the record first.
-  await expect(page).toHaveTitle('Quotations · erp4us');
+  await expect(page).toHaveTitle('Quotations · NABS');
   await expect(table.getByRole('row', { name: /SQ-00000003/ })).toContainText(
     'Expired',
   );
@@ -464,7 +464,7 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
 
   // A quotation number elsewhere opens the directory filtered by it.
   await visit(page, `/sales/orders?${scope}`);
-  await expect(page).toHaveTitle('Orders · erp4us');
+  await expect(page).toHaveTitle('Orders · NABS');
   await enterWorkspaceGoal(page, 'SQ-00000001');
   await expect(page).toHaveURL(/\/sales\/quotations\?.*q=SQ-00000001/);
   await expect(table.getByRole('row')).toHaveCount(2);
@@ -475,7 +475,7 @@ test('Quotation directory lists owner states, searches loaded rows and opens rec
   await expect(
     page.getByRole('heading', { name: 'SQ-00000001', level: 1 }),
   ).toBeVisible();
-  await expect(page).toHaveTitle('SQ-00000001 · Quotations · erp4us');
+  await expect(page).toHaveTitle('SQ-00000001 · Quotations · NABS');
   // Partner readers open the customer as its partner record in this scope.
   await expect(
     page.getByRole('main').getByRole('link', { name: customer.name }),
@@ -719,7 +719,7 @@ test('Multi-line quotations show lines and totals and convert as a whole', async
   ).toEqual([]);
 
   await visit(page, `/sales/quotations/${multiLine.accepted}?${scope}`);
-  // Sales converts every line and discount since erp4us#657.
+  // Sales converts every line and discount since core#657.
   await expect(
     main.getByRole('button', { name: 'Create order draft' }),
   ).toBeVisible();
@@ -1030,7 +1030,7 @@ test('A Master Data article is quoted by SKU without a product revision', async 
 });
 
 // The unchanged standard sales role from the Registry access catalog: no
-// planning read, so no manufacturing product list (erp4us-ui#515).
+// planning read, so no manufacturing product list (ui#515).
 const salesRole = [
   'sales.quotation.read',
   'sales.quotation.draft.write',
@@ -1345,7 +1345,7 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
   );
   await phase.click();
   await expect(phase).toHaveAttribute('aria-expanded', 'true');
-  // Sales records the actor's name with the step (erp4us#699); a step
+  // Sales records the actor's name with the step (core#699); a step
   // without one names only the current actor.
   await expect(tasks.getByRole('listitem').nth(2)).toContainText('by you');
   await expect(tasks.getByRole('listitem').nth(3)).toContainText(

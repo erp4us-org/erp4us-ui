@@ -1,6 +1,6 @@
 # Supplier confirmation review on narrow screens
 
-Refs [#50](https://github.com/erp4us-org/erp4us-ui/issues/50).
+Refs [#50](https://github.com/notbs-org/ui/issues/50).
 
 | Viewport and theme | Before | After |
 | --- | --- | --- |

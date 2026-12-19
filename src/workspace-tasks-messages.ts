@@ -1,4 +1,4 @@
-// "Meine Aufgaben", take-over and absence (erp4us#826). Step titles are
+// "Meine Aufgaben", take-over and absence (core#826). Step titles are
 // owner keys (task.<kind>) and live in record-texts.ts.
 export const workspaceTasksEn = {
   tasksMine: 'My tasks',

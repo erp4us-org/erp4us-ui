@@ -24,7 +24,7 @@ test('real API: a scoped steward reviews bounded motor pole pairs; a reader can 
   context,
 }) => {
   test.skip(
-    process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
+    process.env.NABS_CLASSIFIED_CATALOG_E2E !== '1',
     'Requires the disposable pinned article lane and its synthetic definer.',
   );
   const {
@@ -141,7 +141,7 @@ print(json.dumps({
     },
   };
   expect(request.postDataJSON()).toEqual(body);
-  expect(request.headers()['x-erp4us-classification-constraints']).toBe(
+  expect(request.headers()['x-nabs-classification-constraints']).toBe(
     'numeric-range',
   );
   expect(new Set(writes).size).toBe(3);
@@ -175,9 +175,9 @@ print(json.dumps({
     const result = await page.request.put(target, {
       headers: {
         Authorization: `Bearer ${bearer}`,
-        'X-Erp4us-Tenant': requestedTenant,
-        'X-Erp4us-Organization': requestedOrganization,
-        'X-Erp4us-Classification-Constraints': 'numeric-range',
+        'X-Nabs-Tenant': requestedTenant,
+        'X-Nabs-Organization': requestedOrganization,
+        'X-Nabs-Classification-Constraints': 'numeric-range',
       },
       data: { ...body, name: 'Must not overwrite' },
     });

@@ -1,5 +1,5 @@
-// Supplier invoice verification (erp4us#813) and the inbound mail it can
-// come from (erp4us#812). Check, approve or dispute, mark paid: no postings.
+// Supplier invoice verification (core#813) and the inbound mail it can
+// come from (core#812). Check, approve or dispute, mark paid: no postings.
 export const supplierInvoiceEn = {
   supplierInvoiceList: 'Supplier invoices',
   supplierInvoiceGuide: 'Supplier invoices',

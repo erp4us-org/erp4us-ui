@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
-// Purchasing for a confirmed Sales order (erp4us#660). Synthetic data only.
+// Purchasing for a confirmed Sales order (core#660). Synthetic data only.
 const orderId = '00000000-0000-4000-8000-000000000501';
 const lineIds = [
   '00000000-0000-4000-8000-000000000511',
@@ -111,7 +111,7 @@ const all = [
   'procurement.purchase-order.draft.write',
   'procurement.purchase-order.issue',
 ];
-// When the order can be delivered (erp4us#714): stock for one line, a
+// When the order can be delivered (core#714): stock for one line, a
 // confirmed purchase order and a new purchase for the other.
 const deliveryProposal = {
   sales_order_id: orderId,
@@ -724,7 +724,7 @@ test('mock profile: order the missing parts of SO-00000002 in the sandbox', asyn
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_STOCK_RUN_MOCK_E2E !== '1',
+    process.env.NABS_STOCK_RUN_MOCK_E2E !== '1',
     'Run with npm run start:mock.',
   );
   await page.goto('/__mock');
@@ -929,7 +929,7 @@ test('fixture: reorder to the minimum stock drafts, issues and mails a purchase 
                   {
                     ...purchaseLine,
                     // A quantity break priced the line; a higher one costs
-                    // less overall (erp4us#803).
+                    // less overall (core#803).
                     price_break_from: ea('2'),
                     cheaper_break: {
                       from: ea('3'),

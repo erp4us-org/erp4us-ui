@@ -110,8 +110,8 @@ for (const editor of editors) {
         return route.fulfill({ json: { items: [] } });
       calls.push(path);
       expect(request.method()).toBe('GET');
-      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-      expect(request.headers()['x-erp4us-organization']).toBe(organization);
+      expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+      expect(request.headers()['x-nabs-organization']).toBe(organization);
       expect(editor.reads).toContain(path);
       return route.fulfill({
         json:

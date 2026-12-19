@@ -103,7 +103,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      COMPOSE_PROJECT_NAME: erp4us-ui-ci
+      COMPOSE_PROJECT_NAME: nabs-ui-ci
       # The same Backend as the compatibility check: the UI sends exact
       # quantities (Backend #648), which the earlier pin rejected with 400.
       BACKEND_SHA: 67df1e078463d23f984828bdbb4d7b40490836af
@@ -112,7 +112,7 @@ jobs:
       - name: Checkout pinned public backend source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: ${{ env.BACKEND_SHA }}
           path: backend
           persist-credentials: false
@@ -226,7 +226,7 @@ jobs:
           docker compose config --quiet
           docker compose build master-data manufacturing sales
           # The proof build lets the existing seed role record physical opening stock.
-          docker compose build --build-arg ERP4US_INVENTORY_RECEIVING_PROOF_BUILD=1 inventory
+          docker compose build --build-arg NABS_INVENTORY_RECEIVING_PROOF_BUILD=1 inventory
           # Sales confirms into its durable outbox. The admission proof assigns
           # before any legacy reservation worker can claim the line.
           docker compose up --no-build --wait --wait-timeout 90 master-data manufacturing sales inventory
@@ -255,11 +255,11 @@ jobs:
       - name: Run real Article PIM, partner, warehouse and Sales browser tests
         working-directory: backend
         env:
-          ERP4US_CLASSIFIED_CATALOG_E2E: '1'
-          ERP4US_WAREHOUSE_E2E: '1'
-          ERP4US_ORDER_ADMISSION_E2E: '1'
-          ERP4US_PARTIAL_FULFILLMENT_E2E: '1'
-          ERP4US_SALES_DIRECTORY_E2E: '1'
+          NABS_CLASSIFIED_CATALOG_E2E: '1'
+          NABS_WAREHOUSE_E2E: '1'
+          NABS_ORDER_ADMISSION_E2E: '1'
+          NABS_PARTIAL_FULFILLMENT_E2E: '1'
+          NABS_SALES_DIRECTORY_E2E: '1'
         run: |
           python3 - <<'PY'
           import json
@@ -311,7 +311,7 @@ jobs:
       - name: Run the purchase order directory with pinned Procurement and Master Data
         working-directory: backend
         env:
-          ERP4US_PURCHASE_DIRECTORY_E2E: '1'
+          NABS_PURCHASE_DIRECTORY_E2E: '1'
         run: |
           docker compose build procurement
           docker compose up --no-build --wait --wait-timeout 90 procurement
@@ -393,14 +393,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     env:
-      COMPOSE_PROJECT_NAME: erp4us-ui-planned-quotes-ci
+      COMPOSE_PROJECT_NAME: nabs-ui-planned-quotes-ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Checkout the exact planned quote discovery owners
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: be7646bf2b27754012d0ea10eeda7cff0ae8cc13
           path: backend
           persist-credentials: false
@@ -417,14 +417,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
-      COMPOSE_PROJECT_NAME: erp4us-ui-quotes-ci
+      COMPOSE_PROJECT_NAME: nabs-ui-quotes-ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Checkout the exact supplier quote owners
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: 5ccf7b9dd5d452053f2d5f6f2e94e1bd11783cf0
           path: backend
           persist-credentials: false
@@ -441,14 +441,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
-      COMPOSE_PROJECT_NAME: erp4us-ui-bom-ci
+      COMPOSE_PROJECT_NAME: nabs-ui-bom-ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Checkout the exact BOM authoring owners
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: 8890831f0a4a3b1782ae67bc2c815f46d878780c
           path: backend
           persist-credentials: false
@@ -475,14 +475,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     env:
-      COMPOSE_PROJECT_NAME: erp4us-ui-receipt-timing-ci
+      COMPOSE_PROJECT_NAME: nabs-ui-receipt-timing-ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Checkout the pinned receipt timing owners
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: 6b364046920b13f52d7942573598829b6bd9b4dc
           path: backend
           persist-credentials: false
@@ -499,14 +499,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      COMPOSE_PROJECT_NAME: erp4us-ui-stock-runs-ci
+      COMPOSE_PROJECT_NAME: nabs-ui-stock-runs-ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Checkout the exact standalone stock run owners
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: 96a72d3513296801d413fc08d0e83414b1d00db9
           path: backend
           persist-credentials: false
@@ -518,7 +518,7 @@ jobs:
       - uses: ./.github/actions/install-ci-chromium
       - name: Capture the running mock workspace
         env:
-          ERP4US_STOCK_RUN_MOCK_E2E: '1'
+          NABS_STOCK_RUN_MOCK_E2E: '1'
         run: npm run test:e2e -- tests/stock-run.spec.ts --grep 'mock profile:' --workers=1 --output=test-results/stock-run-mock
       - run: bash scripts/rehearsal/stock-runs.sh backend
         if: ${{ !cancelled() }}

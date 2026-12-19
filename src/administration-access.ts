@@ -559,7 +559,7 @@ export class AdministrationUsers {
   private readonly identity = inject(BrowserIdentity);
   private readonly format = inject(Values).format;
   private readonly absenceDialog = viewChild.required<AbsenceDialog>('absence');
-  /** Who is away today (Registry workspace, erp4us#826). */
+  /** Who is away today (Registry workspace, core#826). */
   readonly absences = signal<ReadonlyMap<string, string | null>>(new Map());
   // Away only matters where several people share the work.
   readonly absenceAvailable = computed(

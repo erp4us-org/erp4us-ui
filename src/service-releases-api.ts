@@ -77,7 +77,7 @@ export interface WhatsNew {
   }[];
 }
 
-/** What updating the whole installation would change (erp4us#736). */
+/** What updating the whole installation would change (core#736). */
 export interface ReleasePreview {
   readonly previewId: string;
   readonly deploymentId: string;

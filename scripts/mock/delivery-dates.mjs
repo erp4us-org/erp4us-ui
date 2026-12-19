@@ -1,4 +1,4 @@
-// Proposed delivery dates (erp4us#714): a deterministic answer per SKU so
+// Proposed delivery dates (core#714): a deterministic answer per SKU so
 // every kind of reason shows. Synthetic data only.
 const day = (offset) => {
   const date = new Date();

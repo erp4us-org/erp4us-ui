@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { articles } from './novamotion.mjs';
 
-// Synthetic Sales quotations (sales-v1.yaml, erp4us#541). Sales owns
+// Synthetic Sales quotations (sales-v1.yaml, core#541). Sales owns
 // numbering, prices, validity and expiry; this scenario mirrors those rules.
 const root = '/v1/sales/quotations';
 const productsPath = '/v1/manufacturing/products';
@@ -45,7 +45,7 @@ export function quotationPermission(method, path, body) {
   if (path !== root && !path.startsWith(`${root}/`)) return null;
   const action = path.slice(root.length + 1).split('/')[1];
   if (method === 'GET' && (!action || action === 'pdf')) return [grants.read];
-  // Catalog articles need no planning read (erp4us-ui#515); Sales checks
+  // Catalog articles need no planning read (ui#515); Sales checks
   // a manufacturing product under the actor's own grants.
   if (method === 'POST' && path === root)
     return [grants.draft, 'master-data.partner.read'];
@@ -109,7 +109,7 @@ export function priceOffer(customer, lines, documentDiscount) {
       },
       ...(line.discount ? { discount_percent: line.discount } : {}),
       net,
-      // A quantity break or a price entered for the line (erp4us#803).
+      // A quantity break or a price entered for the line (core#803).
       ...(line.breakFrom
         ? { price_break_from: { value: line.breakFrom, unit: 'EA' } }
         : {}),
@@ -140,7 +140,7 @@ const catalogLine = (sku, pieces, extra = {}) => ({
 });
 const iso = (time) => new Date(time).toISOString().replace('.000Z', 'Z');
 
-// Sales records the actor's name from the token with each step (erp4us#699);
+// Sales records the actor's name from the token with each step (core#699);
 // the seeded conversion has none, like a step recorded before names.
 export function createQuotationScenario(
   actor,
@@ -221,7 +221,7 @@ export function createQuotationScenario(
         ...issued('SQ-00000003', 2, now - 2 * day, now - 20 * day),
       },
       {
-        // Several lines with line and document discounts (erp4us#637).
+        // Several lines with line and document discounts (core#637).
         id: '50000000-0000-4000-8000-000000000006',
         revision: 2,
         status: 'issued',

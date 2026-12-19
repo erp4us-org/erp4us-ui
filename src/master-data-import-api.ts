@@ -7,8 +7,8 @@ import {
   type OwnerWrite,
 } from './owner-client';
 
-// Spreadsheet imports: Master Data partners and Articles (erp4us#682) and
-// Inventory opening or counted stock (erp4us#683). A file is checked first;
+// Spreadsheet imports: Master Data partners and Articles (core#682) and
+// Inventory opening or counted stock (core#683). A file is checked first;
 // nothing is written before the import is applied.
 export const importRoute = '/master-data/import';
 export const stockImportRoute = '/stock/import';

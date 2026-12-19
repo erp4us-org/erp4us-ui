@@ -725,7 +725,7 @@ export class WorkspaceAssistant {
     this.slow.set(false);
   }
 
-  // A file is a spreadsheet to import (erp4us#682): Master Data checks it
+  // A file is a spreadsheet to import (core#682): Master Data checks it
   // first, then the assistant answers with the dry run and a proposal.
   // `label` is shown in place of a question a page's action composed.
   async ask(text: string, file?: File, label?: string) {

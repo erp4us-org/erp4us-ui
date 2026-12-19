@@ -29,6 +29,6 @@ with publication beside the upload state and download beside each version.
 The history stacks file facts and controls on narrow screens. There is no
 additional search or filter for the Article's document list.
 
-These captures show the simulator journey. The [PR](https://github.com/erp4us-org/erp4us-ui/pull/271)
+These captures show the simulator journey. The [PR](https://github.com/notbs-org/ui/pull/271)
 tracks the pinned owner browser proof and the separate Platform ingress and
 HTTPS/OIDC gaps.

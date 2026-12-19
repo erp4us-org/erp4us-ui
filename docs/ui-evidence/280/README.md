@@ -41,7 +41,7 @@ viewports and locale.
 | [Posted blank stock and journal](blank-posted.png) | Separate stock and movement tables show 7 free blanks, two input debits and one output credit. |
 | [Posted shaft on mobile](shaft-posted-mobile.png) | The two owner statuses, pinned revision and readable bin appear in a 390 px viewport. |
 
-`ERP4US_STOCK_RUN_MOCK_E2E=1 npm run test:e2e -- tests/stock-run.spec.ts --grep 'mock profile:' --workers=1`
+`NABS_STOCK_RUN_MOCK_E2E=1 npm run test:e2e -- tests/stock-run.spec.ts --grep 'mock profile:' --workers=1`
 runs the sandbox walkthrough and captures the released BOM directory,
 completion review, posted blanks and a 390 px posted-shaft detail.
 The `stock-run-browser-*` artifact from `pinned-stock-runs` collects these
@@ -60,6 +60,6 @@ acknowledgment after a real commit, and replay with the same run ID.
 The proof is for whole-EA free stock in one bin. An unexplained output
 shortfall is neither a physical debit nor a disposition. Exact mass,
 residue, costing and genealogy remain in
-[erp4us#441](https://github.com/erp4us-org/erp4us/issues/441) and subsequent
+[core#441](https://github.com/notbs-org/core/issues/441) and subsequent
 owner work. The changed flow has not been qualified on a joined static
 HTTPS/OIDC installation.

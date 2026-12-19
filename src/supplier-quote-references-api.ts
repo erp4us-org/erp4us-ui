@@ -29,9 +29,9 @@ export async function lookupQuoteArticle(
       (!data ||
         typeof data !== 'object' ||
         !('tenant_id' in data) ||
-        data.tenant_id !== headers['X-Erp4us-Tenant'] ||
+        data.tenant_id !== headers['X-Nabs-Tenant'] ||
         !('organization_id' in data) ||
-        data.organization_id !== headers['X-Erp4us-Organization'])
+        data.organization_id !== headers['X-Nabs-Organization'])
     )
       return { kind: 'failed' } as const;
     const result = decodeArticleMatches(data, filter);

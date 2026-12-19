@@ -1,9 +1,9 @@
 import { ownerRead, ownerRequest, ownerWrite } from './owner-client';
 import { readBoundedJson } from './bounded-json';
 
-// The company mailbox in Documents (erp4us#727): IMAP inbox and SMTP account
+// The company mailbox in Documents (core#727): IMAP inbox and SMTP account
 // as the operator configured them, the connection test, the stored mail and
-// sending a printable record (erp4us#728 quotation, erp4us#734 purchase
+// sending a printable record (core#728 quotation, core#734 purchase
 // order). Administrators can set the mailbox here; passwords are write-only
 // and never reach the browser.
 export const mailGrants = {
@@ -451,9 +451,9 @@ export function sendRecordMail(
   headers: Record<string, string>,
   signal: AbortSignal,
   // Stored Documents versions sent along, such as the drawings of the
-  // ordered article versions (erp4us#753).
+  // ordered article versions (core#753).
   files: { document_id: string; version: number }[] = [],
-  // Since documents-v1 1.9 (erp4us#822): the mailbox purpose and the
+  // Since documents-v1 1.9 (core#822): the mailbox purpose and the
   // records the mail belongs to. The printed files, the record's PDF by
   // default.
   thread: {

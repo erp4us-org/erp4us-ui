@@ -11,7 +11,7 @@ export const partialOrder = {
   order_number: 'SO-00000272',
   customer,
   currency: 'EUR',
-  // Exact values on the wire since erp4us#648.
+  // Exact values on the wire since core#648.
   total: { amount: '26760.00', currency: 'EUR' },
   status: 'confirmed',
   revision: 2,

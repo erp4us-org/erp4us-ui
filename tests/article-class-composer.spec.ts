@@ -71,11 +71,9 @@ async function definitions(
   await page.route('**/v1/classification/attributes/**', async (route) => {
     const url = new URL(route.request().url());
     const headers = route.request().headers();
-    expect(headers['x-erp4us-tenant']).toBe(tenant);
-    expect(headers['x-erp4us-organization']).toBe(organization);
-    expect(headers['x-erp4us-classification-constraints']).toBe(
-      'numeric-range',
-    );
+    expect(headers['x-nabs-tenant']).toBe(tenant);
+    expect(headers['x-nabs-organization']).toBe(organization);
+    expect(headers['x-nabs-classification-constraints']).toBe('numeric-range');
     if (url.pathname.endsWith('/resolve')) {
       const term = url.searchParams.get('term');
       const isPower = term === 'Rated power';
@@ -150,8 +148,8 @@ test('mobile keyboard composition reviews exact scope and posts once before open
   await page.route('**/v1/classification/classes/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     if (request.method() === 'PUT') {
       puts++;
       written = url.pathname;

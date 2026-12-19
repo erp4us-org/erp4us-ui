@@ -2,7 +2,7 @@ import { Component, inject, Injectable, input, resource } from '@angular/core';
 import { InstalledRelease, readMetadata } from './installed-release';
 import { Preferences } from './preferences';
 
-const site = 'https://erp4us-org.github.io';
+const site = 'https://notbs.org';
 export const receiptHelp = 'inventory.goods-receipt.open';
 
 // Only procedural questions are answered from public guidance. A request

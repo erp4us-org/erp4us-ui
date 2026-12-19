@@ -19,7 +19,7 @@ test('real API: classical motor search, authorized assistant evidence, company s
   request,
 }, testInfo) => {
   test.skip(
-    process.env.ERP4US_WORKSPACE_ASSISTANT_E2E !== '1',
+    process.env.NABS_WORKSPACE_ASSISTANT_E2E !== '1',
     'Requires the pinned Registry, Master Data and free loopback mock model.',
   );
   test.setTimeout(75_000);
@@ -58,8 +58,8 @@ print(json.dumps({
   const registered = await request.post('/v1/articles:register', {
     headers: {
       Authorization: `Bearer ${writer}`,
-      'X-Erp4us-Tenant': tenant,
-      'X-Erp4us-Organization': organization,
+      'X-Nabs-Tenant': tenant,
+      'X-Nabs-Organization': organization,
     },
     data: { sku, name },
   });
@@ -87,9 +87,9 @@ print(json.dumps({
       )
       .then((response) => {
         expect(response.status(), 'assistant capability probe').toBe(204);
-        expect(
-          response.headers()['x-erp4us-workspace-assistant-contract'],
-        ).toBe('assistant-v1');
+        expect(response.headers()['x-nabs-workspace-assistant-contract']).toBe(
+          'assistant-v1',
+        );
       });
     const [, reply] = await Promise.all([
       probe,
@@ -101,8 +101,8 @@ print(json.dumps({
       prompt.press('Enter'),
     ]);
     const sent = reply.request().headers();
-    expect(sent['x-erp4us-tenant']).toBe(selectedTenant);
-    expect(sent['x-erp4us-organization']).toBe(organization);
+    expect(sent['x-nabs-tenant']).toBe(selectedTenant);
+    expect(sent['x-nabs-organization']).toBe(organization);
     return reply;
   };
   const methods: string[] = [];

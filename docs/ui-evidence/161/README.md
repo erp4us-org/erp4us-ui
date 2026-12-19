@@ -1,13 +1,13 @@
 # Workspace screenshots for the website
 
 Captured on **2026-12-09 UTC** from Angular Workspace main
-[`c36a80fd72e1a68404f078833dd2d56266bc8189`](https://github.com/erp4us-org/erp4us-ui/commit/c36a80fd72e1a68404f078833dd2d56266bc8189).
+[`c36a80fd72e1a68404f078833dd2d56266bc8189`](https://github.com/notbs-org/ui/commit/c36a80fd72e1a68404f078833dd2d56266bc8189).
 This was the latest main revision with both
-[UI CI](https://github.com/erp4us-org/erp4us-ui/actions/runs/48325177713/attempts/1)
-and [pinned backend compatibility](https://github.com/erp4us-org/erp4us-ui/actions/runs/48325177720/attempts/1)
+[UI CI](https://github.com/notbs-org/ui/actions/runs/48325177713/attempts/1)
+and [pinned backend compatibility](https://github.com/notbs-org/ui/actions/runs/48325177720/attempts/1)
 passing at selection. The newer `1ad8ee70` had a partner-search fixture failure
-in both [standalone CI](https://github.com/erp4us-org/erp4us-ui/actions/runs/48348438374/job/148461941748)
-and [static-runtime verification](https://github.com/erp4us-org/erp4us-ui/actions/runs/48348438375/job/148462681744).
+in both [standalone CI](https://github.com/notbs-org/ui/actions/runs/48348438374/job/148461941748)
+and [static-runtime verification](https://github.com/notbs-org/ui/actions/runs/48348438375/job/148462681744).
 These images do not show the newer server-side partner search.
 
 **Suggested label for every image:** “Workspace development preview · synthetic
@@ -31,20 +31,20 @@ All four use the English UI, browser locale `en-US`, light theme, comfortable
 density, UTC and device scale factor 1. The audit records full pages, so image
 height can exceed the viewport. The fixtures use synthetic records and
 non-administrative grants; no access form, credential or personal data is
-included. The [older visual inventory](https://github.com/erp4us-org/erp4us-ui/issues/31)
+included. The [older visual inventory](https://github.com/notbs-org/ui/issues/31)
 and [walkthrough recordings](../../demo-recordings/) remain historical evidence.
 
 ## Reproduce the capture
 
 Use the qualified main commit above in a disposable checkout. Apply only the
-two-file audit diff from [UI PR #164](https://github.com/erp4us-org/erp4us-ui/pull/164/files)
+two-file audit diff from [UI PR #164](https://github.com/notbs-org/ui/pull/164/files)
 (`playwright.ui-audit.config.ts`, `tests/partners.spec.ts`); leave Angular
 source and package inputs at the main commit. With the pinned Node version,
 run `npm ci` and `npx playwright install --with-deps chromium` in a browser-ready
 Linux environment, then:
 
 ```sh
-ERP4US_PLAYWRIGHT_FIXTURE_PORT=14219 npx playwright test \
+NABS_PLAYWRIGHT_FIXTURE_PORT=14219 npx playwright test \
   --config playwright.ui-audit.config.ts --output "$TMPDIR/161-audit" \
   --project desktop-light --project mobile-light \
   --grep 'the mobile global input opens|open the scoped profile by keyboard|review by keyboard, retry the same save'
@@ -59,5 +59,5 @@ libraries in a temporary sysroot and local launch flags `--disable-gpu`,
 `--no-zygote`, and `--single-process` to stay within its process limit; run
 one scenario per invocation if the browser cannot be reused. The Pages
 coordinator can import the four reviewed PNGs into
-[Pages PR #35](https://github.com/erp4us-org/erp4us-org.github.io/pull/35) with
+[Pages PR #35](https://github.com/notbs-org/notbs-org.github.io/pull/35) with
 the scope label above.

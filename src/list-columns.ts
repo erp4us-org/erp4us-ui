@@ -43,7 +43,7 @@ export function listColumns<Id extends string>(
     const scope = api.grant();
     const storageKey =
       actor && scope && list
-        ? `erp4us.columns.${scope.tenant_id}.${scope.organization_id}.${actor}.${list}`
+        ? `nabs.columns.${scope.tenant_id}.${scope.organization_id}.${actor}.${list}`
         : null;
     return { storageKey, list, available, defaults };
   });

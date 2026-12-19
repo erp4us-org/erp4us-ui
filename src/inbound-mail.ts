@@ -86,7 +86,7 @@ function attachmentText(
   return `${attachment.fileName} · ${t(kinds[attachment.kind ?? ''] ?? 'inboxKindOther')}`;
 }
 
-// Mail received in the company mailbox (erp4us#812): sender, subject, date
+// Mail received in the company mailbox (core#812): sender, subject, date
 // and what happened to each attachment. Skipped mail and attachments show
 // the intake filter's reason; nothing skipped was stored or opened.
 @Component({

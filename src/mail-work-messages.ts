@@ -1,5 +1,5 @@
 // Mail as work in the process steps, replies in the thread and the
-// company's mailboxes with purposes (erp4us#820).
+// company's mailboxes with purposes (core#820).
 export const mailWorkEn = {
   mwSection: 'Mail',
   mwSectionEmpty: 'No mail about this record yet.',
@@ -65,7 +65,7 @@ export const mailWorkEn = {
   mwReplyNoMailbox: 'No mailbox can send this reply.',
   mwDeleteTitle: 'Delete mail?',
   mwDeleteHelp:
-    'The mail disappears from erp4us and is moved to the trash folder of the mailbox. It can be restored there in the mail program.',
+    'The mail disappears from NABS and is moved to the trash folder of the mailbox. It can be restored there in the mail program.',
   mwDeleteConfirm: 'Delete mail',
   mwDeleteBlocked:
     'A record was created from this mail, so it can only be marked as done.',
@@ -163,12 +163,12 @@ export const mailWorkEn = {
   mbDelete: 'Delete',
   mbDeleteTitle: 'Delete mailbox {name}?',
   mbDeleteHelp:
-    'erp4us stops checking and sending from this mailbox. Mail received through it stays.',
+    'NABS stops checking and sending from this mailbox. Mail received through it stays.',
   mbDeleted: 'The mailbox was deleted.',
   mbDialogAdd: 'Add mailbox',
   mbDialogEdit: 'Edit mailbox {name}',
   mbDialogHelp:
-    'erp4us logs in to both servers first and saves only if both work. Passwords are stored encrypted and never shown again.',
+    'NABS logs in to both servers first and saves only if both work. Passwords are stored encrypted and never shown again.',
   mbInbox: 'Receiving (IMAP)',
   mbOutbox: 'Sending (SMTP)',
   mbHost: 'Server',
@@ -179,7 +179,7 @@ export const mailWorkEn = {
   mbPasswordKeep: 'Stored. Leave empty to keep it.',
   mbFolder: 'Folder',
   mbTrashFolder: 'Trash folder',
-  mbTrashFolderHelp: 'Mail deleted in erp4us is moved here.',
+  mbTrashFolderHelp: 'Mail deleted in NABS is moved here.',
   mbFrom: 'Sender address',
   mbPurposesHelp: 'At least one purpose.',
   mbSave: 'Save mailbox',
@@ -271,7 +271,7 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mwReplyNoMailbox: 'Kein Postfach kann diese Antwort senden.',
   mwDeleteTitle: 'Mail löschen?',
   mwDeleteHelp:
-    'Die Mail verschwindet aus erp4us und wird in den Papierkorb des Postfachs verschoben. Dort lässt sie sich im Mailprogramm wiederherstellen.',
+    'Die Mail verschwindet aus NABS und wird in den Papierkorb des Postfachs verschoben. Dort lässt sie sich im Mailprogramm wiederherstellen.',
   mwDeleteConfirm: 'Mail löschen',
   mwDeleteBlocked:
     'Aus dieser Mail wurde ein Beleg erstellt. Sie ist daher nur als erledigt markierbar.',
@@ -370,12 +370,12 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mbDelete: 'Löschen',
   mbDeleteTitle: 'Postfach {name} löschen?',
   mbDeleteHelp:
-    'erp4us fragt dieses Postfach nicht mehr ab und sendet nicht mehr daraus. Empfangene Mails bleiben erhalten.',
+    'NABS fragt dieses Postfach nicht mehr ab und sendet nicht mehr daraus. Empfangene Mails bleiben erhalten.',
   mbDeleted: 'Das Postfach wurde gelöscht.',
   mbDialogAdd: 'Postfach hinzufügen',
   mbDialogEdit: 'Postfach {name} bearbeiten',
   mbDialogHelp:
-    'erp4us meldet sich zuerst an beiden Servern an und speichert nur, wenn beides klappt. Passwörter werden verschlüsselt gespeichert und nie wieder angezeigt.',
+    'NABS meldet sich zuerst an beiden Servern an und speichert nur, wenn beides klappt. Passwörter werden verschlüsselt gespeichert und nie wieder angezeigt.',
   mbInbox: 'Empfang (IMAP)',
   mbOutbox: 'Versand (SMTP)',
   mbHost: 'Server',
@@ -386,7 +386,7 @@ export const mailWorkDe: Record<keyof typeof mailWorkEn, string> = {
   mbPasswordKeep: 'Gespeichert. Leer lassen, um es zu behalten.',
   mbFolder: 'Ordner',
   mbTrashFolder: 'Papierkorb-Ordner',
-  mbTrashFolderHelp: 'In erp4us gelöschte Mails werden hierher verschoben.',
+  mbTrashFolderHelp: 'In NABS gelöschte Mails werden hierher verschoben.',
   mbFrom: 'Absenderadresse',
   mbPurposesHelp: 'Mindestens ein Zweck.',
   mbSave: 'Postfach speichern',

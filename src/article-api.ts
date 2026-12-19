@@ -11,7 +11,7 @@ export interface Registration {
 export interface Article extends Registration {
   id: string;
   revision: number;
-  /** The highest released version (erp4us#753); absent from older owners. */
+  /** The highest released version (core#753); absent from older owners. */
   currentVersion?: { id: string; label: string };
 }
 export type Result = { article: Article } | { error: Message };
@@ -512,8 +512,8 @@ export class ArticleApi {
     if (!scope) return this.bearerHeaders();
     return {
       ...this.bearerHeaders(),
-      'X-Erp4us-Tenant': scope.tenant_id,
-      'X-Erp4us-Organization': scope.organization_id,
+      'X-Nabs-Tenant': scope.tenant_id,
+      'X-Nabs-Organization': scope.organization_id,
     };
   }
   bearerHeaders() {
@@ -661,9 +661,9 @@ export class ArticleApi {
         !value ||
         typeof value !== 'object' ||
         ('tenant_id' in value &&
-          value.tenant_id !== headers['X-Erp4us-Tenant']) ||
+          value.tenant_id !== headers['X-Nabs-Tenant']) ||
         ('organization_id' in value &&
-          value.organization_id !== headers['X-Erp4us-Organization'])
+          value.organization_id !== headers['X-Nabs-Organization'])
       )
         return { error: 'unavailable' };
       if (

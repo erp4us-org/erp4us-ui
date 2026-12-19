@@ -50,7 +50,7 @@ export function heartbeatStatus(state: HeartbeatState) {
           <h3 id="stream-title">{{ t()('adminStream') }}</h3>
           <dl class="entity-details">
             <dt>{{ t()('adminStreamName') }}</dt>
-            <dd class="technical">ERP4US_BUSINESS_EVENTS_V1</dd>
+            <dd class="technical">NABS_BUSINESS_EVENTS_V1</dd>
             @if (latest.jetstream.stream; as stream) {
               <dt>{{ t()('jetstreamMessages') }}</dt>
               <dd>{{ count(stream.messages) }}</dd>

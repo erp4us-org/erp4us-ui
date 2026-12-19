@@ -210,8 +210,8 @@ for (const scenario of scenarios) {
         return route.fulfill({ status: 404, json: {} });
       requests.push(operation);
       const scoped =
-        request.headers()['x-erp4us-tenant'] === tenant &&
-        request.headers()['x-erp4us-organization'] === organization;
+        request.headers()['x-nabs-tenant'] === tenant &&
+        request.headers()['x-nabs-organization'] === organization;
       if (scoped && operation === previewOperation) {
         const body: unknown = request.postDataJSON();
         const text =

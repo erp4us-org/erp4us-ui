@@ -1,6 +1,6 @@
 # Material-shortage browser evidence
 
-Refs [#42](https://github.com/erp4us-org/erp4us-ui/issues/42).
+Refs [#42](https://github.com/notbs-org/ui/issues/42).
 
 | Viewport and theme | Before | After |
 | --- | --- | --- |
@@ -22,9 +22,9 @@ checks purchase evidence with the keyboard. No live owner is involved.
   for which the view has no evidence. Additional paths, source references,
   and timestamps can be opened on demand.
 
-The [capture run](https://github.com/erp4us-org/erp4us-ui/actions/runs/47594710726)
-produced [before](https://github.com/erp4us-org/erp4us-ui/actions/runs/47594710726/artifacts/15964650964)
-and [after](https://github.com/erp4us-org/erp4us-ui/actions/runs/47594710726/artifacts/15964017646)
+The [capture run](https://github.com/notbs-org/ui/actions/runs/47594710726)
+produced [before](https://github.com/notbs-org/ui/actions/runs/47594710726/artifacts/15964650964)
+and [after](https://github.com/notbs-org/ui/actions/runs/47594710726/artifacts/15964017646)
 artifacts with all four desktop/mobile, light/dark combinations and JSON
 provenance. All eight captures fit their viewport width.
 

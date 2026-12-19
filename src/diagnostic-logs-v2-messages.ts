@@ -1,4 +1,4 @@
-// Configured diagnostic event logs v2 (erp4us#614, #619).
+// Configured diagnostic event logs v2 (core#614, #619).
 export const logsV2En = {
   logsV2: 'Service events',
   logsV2Intro:

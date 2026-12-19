@@ -10,7 +10,7 @@ test('real API: a scoped steward publishes two motor class revisions and the his
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
+    process.env.NABS_CLASSIFIED_CATALOG_E2E !== '1',
     'Requires the pinned Master Data article lane and disposable synthetic grants.',
   );
   test.setTimeout(60_000);
@@ -42,7 +42,7 @@ for key, label, constraint in (
     term = f"{label} {suffix}"
     status, _, _ = request(f"/v1/classification/attributes/{attribute_id}",
         json.dumps({"name": term, "constraint": constraint}).encode(),
-        method="PUT", bearer=owner, extra_headers={"X-Erp4us-Classification-Constraints": "numeric-range"})
+        method="PUT", bearer=owner, extra_headers={"X-Nabs-Classification-Constraints": "numeric-range"})
     assert status == 201, status
     definitions[key] = {"id": attribute_id, "term": term}
 status, _, article = request("/v1/articles:register",
@@ -81,8 +81,8 @@ print(json.dumps({
   const scope = `tenant=${tenant}&organization=${organization}`;
   const headers = (bearer: string, company = tenant, org = organization) => ({
     Authorization: `Bearer ${bearer}`,
-    'X-Erp4us-Tenant': company,
-    'X-Erp4us-Organization': org,
+    'X-Nabs-Tenant': company,
+    'X-Nabs-Organization': org,
   });
   const signIn = async (target: string, bearer: string) => {
     await page.goto(target);
@@ -120,9 +120,9 @@ print(json.dumps({
     expect(query.get('locale')).toBe('en');
     expect(query.get('term')).toBe(term);
     const requestHeaders = lookup.request().headers();
-    expect(requestHeaders['x-erp4us-tenant']).toBe(tenant);
-    expect(requestHeaders['x-erp4us-organization']).toBe(organization);
-    expect(requestHeaders['x-erp4us-classification-constraints']).toBe(
+    expect(requestHeaders['x-nabs-tenant']).toBe(tenant);
+    expect(requestHeaders['x-nabs-organization']).toBe(organization);
+    expect(requestHeaders['x-nabs-classification-constraints']).toBe(
       'numeric-range',
     );
     expect(await lookup.json()).toEqual({

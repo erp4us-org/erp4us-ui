@@ -13,7 +13,7 @@ test('real API: traverse over 128 Article matches, prioritize an exact SKU and e
   page,
 }, testInfo) => {
   test.skip(
-    process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
+    process.env.NABS_CLASSIFIED_CATALOG_E2E !== '1',
     'Requires the pinned Master Data article lane.',
   );
   test.setTimeout(90_000);
@@ -58,8 +58,8 @@ print(json.dumps({
   const name = `${motorQuery} Zenith`;
   const headers = {
     Authorization: `Bearer ${bearer}`,
-    'X-Erp4us-Tenant': tenant,
-    'X-Erp4us-Organization': organization,
+    'X-Nabs-Tenant': tenant,
+    'X-Nabs-Organization': organization,
   };
   await main.getByLabel('Article no.', { exact: true }).fill(sku);
   await main.getByLabel('Name', { exact: true }).fill(name);
@@ -233,7 +233,7 @@ print(json.dumps({
   await expect(main.getByRole('button', { name: 'Edit name' })).toHaveCount(0);
   const articleId = new URL(detail).pathname.split('/').at(-1);
   const response = await page.request.post(`/v1/articles/${articleId}/rename`, {
-    headers: { ...headers, 'X-Erp4us-Organization': otherOrganization },
+    headers: { ...headers, 'X-Nabs-Organization': otherOrganization },
     data: { name: 'Denied name', expectedRevision: 2 },
   });
   expect(response.status()).toBe(403);

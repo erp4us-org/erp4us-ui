@@ -158,8 +158,8 @@ async function fixture(page: Page, plannedQuotes = false) {
     const path = new URL(request.url()).pathname;
     const {
       authorization,
-      'x-erp4us-organization': org,
-      'x-erp4us-tenant': requestTenant,
+      'x-nabs-organization': org,
+      'x-nabs-tenant': requestTenant,
     } = request.headers();
     const token = authorization?.replace(/^Bearer /, '') ?? '';
     if (path === '/v1/session') {
@@ -1158,20 +1158,20 @@ test('fixture: the English Workspace question sends only the selected scoped fil
     const headers = request.headers();
     if (request.method() === 'HEAD') {
       expect(headers.authorization).toBeUndefined();
-      expect(headers['x-erp4us-tenant']).toBeUndefined();
-      expect(headers['x-erp4us-organization']).toBeUndefined();
+      expect(headers['x-nabs-tenant']).toBeUndefined();
+      expect(headers['x-nabs-organization']).toBeUndefined();
       return route.fulfill({
         status: 204,
         headers: marker
-          ? { 'X-Erp4us-Workspace-Intent-Contract': 'read-v1' }
+          ? { 'X-Nabs-Workspace-Intent-Contract': 'read-v1' }
           : {},
       });
     }
     sends++;
     expect(request.method()).toBe('POST');
     expect(headers.authorization).toBe('Bearer issuer');
-    expect(headers['x-erp4us-tenant']).toBe(tenant);
-    expect(headers['x-erp4us-organization']).toBe(organization);
+    expect(headers['x-nabs-tenant']).toBe(tenant);
+    expect(headers['x-nabs-organization']).toBe(organization);
     // The goal is answered in the app's language.
     expect(headers['accept-language']).toBe('en');
     expect(request.postDataJSON()).toEqual({

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
-// "My tasks" (erp4us#826, registry-workspace-tasks-v1): work belongs to an
+// "My tasks" (core#826, registry-workspace-tasks-v1): work belongs to an
 // area; a person only takes it over. Synthetic data only.
 const orderId = '6d1f1d3e-4b8c-4f0a-9a51-2f6f1b0c0a21';
 const invoiceId = '6d1f1d3e-4b8c-4f0a-9a51-2f6f1b0c0a22';

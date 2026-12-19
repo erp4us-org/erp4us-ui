@@ -2,7 +2,7 @@ import { isSerialNumber } from './order-shipping-api';
 import { ownerRead, ownerWrite, type OwnerCall } from './owner-client';
 import { receiptId } from './purchase-receipt-api';
 
-// Delivered units ("as built", erp4us#753): Inventory keeps one immutable
+// Delivered units ("as built", core#753): Inventory keeps one immutable
 // record per shipped serial number with the version that actually shipped and
 // the parts recorded at delivery. Service and retrofits are appended as
 // changes; the current state is the delivery plus those changes.

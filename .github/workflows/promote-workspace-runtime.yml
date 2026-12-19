@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   preflight:
-    if: github.repository == 'erp4us-org/erp4us-ui' && github.ref == 'refs/heads/main'
+    if: github.repository == 'notbs-org/ui' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -51,7 +51,7 @@ jobs:
           printf 'backend-sha=%s\n' "$pin" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: ${{ steps.review.outputs.backend-sha }}
           path: backend
           persist-credentials: false
@@ -101,7 +101,7 @@ jobs:
         run: printf 'value=%s/%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
 
   publish:
-    if: github.repository == 'erp4us-org/erp4us-ui' && github.ref == 'refs/heads/main' && inputs.publish
+    if: github.repository == 'notbs-org/ui' && github.ref == 'refs/heads/main' && inputs.publish
     needs: preflight
     environment: workspace-runtime-promotion
     runs-on: ubuntu-24.04

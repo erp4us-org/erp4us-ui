@@ -97,7 +97,7 @@ const marks: Record<string, readonly string[]> = {
   line_not_ordered: ['article'],
 };
 
-// One received supplier invoice (erp4us#813): what the supplier billed, the
+// One received supplier invoice (core#813): what the supplier billed, the
 // check against the purchase order and the receipts line by line, and the
 // decision. Approve, dispute and mark paid are the person's confirmed
 // commands at the invoice's revision; nothing is posted.

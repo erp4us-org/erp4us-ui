@@ -1,4 +1,4 @@
-// Mail as work (erp4us#820) in the NovaMotion simulation: two mailboxes with
+// Mail as work (core#820) in the NovaMotion simulation: two mailboxes with
 // purposes, conversations in both directions, the work list per purpose and
 // role, assign / priority / done / delete, replies in the thread and the
 // mailbox administration. Nothing leaves the machine. Synthetic only.
@@ -242,7 +242,7 @@ function conversation(day) {
           'Monatsanfang ist seit 8 Tagen fällig. Bitte überweisen Sie den offenen Betrag oder melden Sie sich bei Rückfragen.\n\nMit freundlichen Grüßen\nKessler Industriebedarf GmbH\nBuchhaltung',
       },
     ),
-    // Deleted in erp4us and moved to the mailbox trash.
+    // Deleted in NABS and moved to the mailbox trash.
     inbound(
       7206,
       'vertrieb',
@@ -303,7 +303,7 @@ export function createMailWork(mail, today) {
       .toISOString()
       .slice(0, 10)}T${time}Z`;
   mail.push(...conversation(day));
-  // The earlier received mail (erp4us#812) as work.
+  // The earlier received mail (core#812) as work.
   const earlier = {
     [id(7001)]: {
       work: work('new', 'normal', 'purchasing'),

@@ -1,4 +1,4 @@
-// Article versions (Master Data 0.13, erp4us#753) in the NovaMotion
+// Article versions (Master Data 0.13, core#753) in the NovaMotion
 // simulation: every article starts at a released v1.0; a draft is released
 // with the one question "Can the new part replace the old one everywhere?"
 // (yes: next minor, no: next major). Synthetic only.

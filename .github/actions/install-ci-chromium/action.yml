@@ -14,7 +14,7 @@ runs:
         cd -- "$GITHUB_ACTION_PATH/../../.." || exit 1
 
         # The runner's Microsoft product feed is unrelated to Chromium's Ubuntu
-        # dependencies, but its HTTP 403 can fail Playwright's apt-get update (erp4us#494).
+        # dependencies, but its HTTP 403 can fail Playwright's apt-get update (core#494).
         source=/etc/apt/sources.list.d/microsoft-prod.list
         if [[ -f "$source" ]]; then
           disabled_source="$source.playwright-$$.disabled"

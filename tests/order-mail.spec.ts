@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
-// A fully shipped single-line order (erp4us-ui#515): the supply panel names
+// A fully shipped single-line order (ui#515): the supply panel names
 // what was ordered and what is still needed, the order confirmation and the
 // delivery note go to the customer from a dialog, and an order without
 // documents shows an empty list. Synthetic data only.

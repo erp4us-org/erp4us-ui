@@ -7,7 +7,7 @@ import {
   personalSettings,
 } from './support/workspace-preferences';
 
-const issuer = 'https://127.0.0.1:9443/realms/erp4us-preview';
+const issuer = 'https://127.0.0.1:9443/realms/nabs-preview';
 const authorize = `${issuer}/protocol/openid-connect/auth?**`;
 const scope = {
   tenant_id: 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
@@ -109,7 +109,7 @@ test('an ended provider session goes straight to the login form and back to the 
 // Without the browser fixture opt-in a new tab behaves like an installation.
 async function openAsNewTab(page: Page) {
   await page.addInitScript(() =>
-    localStorage.removeItem('erp4us.browser-fixture-access'),
+    localStorage.removeItem('nabs.browser-fixture-access'),
   );
 }
 const discovery = `${issuer}/.well-known/openid-configuration`;

@@ -10,7 +10,7 @@ export function browserFixtureAccess(): boolean {
     return (
       location.protocol === 'http:' &&
       isLoopback() &&
-      localStorage.getItem('erp4us.browser-fixture-access') === 'enabled'
+      localStorage.getItem('nabs.browser-fixture-access') === 'enabled'
     );
   } catch {
     return false;

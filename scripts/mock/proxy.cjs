@@ -1,4 +1,4 @@
-const port = Number(process.env.ERP4US_MOCK_API_PORT);
+const port = Number(process.env.NABS_MOCK_API_PORT);
 if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw new Error('Start the mock proxy with npm run start:mock');
 

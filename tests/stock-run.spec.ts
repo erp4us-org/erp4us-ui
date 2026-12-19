@@ -68,8 +68,8 @@ async function openFixture(page: Page) {
     }
     if (!stockRunPermission(method, path))
       return route.fulfill({ status: 404 });
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    if (request.headers()['x-erp4us-organization'] !== organization)
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    if (request.headers()['x-nabs-organization'] !== organization)
       return route.fulfill({ status: 404 });
     const body = request.postData()
       ? (request.postDataJSON() as unknown)
@@ -206,7 +206,7 @@ test('mock profile: capture the running two-stage stock run', async ({
   page,
 }, testInfo) => {
   test.skip(
-    process.env.ERP4US_STOCK_RUN_MOCK_E2E !== '1',
+    process.env.NABS_STOCK_RUN_MOCK_E2E !== '1',
     'Run with npm run start:mock.',
   );
   await page.setViewportSize({ width: 1280, height: 900 });

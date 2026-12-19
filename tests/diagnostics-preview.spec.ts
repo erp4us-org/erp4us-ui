@@ -143,8 +143,8 @@ test('proposed platform diagnostics are independent, bounded and cleared with th
     const cursor = searchParams.get('cursor');
     requests.push({ principal, path, cursor });
     expect(request.method()).toBe('GET');
-    expect(headers['x-erp4us-tenant']).toBeUndefined();
-    expect(headers['x-erp4us-organization']).toBeUndefined();
+    expect(headers['x-nabs-tenant']).toBeUndefined();
+    expect(headers['x-nabs-organization']).toBeUndefined();
     if (path === '/v1/admin/application-health' && principal === 'monitor') {
       return route.fulfill({
         json: {
@@ -450,7 +450,7 @@ test('a service update shows the change, asks for confirmation and reports the o
   const operatorToken = `fixture.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.fixture`;
   const deployment = '0b6f3c1e-5a2d-4e8f-9c71-3d2a6b8e4f10';
   const preview = '6f1d2c3b-4a5e-4f60-8172-93a4b5c6d7e8';
-  const image = (tag: string) => `registry.example.test/erp4us/sales:${tag}`;
+  const image = (tag: string) => `registry.example.test/nabs/sales:${tag}`;
   const executed: unknown[] = [];
   let agent = true;
 

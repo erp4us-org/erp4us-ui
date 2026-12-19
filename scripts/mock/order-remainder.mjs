@@ -1,7 +1,7 @@
 import { articles, customer } from './novamotion.mjs';
 
 // A partly shipped order whose customer no longer wants the rest
-// (erp4us#710): 2 of 3 motors shipped, the frame kit and the training hours
+// (core#710): 2 of 3 motors shipped, the frame kit and the training hours
 // are still open.
 const id = (number) =>
   `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
@@ -28,7 +28,7 @@ const line = (lineId, article, quantity, price) => ({
   net: eur((Number(price) * Number(quantity)).toFixed(2)),
 });
 
-// Sales records the actor's name from the token with the step (erp4us#699).
+// Sales records the actor's name from the token with the step (core#699).
 export function createRemainderScenario(actor, actorName) {
   const order = {
     id: orderId,

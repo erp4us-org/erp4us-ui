@@ -68,7 +68,7 @@ const headingClass = 'mt-0 mb-3 text-base font-semibold';
 const fieldClass = 'm-0 grid min-w-0 content-start gap-1.5';
 const text = () => new FormControl('', { nonNullable: true });
 
-// Stock → Correct stock (erp4us-ui#408): the counted pieces of one article
+// Stock → Correct stock (ui#408): the counted pieces of one article
 // against what Inventory expects, the orders that get or give back pieces,
 // then one explicit booking guarded by the expected stock.
 @Component({

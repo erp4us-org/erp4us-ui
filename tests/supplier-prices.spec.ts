@@ -114,7 +114,7 @@ async function connect(
   );
   await page.route(partners, (route) => {
     const headers = route.request().headers();
-    const org = headers['x-erp4us-organization'];
+    const org = headers['x-nabs-organization'];
     const query = new URL(route.request().url()).searchParams;
     // The central search looks up partners live while the goal is typed.
     if (!query.has('role'))
@@ -124,7 +124,7 @@ async function connect(
     return route.fulfill({
       json: {
         items: items.map((item) =>
-          scopedSupplier(item, headers['x-erp4us-tenant'], org),
+          scopedSupplier(item, headers['x-nabs-tenant'], org),
         ),
         next_after: null,
       },
@@ -221,8 +221,8 @@ test('keyboard goal and scoped read-only query preserve exact source, proposals 
   await preview.press('Enter');
   const sent = await request;
   expect(sent.postDataJSON()).toEqual({ supplierId: supplierA, csv });
-  expect(await sent.headerValue('x-erp4us-tenant')).toBe(tenant);
-  expect(await sent.headerValue('x-erp4us-organization')).toBe(organization);
+  expect(await sent.headerValue('x-nabs-tenant')).toBe(tenant);
+  expect(await sent.headerValue('x-nabs-organization')).toBe(organization);
   expect(await sent.headerValue('authorization')).toBe(
     'Bearer synthetic-price-reader',
   );

@@ -1,5 +1,5 @@
 import { syntheticPdf } from './quotations.mjs';
-// Purchasing for a confirmed Sales order (erp4us#660) in the NovaMotion
+// Purchasing for a confirmed Sales order (core#660) in the NovaMotion
 // simulation: availability, the proposal per preferred supplier, drafts,
 // and issue or cancellation of the order purchase orders. Synthetic only.
 const root = '/v1/procurement';
@@ -15,7 +15,7 @@ export const orderPurchasingPermissions = [
 ];
 
 export function orderPurchasingPermission(method, path) {
-  // Inventory's receipts of a purchase order (erp4us#664, names #748).
+  // Inventory's receipts of a purchase order (core#664, names #748).
   if (
     method === 'GET' &&
     path.startsWith('/v1/inventory/purchase-orders/') &&
@@ -72,8 +72,8 @@ export function orderPurchasingPermission(method, path) {
 /** `order` is the confirmed multi-line Sales order of the scenario; the
  * first line has a preferred supplier and price, the second has none. */
 // Procurement records who issued or cancelled, with the name from the token
-// (erp4us#699).
-// `versionOf(sku)` is the article version a new line orders (erp4us#753).
+// (core#699).
+// `versionOf(sku)` is the article version a new line orders (core#753).
 export function createOrderPurchasingScenario(
   order,
   supplier,
@@ -364,11 +364,11 @@ export function createOrderPurchasingScenario(
       ),
     );
 
-  // Reorder to the minimum stock (erp4us#717/#720): one sensor below its
+  // Reorder to the minimum stock (core#717/#720): one sensor below its
   // minimum from the same supplier, one cable ferrule without a supplier.
   const sensor = { sku: 'NM-SENSOR', name: 'Inductive sensor M12' };
   const sensorPrice = '12.4';
-  // The sensor's purchase quantity breaks in Master Data (erp4us#803).
+  // The sensor's purchase quantity breaks in Master Data (core#803).
   const sensorBreaks = [
     [40, '11.2'],
     [100, '10.5'],

@@ -48,7 +48,7 @@ type Row = {
   entry: MailboxEntry | null;
 };
 
-// Administration → Mail (erp4us#820): the company's mailboxes with their
+// Administration → Mail (core#820): the company's mailboxes with their
 // purposes, the last check and its problem, failed trash moves; add, edit,
 // test, switch on/off and delete. A single mailbox can take every purpose.
 // Mailboxes from the operator's mail file are shown read-only.

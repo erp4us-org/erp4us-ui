@@ -1,6 +1,6 @@
 import { readBoundedJson } from './bounded-json';
 
-// Configured diagnostic event logs v2 (erp4us#614, #619). Read-only.
+// Configured diagnostic event logs v2 (core#614, #619). Read-only.
 export const logsV2Grant = 'platform.logs.read';
 export const logsV2Limit = 100;
 export const serviceIdPattern = /^[a-z][a-z0-9-]{0,62}$/;

@@ -57,10 +57,8 @@ test('distinguishes matches, denial and empty results', async ({ page }) => {
   let status = 200;
   let requests = 0;
   await page.route('**/v1/articles:find-by-sku**', async (route) => {
-    expect(route.request().headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(route.request().headers()['x-erp4us-organization']).toBe(
-      organization,
-    );
+    expect(route.request().headers()['x-nabs-tenant']).toBe(tenant);
+    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
     if (route.request().method() === 'HEAD') {
       await route.fulfill({ status: status === 403 ? 403 : 204 });
       return;
@@ -148,8 +146,8 @@ async function openNameAnswer(
     expect(route.request().method()).toBe('GET');
     expect(route.request().headers()).toMatchObject({
       authorization: 'Bearer ' + token,
-      'x-erp4us-tenant': tenant,
-      'x-erp4us-organization': organization,
+      'x-nabs-tenant': tenant,
+      'x-nabs-organization': organization,
     });
     return read(route);
   });
@@ -414,8 +412,8 @@ test('Products search uses the exact name in the selected scope', async ({
   await page.route(`**/v1/articles/${first.id}`, (route) => {
     expect(route.request().method()).toBe('GET');
     expect(route.request().headers()).toMatchObject({
-      'x-erp4us-tenant': tenant,
-      'x-erp4us-organization': organization,
+      'x-nabs-tenant': tenant,
+      'x-nabs-organization': organization,
     });
     detailReads++;
     return route.fulfill({ json: { ...first, name } });
@@ -437,9 +435,7 @@ test('Products search uses the exact name in the selected scope', async ({
     if (route.request().method() === 'HEAD')
       return route.fulfill({ status: 204 });
     expect(new URL(route.request().url()).searchParams.get('name')).toBe(name);
-    expect(route.request().headers()['x-erp4us-organization']).toBe(
-      organization,
-    );
+    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
     return route.fulfill({
       json: { matches: [{ ...first, name }], hasMore: false },
     });
@@ -499,8 +495,8 @@ test('real API: global and Products article search and exact-ID continuation', a
     const response = await page.request.post('/v1/articles:register', {
       headers: {
         Authorization: 'Bearer ' + token,
-        'X-Erp4us-Tenant': tenant,
-        'X-Erp4us-Organization': organization,
+        'X-Nabs-Tenant': tenant,
+        'X-Nabs-Organization': organization,
       },
       data: { sku: candidate, name },
     });
@@ -542,8 +538,8 @@ test('real API: global and Products article search and exact-ID continuation', a
   await followUp(page, 'Only SKU ' + otherSku);
   const response = await ownerRead;
   expect(response.status()).toBe(200);
-  expect(response.request().headers()['x-erp4us-tenant']).toBe(tenant);
-  expect(response.request().headers()['x-erp4us-organization']).toBe(
+  expect(response.request().headers()['x-nabs-tenant']).toBe(tenant);
+  expect(response.request().headers()['x-nabs-organization']).toBe(
     organization,
   );
   await expect(page.getByRole('status')).toHaveText(confirmation);

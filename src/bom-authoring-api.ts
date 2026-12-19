@@ -26,8 +26,8 @@ export function readBomArticle(owner: BomOwner, sku: string) {
     articleSearchEvidence(filter),
     (body) => {
       const row = object(body);
-      return row?.['tenant_id'] === owner.headers['X-Erp4us-Tenant'] &&
-        row?.['organization_id'] === owner.headers['X-Erp4us-Organization']
+      return row?.['tenant_id'] === owner.headers['X-Nabs-Tenant'] &&
+        row?.['organization_id'] === owner.headers['X-Nabs-Organization']
         ? (decodeArticleMatches(body, filter)?.matches[0] ?? null)
         : null;
     },

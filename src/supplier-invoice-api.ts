@@ -3,7 +3,7 @@ import { ownerRead, ownerRequest, type OwnerRead } from './owner-client';
 import { isDirectoryId } from './sales-api';
 
 // Supplier invoice verification in Procurement (procurement-v1.yaml 1.22.0,
-// erp4us#813): received e-invoices checked against the purchase order and
+// core#813): received e-invoices checked against the purchase order and
 // the received quantities, then approved, disputed or marked paid. There is
 // no ledger: nothing is posted. Procurement owns the check, the deviations,
 // the status and the overdue flag; the browser shows them and sends only the

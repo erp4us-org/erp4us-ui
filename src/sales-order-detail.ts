@@ -1164,7 +1164,7 @@ export class SalesOrderDetail {
       },
     ];
   }
-  // Proposed delivery date (erp4us#714): a read of stock and purchasing;
+  // Proposed delivery date (core#714): a read of stock and purchasing;
   // the order date is set only when the person uses it.
   protected readonly canPropose = computed(() => {
     const permissions = this.api.grant()?.permissions ?? [];

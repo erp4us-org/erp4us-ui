@@ -1,7 +1,7 @@
 import { ownerRead, ownerWrite, type OwnerRead } from './owner-client';
 import { isDirectoryId } from './sales-api';
 
-// Customer invoices and incoming payments (sales-v1.yaml, erp4us#768). Sales
+// Customer invoices and incoming payments (sales-v1.yaml, core#768). Sales
 // owns numbering, terms, VAT, totals, balances and the overdue status; the
 // browser shows them and sends only the actor's confirmed command.
 export const salesInvoicesRoute = '/sales/invoices';

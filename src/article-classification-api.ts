@@ -18,9 +18,9 @@ export const classificationAttributePath =
 const ownerPath = '/v1/classification';
 export const maxClassSlots = 16;
 const nil = '00000000-0000-0000-0000-000000000000';
-const booleanOptIn = { 'X-Erp4us-Classification-Types': 'boolean' };
-const rangeOptIn = { 'X-Erp4us-Classification-Constraints': 'numeric-range' };
-const multiSelectOptIn = { 'X-Erp4us-Classification-Multi-Select': 'true' };
+const booleanOptIn = { 'X-Nabs-Classification-Types': 'boolean' };
+const rangeOptIn = { 'X-Nabs-Classification-Constraints': 'numeric-range' };
+const multiSelectOptIn = { 'X-Nabs-Classification-Multi-Select': 'true' };
 const attributeReadOptIns = {
   ...booleanOptIn,
   ...rangeOptIn,
@@ -720,7 +720,7 @@ async function read<T>(
       return { kind: 'unsupported' };
     if (kind === 'search-page' && response.status === 400)
       return { kind: 'incompatible' };
-    // Owners before erp4us#550 have no facet route.
+    // Owners before core#550 have no facet route.
     if (
       kind === 'facets' &&
       (response.status === 404 || response.status === 405)
@@ -956,7 +956,7 @@ async function validationDetail(response: Response): Promise<string | null> {
   return problemDetail(problem, 422);
 }
 
-// RFC 9457 problems (erp4us#632) also carry type and title; only status and
+// RFC 9457 problems (core#632) also carry type and title; only status and
 // detail decide here.
 function problemDetail(value: unknown, status: number): string | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value))
@@ -1289,7 +1289,7 @@ export async function saveAssignment(
   }
 }
 
-// Facet summaries of one class revision (erp4us#550, #551).
+// Facet summaries of one class revision (core#550, #551).
 export type FacetValue = { value: string | boolean; count: number };
 
 export interface ClassificationFacet {

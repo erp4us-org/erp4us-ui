@@ -3,7 +3,7 @@ import { ownerRequest } from './owner-client';
 
 // Users and roles of a company, owned by Registry (registry-access-v1).
 export const usersManageGrant = 'registry.users.manage';
-const lockoutProblem = 'https://erp4us.org/problems/access';
+const lockoutProblem = 'https://notbs.org/problems/access';
 
 export interface AccessUser {
   readonly id: string;

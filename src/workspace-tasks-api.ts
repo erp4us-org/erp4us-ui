@@ -12,7 +12,7 @@ import type { OwnerText } from './record-file-api';
 import { salesOrdersRoute } from './sales-api';
 import { salesOrderFileSegment } from './sales-order-flow';
 
-// "Meine Aufgaben" (erp4us#826, Registry registry-workspace-tasks-v1): open
+// "Meine Aufgaben" (core#826, Registry registry-workspace-tasks-v1): open
 // steps derived from the owners' lists, owned by an area (a role). A person
 // may take an item over; it stays visible to the area. Doing the step in the
 // system closes the item, so the list has no "done" button.
@@ -56,7 +56,7 @@ export interface TaskList {
   readonly incomplete: readonly string[];
 }
 
-/** The task-list sources the Today counts would repeat (erp4us#826). */
+/** The task-list sources the Today counts would repeat (core#826). */
 export const taskSources = [
   'mail',
   'quotations',

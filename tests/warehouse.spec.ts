@@ -115,8 +115,8 @@ test('fixture: stock versions follow the exact warehouse and revision and retry 
   await page.route('**/v1/inventory/article-stock?*', (route) => {
     const request = route.request();
     expect(request.method()).toBe('GET');
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     expect(Object.fromEntries(new URL(request.url()).searchParams)).toEqual({
       sku,
       product_revision: 'B',
@@ -233,8 +233,8 @@ test('fixture: page the warehouse catalog and read a scoped journal and unknown 
   await page.route(`**${root}**`, (route) => {
     const request = route.request();
     expect(request.method()).toBe('GET');
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     const url = new URL(request.url());
     switch (url.pathname) {
       case root:
@@ -506,7 +506,7 @@ test('fixture: stale, uncertain and unsupported bin reservations keep distinct r
   );
   await page.route(`**${detail}**`, (route) => {
     const request = route.request();
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     const url = new URL(request.url());
     switch (url.pathname) {
       case detail:

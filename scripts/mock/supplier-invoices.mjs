@@ -1,4 +1,4 @@
-// Supplier invoice verification (erp4us#813) in the NovaMotion simulation:
+// Supplier invoice verification (core#813) in the NovaMotion simulation:
 // received e-invoices with their check against the purchase order and the
 // receipts, approve (with accepted deviations), dispute and mark paid.
 // No postings. Synthetic only.
@@ -77,7 +77,7 @@ function lines(entries) {
   });
 }
 
-/** `bought` is the article VectorDrive delivers on PO-00000801 (erp4us#660). */
+/** `bought` is the article VectorDrive delivers on PO-00000801 (core#660). */
 export function createSupplierInvoiceScenario(
   today,
   supplier,
@@ -432,7 +432,7 @@ export function createSupplierInvoiceScenario(
       payment: { at: at(-12, '16:30:00'), ...colleague, paid_on: day(-12) },
     }),
   ];
-  // Payables and the export log (procurement-v1 1.23.0, erp4us#805).
+  // Payables and the export log (procurement-v1 1.23.0, core#805).
   const signed = (entry) =>
     entry.invoice.kind === 'credit_note'
       ? `-${entry.invoice.totals.due}`

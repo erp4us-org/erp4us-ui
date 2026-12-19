@@ -1,4 +1,4 @@
-// Physical stock counts and their reconciliation (erp4us#574).
+// Physical stock counts and their reconciliation (core#574).
 export const stockCountEn = {
   stockCounts: 'Stock counts',
   stockCountsIntro:

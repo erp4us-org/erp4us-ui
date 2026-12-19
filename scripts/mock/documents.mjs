@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 
 // In-memory Documents owner for `start:mock`, following documents-v1.yaml
-// 1.2.0 (Backend erp4us#622). The simulation passes the owner records it
+// 1.2.0 (Backend core#622). The simulation passes the owner records it
 // serves per reference kind, with the read and attach grants of that owner.
 const root = '/v1/documents';
 const read = 'documents.document.read';
@@ -439,7 +439,7 @@ export async function simulateDocuments(
 ) {
   const { documents, uploads, grants } = state;
   const { method } = request;
-  const scope = `${request.headers['x-erp4us-tenant']}/${request.headers['x-erp4us-organization']}`;
+  const scope = `${request.headers['x-nabs-tenant']}/${request.headers['x-nabs-organization']}`;
   // Every referenced owner must still allow the read, as in Documents.
   const owned = (ref) => {
     const owner = Object.hasOwn(owners, ref?.kind) ? owners[ref.kind] : null;

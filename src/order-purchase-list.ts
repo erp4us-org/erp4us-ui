@@ -27,8 +27,8 @@ import { salesOrdersRoute } from './sales-api';
 import { RecordCell, RecordList, type RecordColumn } from './record-list';
 import { Feedback, StatusLabel } from './ui';
 
-// Purchase orders raised for Sales orders (erp4us#660) and for stock
-// (erp4us#720), optionally only those requiring attention.
+// Purchase orders raised for Sales orders (core#660) and for stock
+// (core#720), optionally only those requiring attention.
 @Component({
   selector: 'erp-order-purchase-list',
   imports: [

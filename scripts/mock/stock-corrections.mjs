@@ -1,4 +1,4 @@
-// Stock corrections and stock spreadsheets (erp4us#683) in the NovaMotion
+// Stock corrections and stock spreadsheets (core#683) in the NovaMotion
 // simulation: counts are checked against the scenario's stock, name the
 // Sales order whose reserved pieces they touch, and book on request. CSV
 // only. Synthetic data only.

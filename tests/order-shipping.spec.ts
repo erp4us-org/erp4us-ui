@@ -2,8 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
-// Shipping a confirmed Sales order with delivery notes (erp4us#641,
-// erp4us-ui#360). Synthetic data only.
+// Shipping a confirmed Sales order with delivery notes (core#641,
+// ui#360). Synthetic data only.
 const orderId = '00000000-0000-4000-8000-000000000601';
 const lineIds = [
   '00000000-0000-4000-8000-000000000611',
@@ -97,7 +97,7 @@ const inventoryView = (ready: [string, string], shipped: [string, string]) => ({
       outstanding: ea(String(2 - +shipped[1] - +ready[1])),
     },
   ],
-  // Inventory records who shipped (erp4us#699).
+  // Inventory records who shipped (core#699).
   shipments: [
     {
       ...partly.shipments[0],
@@ -110,7 +110,7 @@ const inventoryView = (ready: [string, string], shipped: [string, string]) => ({
     },
   ],
 });
-// The customer keeps the shipped module; the rest is cancelled (erp4us#710).
+// The customer keeps the shipped module; the rest is cancelled (core#710).
 const reducedOrder = {
   ...baseOrder,
   revision: 3,

@@ -6,7 +6,7 @@ import {
   type OwnerWrite,
 } from './owner-client';
 
-// Mail as work in the process steps (erp4us#820, documents-v1 1.9):
+// Mail as work in the process steps (core#820, documents-v1 1.9):
 // the conversation at a record, the "new by mail" lists of a step,
 // assign / priority / done / delete, replies in the thread, and the
 // company's mailboxes with their purposes. Mail content is the sender's

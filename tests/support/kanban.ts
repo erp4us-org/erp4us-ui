@@ -17,7 +17,7 @@ export async function reviewKanbanSetup(
   await main
     .getByRole('link', { name: 'Set up a replenishment point' })
     .click();
-  // Every owner accepts at most 32 SKU characters (erp4us#645).
+  // Every owner accepts at most 32 SKU characters (core#645).
   await expect(main.getByLabel('Article number')).toHaveAttribute(
     'maxlength',
     '32',

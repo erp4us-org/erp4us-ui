@@ -187,7 +187,7 @@ export async function readPimCatalog(
         ...headers,
         'Content-Type': 'application/json',
         ...(criteria?.some(({ type }) => type === 'boolean')
-          ? { 'X-Erp4us-Classification-Types': 'boolean' }
+          ? { 'X-Nabs-Classification-Types': 'boolean' }
           : {}),
       },
       signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
@@ -291,9 +291,9 @@ function scopedArticle(
   const article = decodeArticle(value);
   if (!article || !value || typeof value !== 'object') return null;
   if (
-    ('tenant_id' in value && value.tenant_id !== headers['X-Erp4us-Tenant']) ||
+    ('tenant_id' in value && value.tenant_id !== headers['X-Nabs-Tenant']) ||
     ('organization_id' in value &&
-      value.organization_id !== headers['X-Erp4us-Organization'])
+      value.organization_id !== headers['X-Nabs-Organization'])
   )
     return null;
   return article;

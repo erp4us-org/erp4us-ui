@@ -6,7 +6,7 @@ import { setWorkspaceLanguage } from './support/workspace-preferences';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
 // The generic board and record file with the customer order adapter
-// (erp4us#821, erp4us-ui#520), from the owner contracts record-stage-v1 and
+// (core#821, ui#520), from the owner contracts record-stage-v1 and
 // record-timeline-v1. Synthetic data only.
 const orderId = '6d1f1d3e-4b8c-4f0a-9a51-2f6f1b0c0a12';
 const otherId = '6d1f1d3e-4b8c-4f0a-9a51-2f6f1b0c0a13';

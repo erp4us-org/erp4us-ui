@@ -222,7 +222,7 @@ function decodePurchasing(body: unknown): Record<string, number> | null {
 export class WorkspaceAttention {
   private readonly tasks = inject(WorkspaceTasksFeed);
   /** Today without the counts "Meine Aufgaben" already lists item by item
-   * (erp4us#826): one place per piece of work. A source the task list could
+   * (core#826): one place per piece of work. A source the task list could
    * not read completely keeps its count. */
   protected readonly shown = computed(() => {
     const today = this.feed.today();
@@ -570,7 +570,7 @@ export class WorkspaceAttentionFeed {
     return { kind: 'ok', value: [] };
   }
 
-  // New received mail per role (erp4us#820), linked into the step that
+  // New received mail per role (core#820), linked into the step that
   // shows it; high priority mail colours the line and is named.
   private async readMail(
     query: Record<string, string>,

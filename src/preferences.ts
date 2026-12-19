@@ -6,7 +6,7 @@ function preference<const T extends string>(
   values: readonly T[],
   fallback: T,
 ) {
-  const storageKey = `erp4us.ui.${key}`;
+  const storageKey = `nabs.ui.${key}`;
   let initial = fallback;
   try {
     initial =

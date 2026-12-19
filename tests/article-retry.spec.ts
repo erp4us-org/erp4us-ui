@@ -53,10 +53,10 @@ test('retry a temporary failure by keyboard without re-entering the article ID',
     expect(route.request().headers()['authorization']).toBe(
       'Bearer synthetic-retry-token',
     );
-    expect(route.request().headers()['x-erp4us-tenant']).toBe(
+    expect(route.request().headers()['x-nabs-tenant']).toBe(
       'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
     );
-    expect(route.request().headers()['x-erp4us-organization']).toBe(
+    expect(route.request().headers()['x-nabs-organization']).toBe(
       '3e793fb5-75a7-45f6-8f66-45a58fcec674',
     );
     if (requests.length === 1) {
@@ -355,7 +355,7 @@ test('a scope change clears the result until the article is read again in its or
   );
   const scopes: string[] = [];
   await page.route('**/v1/articles/*', (route) => {
-    const scope = route.request().headers()['x-erp4us-organization'];
+    const scope = route.request().headers()['x-nabs-organization'];
     scopes.push(scope);
     return scope === first
       ? route.fulfill({ status: 200, json: article })

@@ -47,7 +47,7 @@ test('real API: find both order kinds by number, then dispatch six and four from
   page,
 }, testInfo) => {
   test.skip(
-    process.env.ERP4US_PARTIAL_FULFILLMENT_E2E !== '1',
+    process.env.NABS_PARTIAL_FULFILLMENT_E2E !== '1',
     'Requires the pinned Sales and Inventory development owners and MongoDB.',
   );
   test.setTimeout(180_000);
@@ -132,8 +132,8 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
   const endpoint = `/v1/inventory/order-admissions/${order.id}/${order.lines[0].id}/fulfillment`;
   const headers = {
     Authorization: `Bearer ${fixture.operator}`,
-    'X-Erp4us-Tenant': fixture.tenant,
-    'X-Erp4us-Organization': fixture.organization,
+    'X-Nabs-Tenant': fixture.tenant,
+    'X-Nabs-Organization': fixture.organization,
   };
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
@@ -219,7 +219,7 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
   ).toBeVisible();
   await expect(legacyLink).toBeVisible();
 
-  const foreign = { ...headers, 'X-Erp4us-Tenant': fixture.otherTenant };
+  const foreign = { ...headers, 'X-Nabs-Tenant': fixture.otherTenant };
   const denied = await page.request.get(
     `${directory}?order_number=${order.order_number}`,
     {
@@ -313,7 +313,7 @@ print(json.dumps(dict(order=order, legacyNumber=headers["Sales-Order-Number"],
       await page.request.put(commandPath, {
         headers: {
           ...headers,
-          'X-Erp4us-Organization': fixture.otherOrganization,
+          'X-Nabs-Organization': fixture.otherOrganization,
         },
         data: postedCommand,
       })

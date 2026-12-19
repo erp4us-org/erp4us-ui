@@ -149,8 +149,8 @@ export async function previewManualPurchase(
     }),
   );
   if (
-    response['tenant_id'] !== headers['X-Erp4us-Tenant'] ||
-    response['organization_id'] !== headers['X-Erp4us-Organization'] ||
+    response['tenant_id'] !== headers['X-Nabs-Tenant'] ||
+    response['organization_id'] !== headers['X-Nabs-Organization'] ||
     !isManualDraftId(response['actor_id']) ||
     response['unit'] !== 'EA'
   )

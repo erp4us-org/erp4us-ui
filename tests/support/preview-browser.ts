@@ -2,8 +2,8 @@ import { expect, type Page } from '@playwright/test';
 import { openWorkspaceSearch } from './workspace-search';
 
 export const novaMotion = {
-  'x-erp4us-tenant': 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
-  'x-erp4us-organization': '3e793fb5-75a7-45f6-8f66-45a58fcec674',
+  'x-nabs-tenant': 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
+  'x-nabs-organization': '3e793fb5-75a7-45f6-8f66-45a58fcec674',
 };
 export const health = '/v1/admin/application-health';
 
@@ -133,7 +133,7 @@ export async function openOrderReservation(page: Page, orderNumber: string) {
 // fixtures it opens the login form instead. Model that here.
 export async function forgetWorkspaceSignIn(page: Page) {
   await page.evaluate(() => {
-    sessionStorage.removeItem('erp4us.workspace-signed-in');
-    sessionStorage.removeItem('erp4us.workspace-resume-sign-in');
+    sessionStorage.removeItem('nabs.workspace-signed-in');
+    sessionStorage.removeItem('nabs.workspace-resume-sign-in');
   });
 }

@@ -424,7 +424,7 @@ function uploadReceipt(
 function failed(status: number, contentType: string | null, body: unknown) {
   // Documents describes a missing record with a problem detail. A 404 without
   // one is a missing route: the owner is not reachable here, not that the
-  // record is missing. Since every owner error is problem+json (erp4us#646),
+  // record is missing. Since every owner error is problem+json (core#646),
   // the media type alone no longer tells the two apart.
   const missingRecord =
     contentType?.split(';')[0]?.trim() === 'application/problem+json' &&
@@ -983,8 +983,8 @@ export async function findLinkArticle(
         ? (value as Record<string, unknown>)
         : null;
     const match =
-      row?.['tenant_id'] === owner.headers['X-Erp4us-Tenant'] &&
-      row?.['organization_id'] === owner.headers['X-Erp4us-Organization']
+      row?.['tenant_id'] === owner.headers['X-Nabs-Tenant'] &&
+      row?.['organization_id'] === owner.headers['X-Nabs-Organization']
         ? decodeArticleMatches(value, filter)?.matches[0]
         : undefined;
     return match ? { value: match } : { message: 'unavailable' };

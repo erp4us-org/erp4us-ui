@@ -26,29 +26,29 @@ import {
   workspaceSearchTrigger,
 } from './support/workspace-search';
 
-const workspace = process.env.ERP4US_HTTPS_WORKSPACE_ORIGIN ?? '';
-const issuer = process.env.ERP4US_HTTPS_ISSUER ?? '';
+const workspace = process.env.NABS_HTTPS_WORKSPACE_ORIGIN ?? '';
+const issuer = process.env.NABS_HTTPS_ISSUER ?? '';
 const config = {
   workspaceOrigin: workspace,
   issuer,
-  clientId: 'erp4us-workspace',
+  clientId: 'nabs-workspace',
 };
 const accountsPath = '/probe/synthetic-accounts.json';
-const partnerSearchEnabled = process.env.ERP4US_HTTPS_PARTNER_SEARCH === '1';
-const assistantEnabled = process.env.ERP4US_HTTPS_WORKSPACE_ASSISTANT === '1';
+const partnerSearchEnabled = process.env.NABS_HTTPS_PARTNER_SEARCH === '1';
+const assistantEnabled = process.env.NABS_HTTPS_WORKSPACE_ASSISTANT === '1';
 const goalPath = '/v1/workspace/goals';
 const modelPath = '/v1/admin/workspace-models';
 const modelPolicyPath = `${modelPath}/policy`;
 const modelsPage = '/administration/ai-models';
 const auditorScope = {
-  'x-erp4us-tenant': 'a260610d-ebcf-4bb7-b871-9d221ace30a8',
-  'x-erp4us-organization': '2886c61e-85d8-4688-813a-b59c6641f9f8',
+  'x-nabs-tenant': 'a260610d-ebcf-4bb7-b871-9d221ace30a8',
+  'x-nabs-organization': '2886c61e-85d8-4688-813a-b59c6641f9f8',
 };
 
 test.skip(
   !/^https:\/\/workspace\.(north|south)\.test:8443$/.test(workspace) ||
     issuer !==
-      workspace.replace('workspace.', 'login.') + '/realms/erp4us-preview',
+      workspace.replace('workspace.', 'login.') + '/realms/nabs-preview',
   'Run scripts/rehearsal/https-runtime.sh in the disposable HTTPS profile',
 );
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
@@ -81,8 +81,8 @@ test('real HTTPS: sign-in returns to a scoped attribute authoring link and still
   page,
 }) => {
   const query = new URLSearchParams({
-    tenant: novaMotion['x-erp4us-tenant'],
-    organization: novaMotion['x-erp4us-organization'],
+    tenant: novaMotion['x-nabs-tenant'],
+    organization: novaMotion['x-nabs-organization'],
   });
   const target = `${workspace}/products/classifications/attributes/new?${query}`;
   const ownerRequests: string[] = [];
@@ -112,7 +112,7 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
   expect((await configResponse).headers()['cache-control']).toBe('no-store');
   const settings = personalSettings(page);
   await login(page, 'production', undefined, async () => {
-    const sourceSha = process.env.ERP4US_HTTPS_UI_SHA;
+    const sourceSha = process.env.NABS_HTTPS_UI_SHA;
     const setup =
       'Pinned Keycloak in the disposable HTTPS profile, before entering any account data';
     await expect(page.locator('#username')).toBeEmpty();
@@ -141,11 +141,11 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
     .locator('option:checked');
   await expect(selectedScope).toHaveAttribute(
     'data-tenant',
-    novaMotion['x-erp4us-tenant'],
+    novaMotion['x-nabs-tenant'],
   );
   await expect(selectedScope).toHaveAttribute(
     'data-organization',
-    novaMotion['x-erp4us-organization'],
+    novaMotion['x-nabs-organization'],
   );
   await page.getByRole('link', { name: 'Master data', exact: true }).click();
   await page.getByRole('link', { name: 'Register article' }).click();
@@ -198,9 +198,9 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
     await goal.fill('https');
     await goal.press('Enter');
     const searchScope = (await searchRead).request().headers();
-    expect(searchScope['x-erp4us-tenant']).toBe(novaMotion['x-erp4us-tenant']);
-    expect(searchScope['x-erp4us-organization']).toBe(
-      novaMotion['x-erp4us-organization'],
+    expect(searchScope['x-nabs-tenant']).toBe(novaMotion['x-nabs-tenant']);
+    expect(searchScope['x-nabs-organization']).toBe(
+      novaMotion['x-nabs-organization'],
     );
     const main = page.getByRole('main');
     await expect(
@@ -275,8 +275,8 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
       .then(() => goal.press('Enter')),
   ]);
   expect(partnerPage.status()).toBe(200);
-  expect(partnerPage.request().headers()['x-erp4us-organization']).toBe(
-    novaMotion['x-erp4us-organization'],
+  expect(partnerPage.request().headers()['x-nabs-organization']).toBe(
+    novaMotion['x-nabs-organization'],
   );
   await expect(
     page.getByRole('heading', { name: 'Business partners', exact: true }),
@@ -315,7 +315,7 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
   // With the ID token as hint Keycloak skips its confirmation page.
   expect(logoutQuery.get('id_token_hint')).toBeTruthy();
   // Signed out, the access page forwards straight to the provider's login
-  // form (erp4us-ui 122dc4d).
+  // form (ui 122dc4d).
   await expect(page).toHaveURL(
     new RegExp(`^${issuer}/protocol/openid-connect/auth\\?`),
   );
@@ -332,11 +332,11 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
   await expect(article).toHaveCount(0);
   await expect(selectedScope).toHaveAttribute(
     'data-tenant',
-    auditorScope['x-erp4us-tenant'],
+    auditorScope['x-nabs-tenant'],
   );
   await expect(selectedScope).toHaveAttribute(
     'data-organization',
-    auditorScope['x-erp4us-organization'],
+    auditorScope['x-nabs-organization'],
   );
   await expect(
     page.getByRole('link', { name: 'Register article' }),
@@ -357,7 +357,7 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
       const foreign = await read(novaMotion);
       const wrongOrganization = await read({
         ...novaMotion,
-        'x-erp4us-tenant': auditorScope['x-erp4us-tenant'],
+        'x-nabs-tenant': auditorScope['x-nabs-tenant'],
       });
       const partnerListInWrongOrganization = await fetch(
         '/v1/partners?limit=1',
@@ -365,14 +365,14 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
           headers: {
             authorization,
             ...auditorScope,
-            'x-erp4us-organization': novaMotion['x-erp4us-organization'],
+            'x-nabs-organization': novaMotion['x-nabs-organization'],
           },
           redirect: 'error',
         },
       );
       const wrongTenant = await read({
         ...auditorScope,
-        'x-erp4us-tenant': novaMotion['x-erp4us-tenant'],
+        'x-nabs-tenant': novaMotion['x-nabs-tenant'],
       });
       const write = await fetch('/v1/articles:register', {
         method: 'POST',
@@ -397,7 +397,7 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
           novaMotion,
           {
             ...auditorScope,
-            'x-erp4us-organization': novaMotion['x-erp4us-organization'],
+            'x-nabs-organization': novaMotion['x-nabs-organization'],
           },
         ]) {
           const denied = await fetch('/v1/partners:search', {
@@ -455,8 +455,8 @@ test('real HTTPS: sign-in returns to a purchase draft link and denies the foreig
   page,
 }) => {
   const query = new URLSearchParams({
-    tenant: novaMotion['x-erp4us-tenant'],
-    organization: novaMotion['x-erp4us-organization'],
+    tenant: novaMotion['x-nabs-tenant'],
+    organization: novaMotion['x-nabs-organization'],
   });
   const target = `${workspace}/purchase-drafts/a0405c65-051a-41f0-8049-d63d3d9addbf?${query}`;
   const procurementCalls: string[] = [];
@@ -537,7 +537,7 @@ test('real HTTPS: find a customer beyond the first page and open the scoped prof
   expect(new URL(lookup.url()).searchParams.get('query')?.toLowerCase()).toBe(
     'https-c-026',
   );
-  const catalog = `${workspace}/partners?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}&role=customer`;
+  const catalog = `${workspace}/partners?tenant=${novaMotion['x-nabs-tenant']}&organization=${novaMotion['x-nabs-organization']}&role=customer`;
   // The catalog keeps the found text in its link.
   const catalogWithQuery = new RegExp(
     `^${catalog.replace(/[.?]/g, '\\$&')}(&q=[^&]*)?$`,
@@ -623,7 +623,7 @@ test('real HTTPS: browse classification catalogs and deny a foreign organization
         headers: {
           authorization,
           ...novaMotion,
-          'x-erp4us-organization': '2886c61e-85d8-4688-813a-b59c6641f9f8',
+          'x-nabs-organization': '2886c61e-85d8-4688-813a-b59c6641f9f8',
         },
         redirect: 'error',
       });
@@ -652,7 +652,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
     'Requires the isolated HTTPS Registry and loopback mock',
   );
   test.setTimeout(90_000);
-  const sourceSha = process.env.ERP4US_HTTPS_UI_SHA ?? '';
+  const sourceSha = process.env.NABS_HTTPS_UI_SHA ?? '';
   expect(sourceSha).toMatch(/^[a-f0-9]{40}$/);
   const setup =
     'Real HTTPS, Keycloak OIDC, Master Data and Registry #586 at 2f374404ce21b405cd0099e9145c2f76b3d0694e; synthetic data and a credential-free loopback model.';
@@ -814,7 +814,7 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   await goal.press('Enter');
   const probe = await probeReply;
   expect(probe.status()).toBe(204);
-  expect(probe.headers()['x-erp4us-workspace-assistant-contract']).toBe(
+  expect(probe.headers()['x-nabs-workspace-assistant-contract']).toBe(
     'assistant-v1',
   );
   const probeHeaders = await probe.request().allHeaders();
@@ -846,8 +846,8 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   );
   expect(record.pathname).toMatch(/^\/products\/[a-f0-9-]{36}$/);
   expect(Object.fromEntries(record.searchParams)).toEqual({
-    tenant: novaMotion['x-erp4us-tenant'],
-    organization: novaMotion['x-erp4us-organization'],
+    tenant: novaMotion['x-nabs-tenant'],
+    organization: novaMotion['x-nabs-organization'],
   });
   await captureDesignReference(
     page,
@@ -939,8 +939,8 @@ test('real HTTPS: opted-in assistant and AI & Models use scoped, mock-only Regis
   const foreignPolicy = page.waitForResponse(`${workspace}${modelPolicyPath}`);
   await selectCompanyScope(
     company,
-    auditorScope['x-erp4us-tenant'],
-    auditorScope['x-erp4us-organization'],
+    auditorScope['x-nabs-tenant'],
+    auditorScope['x-nabs-organization'],
   );
   expect((await foreignStatus).status()).toBe(403);
   expect((await foreignPolicy).status()).toBe(403);
@@ -1048,7 +1048,7 @@ test('real HTTPS: invalid, missing and redirected runtime config cannot enable s
     { ...config, issuer: issuer + '#fragment' },
     { ...config, issuer: issuer + '/' },
     { ...config, issuer: issuer.replace('/realms/', '/redirect/../realms/') },
-    { ...config, issuer: 'https://127.0.0.1:9443/realms/erp4us-preview' },
+    { ...config, issuer: 'https://127.0.0.1:9443/realms/nabs-preview' },
     { ...config, clientId: 'another-client' },
     { ...config, redirectUri: '*' },
     { ...config, executionPreview: true },
@@ -1119,7 +1119,7 @@ test('real HTTPS: a missing, wrong or changed callback issuer stops before code 
   await page.route('**/protocol/openid-connect/auth?**', (route) =>
     route.fulfill({ contentType: 'text/plain', body: 'Authorization fixture' }),
   );
-  const changedIssuer = issuer.replace('/erp4us-preview', '/another-realm');
+  const changedIssuer = issuer.replace('/nabs-preview', '/another-realm');
   for (const callbackIssuer of [null, changedIssuer, issuer]) {
     await holdWorkspaceAccessOnLoad(page);
     await page.goto(`${workspace}/local-access`);

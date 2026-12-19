@@ -6,12 +6,12 @@ for the sign-in and account-switch steps.
 
 ## Before opening the browser
 
-- [ ] Match the loaded images to [Platform #95's immutable intake and readback](https://github.com/erp4us-org/erp4us-platform/blob/09f7843b507f88af977b5421d81bb1a51ac95ba6/docs/development/product-intake-94.md).
+- [ ] Match the loaded images to [Platform #95's immutable intake and readback](https://github.com/notbs-org/platform/blob/09f7843b507f88af977b5421d81bb1a51ac95ba6/docs/development/product-intake-94.md).
   Workspace source `06f97616fc6333ec05444855abc4345b6cb1e088` pairs with Backend
   `ca5dd67427c47979666f21918966fcad0c78661d`. Use the seven standard Backend
   digest references, the matching Workspace digest and pinned Preview Keycloak
   from that intake. Keep Registry, optional model routes and assistance flags off.
-- [ ] Use the [Platform pull-only procedure](https://github.com/erp4us-org/erp4us-platform/blob/09f7843b507f88af977b5421d81bb1a51ac95ba6/docs/development/pull-only-alpha.md#clean-host-rehearsal)
+- [ ] Use the [Platform pull-only procedure](https://github.com/notbs-org/platform/blob/09f7843b507f88af977b5421d81bb1a51ac95ba6/docs/development/pull-only-alpha.md#clean-host-rehearsal)
   once the reviewed `restricted-ai-off` signed bundle and qualified stores are
   available. At its browser pause, confirm that the seed jobs and owner readiness
   passed, the UI answers on `http://127.0.0.1:4200`, and Preview Keycloak discovery
@@ -38,7 +38,7 @@ window.dispatchEvent(new PopStateEvent('popstate'));
 ```
 
 - [ ] **Production — prepare one synthetic Article.** Confirm the NovaMotion
-  scope. The [default product profile](https://github.com/erp4us-org/erp4us-platform/blob/09f7843b507f88af977b5421d81bb1a51ac95ba6/infrastructure/alpha/restricted-compose.json)
+  scope. The [default product profile](https://github.com/notbs-org/platform/blob/09f7843b507f88af977b5421d81bb1a51ac95ba6/infrastructure/alpha/restricted-compose.json)
   seeds business partners, BOM and stock, but does not run the optional Article
   catalog seed. In **Master data → Register product**, save one synthetic record,
   for example SKU `DEMO-95-01`, name `Demo acceptance Article`, and require
@@ -81,13 +81,13 @@ window.dispatchEvent(new PopStateEvent('popstate'));
   each say **Unavailable** and offer no execution control. Do not execute
   lifecycle commands to demonstrate denial. The assisted goal path, AI/agent
   administration and model telemetry are outside this AI-off profile. Solution
-  design and change-management actions in [erp4us#191](https://github.com/erp4us-org/erp4us/issues/191)
+  design and change-management actions in [core#191](https://github.com/notbs-org/core/issues/191)
   are concepts, not additional steps or acceptance claims.
 
 ## Replay from the separate probe workstation
 
-For [Platform #81](https://github.com/erp4us-org/erp4us-platform/issues/81),
-start at the Platform runbook's [browser pause](https://github.com/erp4us-org/erp4us-platform/blob/09f7843b507f88af977b5421d81bb1a51ac95ba6/docs/development/pull-only-alpha.md#browser-checks-from-a-separate-probe-workstation).
+For [Platform #81](https://github.com/notbs-org/platform/issues/81),
+start at the Platform runbook's [browser pause](https://github.com/notbs-org/platform/blob/09f7843b507f88af977b5421d81bb1a51ac95ba6/docs/development/pull-only-alpha.md#browser-checks-from-a-separate-probe-workstation).
 The operator must have authenticated the `restricted-ai-off` bundle and reached
 the pause after the runner matched the loaded images and running containers to
 that bundle, verified TLS discovery, and checked seed and owner readiness. The
@@ -112,13 +112,13 @@ an image from the probe checkout.
 # Set PRIVATE_PROBE_INPUTS to the absolute private directory described above,
 # and VERIFIED_MANIFEST_SHA256 to the authenticated manifest hash.
 env -u DEBUG -u PWDEBUG -u NODE_DEBUG \
-  ERP4US_RESTRICTED_TARGET=synthetic-disposable-ai-off \
-  ERP4US_RESTRICTED_UI_ORIGIN=http://127.0.0.1:4200 \
-  ERP4US_RESTRICTED_IDENTITY_ORIGIN=https://127.0.0.1:9443 \
-  ERP4US_RESTRICTED_MANIFEST="$PRIVATE_PROBE_INPUTS/manifest.json" \
-  ERP4US_RESTRICTED_MANIFEST_SHA256="$VERIFIED_MANIFEST_SHA256" \
-  ERP4US_RESTRICTED_CERT="$PRIVATE_PROBE_INPUTS/localhost.crt" \
-  ERP4US_RESTRICTED_CREDENTIALS="$PRIVATE_PROBE_INPUTS/credentials.json" \
+  NABS_RESTRICTED_TARGET=synthetic-disposable-ai-off \
+  NABS_RESTRICTED_UI_ORIGIN=http://127.0.0.1:4200 \
+  NABS_RESTRICTED_IDENTITY_ORIGIN=https://127.0.0.1:9443 \
+  NABS_RESTRICTED_MANIFEST="$PRIVATE_PROBE_INPUTS/manifest.json" \
+  NABS_RESTRICTED_MANIFEST_SHA256="$VERIFIED_MANIFEST_SHA256" \
+  NABS_RESTRICTED_CERT="$PRIVATE_PROBE_INPUTS/localhost.crt" \
+  NABS_RESTRICTED_CREDENTIALS="$PRIVATE_PROBE_INPUTS/credentials.json" \
   npm run test:e2e -- --config playwright.restricted-acceptance.config.ts
 ```
 
@@ -138,13 +138,13 @@ strings, unknown paths, headers or bodies. Probe-side routing guards requests;
 retain the runbook's isolated transport boundary for redirects and browser-level
 traffic.
 
-For [UI #113](https://github.com/erp4us-org/erp4us-ui/issues/113) and
-[Platform #100](https://github.com/erp4us-org/erp4us-platform/pull/100), use this
+For [UI #113](https://github.com/notbs-org/ui/issues/113) and
+[Platform #100](https://github.com/notbs-org/platform/pull/100), use this
 revision for the **restricted** probe checkout and `RESTRICTED_BROWSER_PROBE`
 in Platform's `scripts/alpha_product.py`. Keep the product checkout at
 `06f97616fc6333ec05444855abc4345b6cb1e088` and all eleven image digests from the
 reviewed alpha bundle. [Keycloak confirmation](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/services/Urls.java#L126-L128)
-submits `POST /realms/erp4us-preview/protocol/openid-connect/logout/logout-confirm` before
+submits `POST /realms/nabs-preview/protocol/openid-connect/logout/logout-confirm` before
 the browser returns to `/local-access`. Record both the completed
 production sign-out and the verified auditor session, along with the final
 zero-rejection outcome and teardown status. If it fails, retain the bounded
@@ -164,11 +164,11 @@ Track results separately:
 
 | Evidence | Status at replay delivery |
 | --- | --- |
-| Published pair, default role browser smoke | **Not run** — [Platform #95](https://github.com/erp4us-org/erp4us-platform/pull/95) verified exact image intake and pulls. Run the replay above under [Platform #81](https://github.com/erp4us-org/erp4us-platform/issues/81) once qualified MongoDB/NATS and the signed disposable product bundle are available. |
+| Published pair, default role browser smoke | **Not run** — [Platform #95](https://github.com/notbs-org/platform/pull/95) verified exact image intake and pulls. Run the replay above under [Platform #81](https://github.com/notbs-org/platform/issues/81) once qualified MongoDB/NATS and the signed disposable product bundle are available. |
 | Published pair, positive runtime/log evidence | **Not run** — needs an approved live observer and independent platform grants. |
-| Exact-source compatibility | [UI `47877205226/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877205226/attempts/1) exercised the same source pins with CI-built images. |
+| Exact-source compatibility | [UI `47877205226/1`](https://github.com/notbs-org/ui/actions/runs/47877205226/attempts/1) exercised the same source pins with CI-built images. |
 | Browser fixture coverage | `tests/restricted-acceptance-guard.spec.ts` covers opt-in, manifest and browser traffic guards. `tests/workspace-goal.spec.ts`, `tests/article-search.spec.ts` and `tests/diagnostics-preview.spec.ts` cover UI behavior with synthetic responses. |
 
-[erp4us#152](https://github.com/erp4us-org/erp4us/issues/152) owns full
-order-to-delivery seed proof; [erp4us#154](https://github.com/erp4us-org/erp4us/issues/154)
+[core#152](https://github.com/notbs-org/core/issues/152) owns full
+order-to-delivery seed proof; [core#154](https://github.com/notbs-org/core/issues/154)
 owns lifecycle acceptance beyond this read-only demo.

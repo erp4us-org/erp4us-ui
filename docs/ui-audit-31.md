@@ -1,6 +1,6 @@
 # Current UI visual inventory and consistency audit
 
-Scope: [UI #31](https://github.com/erp4us-org/erp4us-ui/issues/31). These are screenshots of the running Angular application, using synthetic Playwright browser fixtures. They show UI behavior and presentation; they do not establish live service, identity, authorization or write outcomes. The screenshots are a baseline for review of the proposed [Workspace suite](https://github.com/erp4us-org/erp4us/issues/191), [intent-first flows](https://github.com/erp4us-org/erp4us/issues/192) and [Solution Designer](https://github.com/erp4us-org/erp4us/issues/189), separate from the [website demonstrator](https://github.com/erp4us-org/erp4us-org.github.io/issues/20).
+Scope: [UI #31](https://github.com/notbs-org/ui/issues/31). These are screenshots of the running Angular application, using synthetic Playwright browser fixtures. They show UI behavior and presentation; they do not establish live service, identity, authorization or write outcomes. The screenshots are a baseline for review of the proposed [Workspace suite](https://github.com/notbs-org/core/issues/191), [intent-first flows](https://github.com/notbs-org/core/issues/192) and [Solution Designer](https://github.com/notbs-org/core/issues/189), separate from the [website demonstrator](https://github.com/notbs-org/notbs-org.github.io/issues/20).
 
 ## Evidence and reproduction
 

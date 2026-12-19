@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="t d">
-  <title id="t">ERP4US process workspace proposal</title>
+  <title id="t">NABS process workspace proposal</title>
   <desc id="d">Illustrative NovaMotion production task, compact prompt, connected process stages and vertical tasks. Not live data.</desc>
   <rect width="960" height="600" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
   <g font-family="system-ui,sans-serif" fill="#24364a">
     <rect width="960" height="54" rx="10" fill="#edf2f6"/>
-    <text x="20" y="34" font-size="19" font-weight="700">erp4us</text>
+    <text x="20" y="34" font-size="19" font-weight="700">NABS</text>
     <rect x="163" y="10" width="510" height="34" rx="7" fill="white" stroke="#cbd5e1"/>
     <text x="181" y="32" fill="#64748b" font-size="15">⌕  Suchen oder fragen …</text>
     <text x="694" y="32" font-size="14">NovaMotion  ·  Benutzer  ▾</text>

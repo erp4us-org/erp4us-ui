@@ -1,4 +1,4 @@
-// Updating the whole installation to a newer release (erp4us-ui#438).
+// Updating the whole installation to a newer release (ui#438).
 export const releaseUpdateEn = {
   maintenanceTitle: 'Manual maintenance',
   maintenanceHelp:

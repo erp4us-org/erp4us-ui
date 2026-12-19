@@ -1,5 +1,5 @@
 // Multi-line Sales orders, cancellation and the order confirmation PDF
-// (erp4us#657, erp4us-ui#334).
+// (core#657, ui#334).
 export const salesOrderEn = {
   salesStatusCancelled: 'Cancelled',
   salesOrderLines: 'Order lines',

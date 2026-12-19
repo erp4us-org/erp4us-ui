@@ -699,7 +699,7 @@ export class OrderPurchasing {
   private readonly permissions = computed(
     () => this.api.grant()?.permissions ?? [],
   );
-  // Who issued, confirmed or cancelled (erp4us#699).
+  // Who issued, confirmed or cancelled (core#699).
   protected by(step: { by: string | null; byName: string | null }) {
     return stepBy(this.t(), this.api.actorId(), step.by, step.byName);
   }

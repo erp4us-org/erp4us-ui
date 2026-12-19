@@ -95,7 +95,7 @@ export interface ServiceView {
 }
 
 export const OPERATIONS_GUIDE =
-  'https://github.com/erp4us-org/erp4us-platform/blob/main/docs/operations.md';
+  'https://github.com/notbs-org/platform/blob/main/docs/operations.md';
 
 /** The tag of an image reference, e.g. the backend commit. */
 export function imageTag(reference: string): string {

@@ -2,8 +2,8 @@ services:
   workspace-ui:
     volumes:
       - type: bind
-        source: ${ERP4US_UI_PUBLIC_OIDC_FILE:?select the public OIDC JSON file}
-        target: /etc/erp4us/public/demo-oidc.json
+        source: ${NABS_UI_PUBLIC_OIDC_FILE:?select the public OIDC JSON file}
+        target: /etc/nabs/public/demo-oidc.json
         read_only: true
         bind:
           create_host_path: false

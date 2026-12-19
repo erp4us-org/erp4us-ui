@@ -104,7 +104,7 @@ type SideState =
   | { kind: 'failed'; message: Message };
 type Overlap = 'skip_exported' | 'repeat';
 
-// Create one export run per chosen kind of invoices (erp4us#805). Each
+// Create one export run per chosen kind of invoices (core#805). Each
 // owner logs its run; a period exported before needs the person's choice
 // between only new invoices and all again.
 @Component({

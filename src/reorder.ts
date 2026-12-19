@@ -27,7 +27,7 @@ import { StockPurchaseOrders } from './stock-purchase-orders';
 import { Feedback, ListPanel, PageHeading } from './ui';
 import { Values } from './values';
 
-// Reorder to the minimum stock (erp4us#717/#720): the articles below their
+// Reorder to the minimum stock (core#717/#720): the articles below their
 // minimum, Procurement's proposal per preferred supplier and, on an explicit
 // command, the drafts for stock. Every figure is Procurement's answer.
 @Component({

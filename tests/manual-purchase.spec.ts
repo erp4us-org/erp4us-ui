@@ -77,8 +77,8 @@ test('fixture: review by keyboard, retry the same save after a lost response and
   await page.route(previewPath, async (route) => {
     const request = route.request();
     const { draft_id, command_id } = request.postDataJSON();
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     expect(request.postDataJSON()).toEqual({
       origin: 'manual',
       draft_id,
@@ -226,8 +226,8 @@ test('fixture: a saved draft link restores scope after sign-in and history, with
       expect(new URL(request.url()).pathname).toBe(
         `/v1/procurement/manual-drafts/${id}`,
       );
-      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-      expect(request.headers()['x-erp4us-organization']).toBe(organization);
+      expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+      expect(request.headers()['x-nabs-organization']).toBe(organization);
       if (ownerStatus !== 200) return route.fulfill({ status: ownerStatus });
       return route.fulfill({
         json: {
@@ -361,7 +361,7 @@ test('fixture: changing organization aborts a pending preview and clears a previ
   await page.route(previewPath, async (route) => {
     requests++;
     const currentOrganization = route.request().headers()[
-      'x-erp4us-organization'
+      'x-nabs-organization'
     ];
     const exact = currentOrganization === organization;
     const { draft_id, command_id } = route.request().postDataJSON();

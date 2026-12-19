@@ -5,7 +5,7 @@ import { mailWorkGrants, type WorkMail } from './mail-work-api';
 import { Preferences } from './preferences';
 import { SearchCenter } from './search-center';
 
-// What the assistant can prepare from a received mail (erp4us#827), by
+// What the assistant can prepare from a received mail (core#827), by
 // Documents' analysis, and the permission the proposal needs: a request
 // becomes a quotation draft, an order the order of its quotation, a
 // supplier's confirmation the dates on the purchase order.

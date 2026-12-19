@@ -1,4 +1,4 @@
-// Services sold in hours and marked done (erp4us#684, erp4us-ui#411).
+// Services sold in hours and marked done (core#684, ui#411).
 export const serviceLineEn = {
   articleKindService: 'Service',
   articlePerHour: 'per hour',

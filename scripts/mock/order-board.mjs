@@ -1,10 +1,10 @@
 import { syntheticPdf } from './quotations.mjs';
 
-// The order flow board and order files (erp4us#821, erp4us-ui#520) for a
+// The order flow board and order files (core#821, ui#520) for a
 // company with its own production: twelve customer orders across the
 // stages Sales reports, two at risk and one blocked, with merged timelines
 // from Sales, Procurement, Inventory (goods receipts) and Documents (mail and
-// linked documents), and the next step Sales suggests (erp4us#835). Dates
+// linked documents), and the next step Sales suggests (core#835). Dates
 // follow today. Names, addresses and numbers are synthetic.
 const id = (number) =>
   `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
@@ -35,7 +35,7 @@ const stages = [
 }));
 
 // number, customer, article, stage, due in days, price, pieces, progress.
-// Who took a step over comes from the task scenario (erp4us#826).
+// Who took a step over comes from the task scenario (core#826).
 const plan = [
   [null, 'Ostweg Anlagenbau', 'Hubachse HZ-200', 'received', 9, '6120.00', 1],
   [

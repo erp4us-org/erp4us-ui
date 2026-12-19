@@ -1,5 +1,5 @@
-// Shipping a confirmed Sales order with delivery notes (erp4us#641,
-// erp4us-ui#360).
+// Shipping a confirmed Sales order with delivery notes (core#641,
+// ui#360).
 export const orderShippingEn = {
   orderShipping: 'Shipping',
   orderShippingNotShipped: 'Not shipped',

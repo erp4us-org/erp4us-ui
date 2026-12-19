@@ -54,7 +54,7 @@ interface RemainderRow {
   open: string;
 }
 
-/** The open rest of the order a customer no longer wants (erp4us#710): each
+/** The open rest of the order a customer no longer wants (core#710): each
  * line can go down to what was delivered, with a reason. Lists the saved
  * reductions below. */
 @Component({
@@ -338,7 +338,7 @@ export class OrderRemainder {
       lines: reduction.lines.map((line) => {
         const saved = order.lines.find((item) => item.id === line.lineId);
         if (saved) return { ...line, name: saved.name ?? saved.sku };
-        // Sales names a removed line since erp4us#724; for older reductions
+        // Sales names a removed line since core#724; for older reductions
         // the name is known only if this page showed the line before.
         const seen =
           line.name ?? line.sku ?? seenLines.get(`${order.id}/${line.lineId}`);

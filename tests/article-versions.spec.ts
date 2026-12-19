@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { selectCompanyScope } from './support/workspace-preferences';
 
-// Article versions (Master Data 0.13, erp4us#753) with synthetic records: a
+// Article versions (Master Data 0.13, core#753) with synthetic records: a
 // draft is released with one question, and the open purchase orders still
 // on the older version are listed afterwards.
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';

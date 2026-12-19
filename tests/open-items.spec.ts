@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
-// Open items and the export for the tax advisor (erp4us#805). Synthetic
+// Open items and the export for the tax advisor (core#805). Synthetic
 // data only; Sales and Procurement report every figure, nothing is booked.
 const query = `tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
 const eur = (amount: string) => ({ amount, currency: 'EUR' });

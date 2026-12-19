@@ -8,7 +8,7 @@ import {
 } from './measured-definition-api';
 
 // Inventory posting of measured runs and exact KG pool balances (inventory
-// v2, erp4us#609). The posting uses only Manufacturing's recorded actuals.
+// v2, core#609). The posting uses only Manufacturing's recorded actuals.
 export const postingReadGrant = 'inventory.measured-run.read';
 export const postingWriteGrant = 'inventory.measured-run.post';
 const id = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

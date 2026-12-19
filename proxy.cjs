@@ -9,7 +9,7 @@ const allowedSupplierQuoteRequest = new RegExp(
 );
 
 const procurement = {
-  target: `http://127.0.0.1:${process.env.ERP4US_PROCUREMENT_PORT || '8094'}`,
+  target: `http://127.0.0.1:${process.env.NABS_PROCUREMENT_PORT || '8094'}`,
   bypass(request) {
     const raw = request.url;
     try {
@@ -28,7 +28,7 @@ const procurement = {
 };
 
 // Explicit local-only proof wiring. The default proxy retains its owner routes.
-const registryPort = process.env.ERP4US_WORKSPACE_REGISTRY_PORT;
+const registryPort = process.env.NABS_WORKSPACE_REGISTRY_PORT;
 const registryTarget =
   registryPort &&
   /^[1-9]\d{0,4}$/.test(registryPort) &&
@@ -46,11 +46,11 @@ const workspace = registryTarget
           response.setHeader('Cache-Control', 'no-store');
           if (request.method === 'HEAD') {
             response.setHeader(
-              'X-Erp4us-Workspace-Assistant-Contract',
+              'X-Nabs-Workspace-Assistant-Contract',
               'assistant-v1',
             );
             response.setHeader(
-              'X-Erp4us-Workspace-Article-Evidence-Contract',
+              'X-Nabs-Workspace-Article-Evidence-Contract',
               'article-evidence-v1',
             );
             response.statusCode = 204;
@@ -77,7 +77,7 @@ const accessAdminRequest = new RegExp(
 const modelAdminRequest =
   /^(?:GET \/v1\/admin\/workspace-models|(?:GET|PUT) \/v1\/admin\/workspace-models\/policy|POST \/v1\/admin\/workspace-models\/(?:fast|assistant|reasoning|embedding)\/connection-test)$/;
 
-const documentsPort = process.env.ERP4US_DOCUMENTS_PORT;
+const documentsPort = process.env.NABS_DOCUMENTS_PORT;
 const documentsTarget =
   documentsPort &&
   /^[1-9]\d{0,4}$/.test(documentsPort) &&
@@ -145,18 +145,18 @@ module.exports = {
     },
   },
   '/v1/admin/**': {
-    target: `http://127.0.0.1:${process.env.ERP4US_DIAGNOSTICS_PORT || '8091'}`,
+    target: `http://127.0.0.1:${process.env.NABS_DIAGNOSTICS_PORT || '8091'}`,
   },
   '/v1/sales/**': {
-    target: `http://127.0.0.1:${process.env.ERP4US_SALES_PORT || '8092'}`,
+    target: `http://127.0.0.1:${process.env.NABS_SALES_PORT || '8092'}`,
   },
   '/v1/inventory/**': {
-    target: `http://127.0.0.1:${process.env.ERP4US_INVENTORY_PORT || '8093'}`,
+    target: `http://127.0.0.1:${process.env.NABS_INVENTORY_PORT || '8093'}`,
   },
   '/v1/procurement/**': procurement,
   '/v2/procurement/**': procurement,
   '/v1/manufacturing/**': {
-    target: `http://127.0.0.1:${process.env.ERP4US_MANUFACTURING_PORT || '8090'}`,
+    target: `http://127.0.0.1:${process.env.NABS_MANUFACTURING_PORT || '8090'}`,
   },
-  '/v1/**': { target: `http://127.0.0.1:${process.env.ERP4US_PORT || '8080'}` },
+  '/v1/**': { target: `http://127.0.0.1:${process.env.NABS_PORT || '8080'}` },
 };

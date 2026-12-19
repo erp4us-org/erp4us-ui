@@ -9,7 +9,7 @@ import { fixtureAuthorizationRedirect } from './support/fixture-provider';
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = 'feb9ba8d-4caa-458d-9f07-fa3aa38e2ea1';
 const origin = 'http://127.0.0.1:4200';
-const issuer = 'https://127.0.0.1:9443/realms/erp4us-preview';
+const issuer = 'https://127.0.0.1:9443/realms/nabs-preview';
 const id = (suffix: number) =>
   `a0000000-0000-4000-8000-${String(suffix).padStart(12, '0')}`;
 const batch = {
@@ -83,7 +83,7 @@ async function fixture(page: Page, enabled: boolean) {
     route.fulfill({
       json: {
         issuer,
-        clientId: 'erp4us-workspace',
+        clientId: 'nabs-workspace',
         automationPurchaseReceiptStatus: enabled,
       },
     }),
@@ -114,8 +114,8 @@ async function fixture(page: Page, enabled: boolean) {
       });
     }
     expect(headers.authorization).toBe('Bearer reader');
-    expect(headers['x-erp4us-tenant']).toBe(tenant);
-    expect(headers['x-erp4us-organization']).toBe(organization);
+    expect(headers['x-nabs-tenant']).toBe(tenant);
+    expect(headers['x-nabs-organization']).toBe(organization);
     if (url.pathname === batchPath) return route.fulfill({ json: batch });
     expect(url.pathname).toBe(receiptPath);
     return state.receipt(route);

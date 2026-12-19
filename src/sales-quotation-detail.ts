@@ -495,7 +495,7 @@ type Pending = 'issue' | 'accept' | 'decline' | 'convert' | null;
 })
 export class SalesQuotationDetail {
   protected readonly salesArticle = salesArticle;
-  // "When can we deliver?" for the goods lines (erp4us#714): a read only;
+  // "When can we deliver?" for the goods lines (core#714): a read only;
   // the date is typed into the quotation or order as usual.
   protected readonly deliveryOpen = signal(false);
   protected readonly deliveryLines = computed(() => {
@@ -590,7 +590,7 @@ export class SalesQuotationDetail {
   protected readonly issueForm = new FormGroup({
     validThrough: new FormControl('', { nonNullable: true }),
   });
-  // Optional requested delivery date for the order (erp4us#657).
+  // Optional requested delivery date for the order (core#657).
   protected readonly deliveryDate = new FormControl('', { nonNullable: true });
   private conversionIds?: { key: string; command: string; order: string };
   private controller?: AbortController;
@@ -931,7 +931,7 @@ export class SalesQuotationDetail {
       .slice(0, 10);
   }
 
-  // Sales records the actor's name with the step (erp4us#699); older steps
+  // Sales records the actor's name with the step (core#699); older steps
   // have only the actor ID, and the session names only the current actor.
   protected actor(id: string, name: string | null) {
     if (name) return this.t()('quotationByName').replace('{name}', name);

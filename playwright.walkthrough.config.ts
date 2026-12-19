@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const port = process.env.ERP4US_WALKTHROUGH_EXECUTION === '1' ? 14200 : 4200;
+const port = process.env.NABS_WALKTHROUGH_EXECUTION === '1' ? 14200 : 4200;
 const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({

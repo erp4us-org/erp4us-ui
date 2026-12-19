@@ -29,7 +29,7 @@ const failures: Record<
   unavailable: 'serviceDoneFailed',
 };
 
-// The order's service lines (erp4us#684): hours sold, never reserved or
+// The order's service lines (core#684): hours sold, never reserved or
 // shipped; someone marks each one done once the work is finished.
 @Component({
   selector: 'erp-order-services',

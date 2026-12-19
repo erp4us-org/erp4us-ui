@@ -50,7 +50,7 @@ export interface DirectoryOrder {
   batchId: string;
   issuedAt: string;
   // Who issued the batch, and their name when Procurement recorded one
-  // (erp4us#699); absent on older batches.
+  // (core#699); absent on older batches.
   issuedBy: string | null;
   issuedByName: string | null;
   currency: 'EUR';

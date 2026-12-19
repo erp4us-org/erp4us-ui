@@ -15,7 +15,7 @@ if [[ "$backend_sha" != 67df1e078463d23f984828bdbb4d7b40490836af ]]; then
     echo "Unexpected backend revision: $backend_sha" >&2
     exit 1
 fi
-for path in .env .dev-auth .erp4us-preview ui/public/demo-oidc.json "$ui/public/demo-oidc.json"; do
+for path in .env .dev-auth .nabs-preview ui/public/demo-oidc.json "$ui/public/demo-oidc.json"; do
     if [[ -e "$path" || -L "$path" ]]; then
         echo "Rehearsal requires a fresh checkout: $path already exists" >&2
         exit 1
@@ -29,12 +29,12 @@ fi
 printf 'Lane: %s\nBackend: %s\nCandidate UI: %s\n' "$lane" "$backend_sha" "$ui_sha"
 
 export CI=1
-export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-erp4us-ui-${lane}-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-$$}"
+export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-nabs-ui-${lane}-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-$$}"
 export COMPOSE_PARALLEL_LIMIT=1
-export ERP4US_HEARTBEAT_SECONDS=2
-export ERP4US_PROCUREMENT_BUDGET_POLICY_FILE=./contracts/examples/procurement/budget-policy-v1.json
-export ERP4US_PURCHASE_TERMS_E2E=1 ERP4US_BUDGET_APPROVAL_E2E=1
-unset ERP4US_EXECUTION_E2E ERP4US_RECEIVING_OWNER_E2E ERP4US_PLAYWRIGHT_FIXTURE_PORT
+export NABS_HEARTBEAT_SECONDS=2
+export NABS_PROCUREMENT_BUDGET_POLICY_FILE=./contracts/examples/procurement/budget-policy-v1.json
+export NABS_PURCHASE_TERMS_E2E=1 NABS_BUDGET_APPROVAL_E2E=1
+unset NABS_EXECUTION_E2E NABS_RECEIVING_OWNER_E2E NABS_PLAYWRIGHT_FIXTURE_PORT
 
 compose_files=(
     -f compose.yaml -f compose.delivery.yaml -f compose.manufacturing.yaml
@@ -42,22 +42,22 @@ compose_files=(
     -f compose.procurement.yaml -f compose.procurement-approvals.yaml
 )
 owners=(master-data manufacturing sales inventory procurement)
-export ERP4US_PORT=8080 ERP4US_MANUFACTURING_PORT=8090 ERP4US_SALES_PORT=8092
-export ERP4US_INVENTORY_PORT=8093 ERP4US_PROCUREMENT_PORT=8094
+export NABS_PORT=8080 NABS_MANUFACTURING_PORT=8090 NABS_SALES_PORT=8092
+export NABS_INVENTORY_PORT=8093 NABS_PROCUREMENT_PORT=8094
 if [[ "$lane" == real-oidc ]]; then
-    export ERP4US_PORT=8180 ERP4US_MANUFACTURING_PORT=8190 ERP4US_DIAGNOSTICS_PORT=8191
-    export ERP4US_SALES_PORT=8192 ERP4US_INVENTORY_PORT=8193 ERP4US_PROCUREMENT_PORT=8194
-    export ERP4US_IDENTITY_DIR=./.erp4us-preview
-    export ERP4US_PREVIEW_BUDGET_APPROVALS=1 ERP4US_PREVIEW_PURCHASE_ISSUANCE=1 ERP4US_PREVIEW_RECEIVING=1
-    export ERP4US_REAL_OIDC_E2E=1 ERP4US_PURCHASE_ISSUANCE_E2E=1 ERP4US_RECEIVING_BROWSER_E2E=1
+    export NABS_PORT=8180 NABS_MANUFACTURING_PORT=8190 NABS_DIAGNOSTICS_PORT=8191
+    export NABS_SALES_PORT=8192 NABS_INVENTORY_PORT=8193 NABS_PROCUREMENT_PORT=8194
+    export NABS_IDENTITY_DIR=./.nabs-preview
+    export NABS_PREVIEW_BUDGET_APPROVALS=1 NABS_PREVIEW_PURCHASE_ISSUANCE=1 NABS_PREVIEW_RECEIVING=1
+    export NABS_REAL_OIDC_E2E=1 NABS_PURCHASE_ISSUANCE_E2E=1 NABS_RECEIVING_BROWSER_E2E=1
     compose_files+=(-f compose.preview-identity.yaml -f compose.diagnostics.yaml)
     owners+=(diagnostics)
 else
-    export ERP4US_IDENTITY_DIR=./.dev-auth ERP4US_TEST_IDENTITY_DIR=./.dev-auth
-    unset ERP4US_REAL_OIDC_E2E
-    export ERP4US_MANUFACTURING_E2E=1 ERP4US_SALES_E2E=1 ERP4US_PROCUREMENT_E2E=1 ERP4US_MANUAL_DRAFT_E2E=1
-    export ERP4US_SUPPLIER_CONFIRMATION_E2E=1
-    export ERP4US_FROZEN_SHORTAGES_E2E=1
+    export NABS_IDENTITY_DIR=./.dev-auth NABS_TEST_IDENTITY_DIR=./.dev-auth
+    unset NABS_REAL_OIDC_E2E
+    export NABS_MANUFACTURING_E2E=1 NABS_SALES_E2E=1 NABS_PROCUREMENT_E2E=1 NABS_MANUAL_DRAFT_E2E=1
+    export NABS_SUPPLIER_CONFIRMATION_E2E=1
+    export NABS_FROZEN_SHORTAGES_E2E=1
 fi
 
 compose() {
@@ -91,16 +91,16 @@ cleanup() {
 
 docker compose version
 docker info --format '{{.ServerVersion}}' >/dev/null
-ERP4US_ENV_FILE=.env sh scripts/init-dev.sh
+NABS_ENV_FILE=.env sh scripts/init-dev.sh
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 compose config --quiet
-if [[ "${ERP4US_PREBUILT_IMAGES:-0}" == 1 ]]; then
+if [[ "${NABS_PREBUILT_IMAGES:-0}" == 1 ]]; then
     # The workflow has already pulled the published images by the digests it
     # verified in this attempt. Re-tag only exact local images for this project.
     for service in "${owners[@]}" article-delivery; do
-        source="erp4us-ci-$service:latest"
+        source="nabs-ci-$service:latest"
         test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$source")" = linux/amd64
         test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$source")" = "$backend_sha"
         docker tag "$source" "$COMPOSE_PROJECT_NAME-$service"
@@ -123,17 +123,17 @@ fi
 if [[ "$lane" == real-oidc ]]; then
     # The caller must verify provenance and pull the qualified artifact before the rehearsal.
     # No source-build fallback: a missing or mismatched artifact is a failed lane.
-    identity_pin=${ERP4US_IDENTITY_IMAGE:?verify and pull the qualified identity artifact}
-    [[ "$identity_pin" =~ ^ghcr\.io/erp4us-org/preview-keycloak@sha256:[0-9a-f]{64}$ ]]
+    identity_pin=${NABS_IDENTITY_IMAGE:?verify and pull the qualified identity artifact}
+    [[ "$identity_pin" =~ ^ghcr\.io/notbs-org/preview-keycloak@sha256:[0-9a-f]{64}$ ]]
     identity_expected=$(docker image inspect --format '{{.Id}}' "$identity_pin")
     test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$identity_pin")" = linux/amd64
-    test "$(docker image inspect --format '{{.Id}}' erp4us-preview-keycloak:26.8.2-guava33.8.0)" = "$identity_expected"
+    test "$(docker image inspect --format '{{.Id}}' nabs-preview-keycloak:26.8.2-guava33.8.0)" = "$identity_expected"
     # Match the upstream hosted proof: only the Inventory HTTP owner uses this image.
     compose_files+=(-f tests/integration/compose.receiving-proof.yaml)
-    compose build --build-arg ERP4US_INVENTORY_RECEIVING_PROOF_BUILD=1 inventory
+    compose build --build-arg NABS_INVENTORY_RECEIVING_PROOF_BUILD=1 inventory
     compose --profile seed config --format json | jq -e --arg normal "$COMPOSE_PROJECT_NAME-inventory" '
       .services as $services
-      | ($services.inventory.image == "erp4us-ci-inventory-receiving-proof:latest")
+      | ($services.inventory.image == "nabs-ci-inventory-receiving-proof:latest")
         and (["inventory-seed", "inventory-consumer-init", "inventory-worker", "inventory-plan-relay"]
           | all(.[]; $services[.].image == $normal))
     ' >/dev/null
@@ -141,7 +141,7 @@ if [[ "$lane" == real-oidc ]]; then
     compose up --no-build --pull never -d preview-identity
     python3 scripts/preview-identity.py configure
     # The pinned helper writes only to the backend's ui/ tree.
-    if [[ -z "${ERP4US_UI_RUNTIME_IMAGE:-}" ]]; then
+    if [[ -z "${NABS_UI_RUNTIME_IMAGE:-}" ]]; then
         cp ui/public/demo-oidc.json "$ui/public/demo-oidc.json"
     fi
     identity_container=$(compose ps -q preview-identity)
@@ -160,29 +160,29 @@ compose run --rm -T manufacturing-seed
 compose run --rm -T master-data-seed
 compose run --rm -T inventory-seed
 compose up --no-build -d inventory-worker inventory-plan-relay procurement-worker
-for port in "$ERP4US_PORT" "$ERP4US_MANUFACTURING_PORT" "$ERP4US_SALES_PORT" \
-    "$ERP4US_INVENTORY_PORT" "$ERP4US_PROCUREMENT_PORT"; do
+for port in "$NABS_PORT" "$NABS_MANUFACTURING_PORT" "$NABS_SALES_PORT" \
+    "$NABS_INVENTORY_PORT" "$NABS_PROCUREMENT_PORT"; do
     wait_for_health "$port" ready
 done
 
-if [[ -n "${ERP4US_UI_RUNTIME_IMAGE:-}" ]]; then
+if [[ -n "${NABS_UI_RUNTIME_IMAGE:-}" ]]; then
     compose_files+=(-f "$ui/runtime/compose.yaml")
     if [[ "$lane" == real-oidc ]]; then
-        export ERP4US_UI_PUBLIC_OIDC_FILE="$PWD/ui/public/demo-oidc.json"
+        export NABS_UI_PUBLIC_OIDC_FILE="$PWD/ui/public/demo-oidc.json"
         compose_files+=(-f "$ui/runtime/compose.oidc.yaml")
     fi
     compose config --quiet
     compose up --no-build --pull never --wait --wait-timeout 60 workspace-ui
     ui_container=$(compose ps -q workspace-ui)
     test "$(docker inspect --format '{{.Image}}' "$ui_container")" = \
-        "$(docker image inspect --format '{{.Id}}' "$ERP4US_UI_RUNTIME_IMAGE")"
-    export ERP4US_E2E_STATIC_RUNTIME=1
+        "$(docker image inspect --format '{{.Id}}' "$NABS_UI_RUNTIME_IMAGE")"
+    export NABS_E2E_STATIC_RUNTIME=1
 else
-    unset ERP4US_E2E_STATIC_RUNTIME
+    unset NABS_E2E_STATIC_RUNTIME
 fi
 
 if [[ "$lane" == real-oidc ]]; then
-    wait_for_health "$ERP4US_DIAGNOSTICS_PORT" live
+    wait_for_health "$NABS_DIAGNOSTICS_PORT" live
     npm --prefix "$ui" run test:e2e -- --workers=1 --trace=off tests/preview-signin.spec.ts
 else
     npm --prefix "$ui" run test:e2e -- --workers=1 --trace=off \

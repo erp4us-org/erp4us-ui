@@ -65,7 +65,7 @@ function collectionLabel(t: (key: Message) => string, name: string) {
 
 function readable(name: string) {
   const words = name
-    .replace(/^erp4us_/, '')
+    .replace(/^nabs_/, '')
     .replace(/[_-]+/g, ' ')
     .trim();
   return words.charAt(0).toUpperCase() + words.slice(1);

@@ -14,8 +14,8 @@ from tempfile import TemporaryDirectory
 from workspace_oci import DESTINATION, promotion_tag, require_current_attempt, stage_image
 
 
-REPOSITORY = "erp4us-org/erp4us-ui"
-BACKEND_REPOSITORY = "erp4us-org/erp4us"
+REPOSITORY = "notbs-org/ui"
+BACKEND_REPOSITORY = "notbs-org/core"
 API = f"repos/{REPOSITORY}/actions"
 
 

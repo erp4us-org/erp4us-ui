@@ -34,7 +34,7 @@ export type AssistantSource = {
   text: string;
   link: readonly [string, string] | null;
 };
-// A document passage the answer cites (erp4us#675). Titles and snippets
+// A document passage the answer cites (core#675). Titles and snippets
 // come from stored files: untrusted text, rendered as plain text only.
 export type DocumentCitation = {
   documentId: string;
@@ -45,7 +45,7 @@ export type DocumentCitation = {
   snippet: string | null;
   mediaType: string | null;
 };
-// What a running goal is doing (erp4us#735), in a closed list of kinds.
+// What a running goal is doing (core#735), in a closed list of kinds.
 export type AssistantStep = {
   id: string;
   kind: StepKind;
@@ -116,7 +116,7 @@ const evidenceTools = new Set([
   'partner_search',
   'partner_get',
 ]);
-// A typed owner tool (erp4us#725) names its service and tool as evidence,
+// A typed owner tool (core#725) names its service and tool as evidence,
 // for example `master-data article_search`. Its table carries the result.
 const typedEvidence =
   /^(?:registry|master-data|inventory|sales|procurement|manufacturing|documents) ([a-z][a-z_]{0,63})$/;
@@ -582,7 +582,7 @@ export async function askWorkspaceAssistant(
   headers: Record<string, string>,
   signal: AbortSignal,
   isCurrent: () => boolean,
-  // An uploaded, checked import (erp4us#682); the answer proposes applying it.
+  // An uploaded, checked import (core#682); the answer proposes applying it.
   importId?: string,
   // The conversation, so a follow-up can refer to the last result.
   session?: string,

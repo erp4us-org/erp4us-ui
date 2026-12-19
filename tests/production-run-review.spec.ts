@@ -15,7 +15,7 @@ import { enterWorkspaceGoal } from './support/workspace-search';
 import { fulfillFromServer } from './support/static-proxy';
 
 const origin = 'http://127.0.0.1:14200';
-const issuer = 'https://127.0.0.1:19443/realms/erp4us-execution';
+const issuer = 'https://127.0.0.1:19443/realms/nabs-execution';
 const id = (n: number) => `18300000-0000-4000-8000-00000000000${n}`;
 const [order, line, plan, run, completion, otherOrg, otherRun, otherTenant] = [
   1, 2, 3, 4, 5, 6, 7, 8,
@@ -127,7 +127,7 @@ async function runFixture(
   // The execution origin opts in to browser fixtures like the default one,
   // keeping the signed-out views these links are checked against.
   await page.addInitScript(() =>
-    localStorage.setItem('erp4us.browser-fixture-access', 'enabled'),
+    localStorage.setItem('nabs.browser-fixture-access', 'enabled'),
   );
   const reads: string[] = [];
   const unexpected: string[] = [];
@@ -148,7 +148,7 @@ async function runFixture(
     }
     if (pathname === '/demo-oidc.json')
       return route.fulfill({
-        json: { issuer, clientId: 'erp4us-workspace', executionPreview: true },
+        json: { issuer, clientId: 'nabs-workspace', executionPreview: true },
       });
     if (pathname === '/v1/session')
       return route.fulfill({
@@ -195,8 +195,8 @@ async function runFixture(
     if (pathname.startsWith('/v1/manufacturing/')) {
       reads.push(pathname);
       const headers = request.headers();
-      expect(headers['x-erp4us-tenant']).toBe(selected.tenant_id);
-      expect(headers['x-erp4us-organization']).toBe(selected.organization_id);
+      expect(headers['x-nabs-tenant']).toBe(selected.tenant_id);
+      expect(headers['x-nabs-organization']).toBe(selected.organization_id);
       if (pathname === `${runOwner}/release`)
         return route.fulfill(
           fixture.releaseStatus === 200

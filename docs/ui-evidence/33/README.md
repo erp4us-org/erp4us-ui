@@ -1,6 +1,6 @@
 # Sales table browser evidence
 
-Refs [#33](https://github.com/erp4us-org/erp4us-ui/issues/33).
+Refs [#33](https://github.com/notbs-org/ui/issues/33).
 
 | View | Before | After |
 | --- | --- | --- |

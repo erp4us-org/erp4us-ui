@@ -70,7 +70,7 @@ const paymentFailures = {
 } as const satisfies Record<OwnerFailure<OwnerWrite<Payment>>, Message>;
 const today = () => new Date().toISOString().slice(0, 10);
 
-// One issued invoice (erp4us#768): what was billed, what is still open and
+// One issued invoice (core#768): what was billed, what is still open and
 // the payments received. Sales owns every figure and the status; recording a
 // payment is the person's confirmed command.
 @Component({

@@ -1,20 +1,20 @@
 # Keycloak login theme — running provider evidence
 
-Captures of `keycloak-theme/erp4us` in a disposable Keycloak with synthetic
+Captures of `keycloak-theme/nabs` in a disposable Keycloak with synthetic
 users; no real realm, account or credential was used. Design references:
 [sign-in proposal](../../design/references/keycloak-sign-in.svg) and
 [handoff](../../design/keycloak-theme-handoff.md).
 
 ## Setup
 
-- Image `ghcr.io/erp4us-org/preview-keycloak@sha256:0c3228b94be8606029b13584b1ac0c1d860b2fc6118ffb7eea6bafb601430370`
+- Image `ghcr.io/notbs-org/preview-keycloak@sha256:0c3228b94be8606029b13584b1ac0c1d860b2fc6118ffb7eea6bafb601430370`
   (Keycloak 26.8.2, source `e514445f9dcdabc5bdcf67cab56c1e49655de067`, the
   same version as Platform's pin), `start-dev` on `127.0.0.1:18080`,
   768 MiB memory limit, `--cap-drop ALL`, theme and example child theme
   mounted read-only, removed after the run.
-- Realms imported from generated JSON with a random password: `erp4us-theme`
-  (defaults), `erp4us-branded` (realm attribute `Nordwerk Fertigung GmbH`), `erp4us-child` (example child theme: logo) and
-  `erp4us-hostile` (markup in the name, invalid logo path).
+- Realms imported from generated JSON with a random password: `nabs-theme`
+  (defaults), `nabs-branded` (realm attribute `Nordwerk Fertigung GmbH`), `nabs-child` (example child theme: logo) and
+  `nabs-hostile` (markup in the name, invalid logo path).
   Internationalization `en`/`de`, reset password allowed, public S256 client.
   Users carry the `UPDATE_PASSWORD`, `UPDATE_PROFILE`, `VERIFY_EMAIL` and
   `CONFIGURE_TOTP` required actions. Mail went to a local sink that

@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
 // Multi-line Sales orders, cancellation and the order confirmation PDF
-// (erp4us#657). Synthetic data only.
+// (core#657). Synthetic data only.
 const money = (amount: string) => ({ amount, currency: 'EUR' });
 const line = (
   id: string,
@@ -256,7 +256,7 @@ test('fixture: a legacy line without a product revision still reads (Sales 4.1)'
   // A Master Data article sold as it is carries no product revision.
   const [first, second] = multi.lines;
   const { product_revision: _omitted, ...plain } = second;
-  // It may be priced per 100 EA (erp4us#673); Sales computes the net.
+  // It may be priced per 100 EA (core#673); Sales computes the net.
   const perHundred = {
     ...plain,
     unit_price: {
@@ -476,7 +476,7 @@ test('mock profile: multi-line and cancelled orders in the NovaMotion sandbox', 
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_STOCK_RUN_MOCK_E2E !== '1',
+    process.env.NABS_STOCK_RUN_MOCK_E2E !== '1',
     'Run with npm run start:mock.',
   );
   await page.goto('/__mock');

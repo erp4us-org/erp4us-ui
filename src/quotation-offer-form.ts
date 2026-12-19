@@ -53,7 +53,7 @@ interface Product {
   price_eur: string | null;
   // The price basis in EA when it is not 1 (e.g. "100").
   per?: string;
-  // H for a Master Data service sold in hours (erp4us#684).
+  // H for a Master Data service sold in hours (core#684).
   unit?: LineUnit;
 }
 

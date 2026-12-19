@@ -132,7 +132,7 @@ import {
 } from './article-versions.mjs';
 
 const issuer = '/__mock/identity';
-const clientId = 'erp4us-workspace';
+const clientId = 'nabs-workspace';
 const modes = [
   'normal',
   'latency',
@@ -145,15 +145,15 @@ const modes = [
   'kanban',
   'stock-runs',
   'order-purchasing',
-  // Article versions (erp4us#753): a draft end plate ready for release.
+  // Article versions (core#753): a draft end plate ready for release.
   'article-versions',
   'host-agent-missing',
   // A fresh erpctl install: one unnamed company, a newer release, no service updates.
   'fresh-install',
   // The unchanged standard sales role from the Registry access catalog
-  // (erp4us-ui#515): quotations for catalog articles, no planning read.
+  // (ui#515): quotations for catalog articles, no planning read.
   'sales-role',
-  // Tasks (erp4us#826) where sales and purchasing have a colleague each:
+  // Tasks (core#826) where sales and purchasing have a colleague each:
   // take-over, "with colleagues" and absence. Every other scenario is a
   // company where each area is worked alone.
   'shared-area',
@@ -231,7 +231,7 @@ export function send(response, status, value, headers = {}) {
   response.writeHead(status, {
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
-    'X-Erp4us-Simulation': 'novamotion',
+    'X-Nabs-Simulation': 'novamotion',
     'Content-Type': 'application/json; charset=utf-8',
     ...headers,
   });
@@ -243,7 +243,7 @@ function sendFile(response, file) {
   response.writeHead(200, {
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
-    'X-Erp4us-Simulation': 'novamotion',
+    'X-Nabs-Simulation': 'novamotion',
     'Content-Type': file.type,
     'Content-Disposition': `attachment; filename="${file.name}"`,
   });
@@ -667,7 +667,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
       return send(response, 302, undefined, { Location: '/local-access' });
     if (method === 'HEAD' && path === '/v1/workspace/goals')
       return send(response, 204, undefined, {
-        'X-Erp4us-Workspace-Assistant-Contract': 'assistant-v1',
+        'X-Nabs-Workspace-Assistant-Contract': 'assistant-v1',
       });
     if (get && path === releasePath) return reply(releaseBody);
     if (get && path === '/maintenance.json')
@@ -702,8 +702,8 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             return true;
           },
           actor: scenario.session.actor_id,
-          tenant: request.headers['x-erp4us-tenant'],
-          organization: request.headers['x-erp4us-organization'],
+          tenant: request.headers['x-nabs-tenant'],
+          organization: request.headers['x-nabs-organization'],
           people: directoryPeople(scenario.session),
         },
         scenario.administration,
@@ -713,8 +713,8 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
 
     const grant = scenario.session.grants.find(
       ({ tenant_id, organization_id }) =>
-        tenant_id === request.headers['x-erp4us-tenant'] &&
-        organization_id === request.headers['x-erp4us-organization'],
+        tenant_id === request.headers['x-nabs-tenant'] &&
+        organization_id === request.headers['x-nabs-organization'],
     );
     if (!grant) return reject(403, 'simulation_scope_denied');
     const activeScenario = scenario;
@@ -736,7 +736,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             'GET',
             '/v1/procurement/order-purchase-orders/attention-today',
           ).json;
-    // Order flow board and order files (erp4us#821): reads only.
+    // Order flow board and order files (core#821): reads only.
     const boardRead =
       get && activeMode !== 'empty' && grant.tenant_id === tenant
         ? activeScenario.orderBoard.handle(path, query)
@@ -753,7 +753,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         });
         return response.end(boardRead.pdf);
       });
-    // Tasks, take-over and absence (erp4us#826), derived from the owners'
+    // Tasks, take-over and absence (core#826), derived from the owners'
     // lists the person may read.
     if (
       path.startsWith('/v1/workspace/tasks') ||
@@ -949,7 +949,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           response.writeHead(200, {
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            'X-Erp4us-Simulation': 'novamotion',
+            'X-Nabs-Simulation': 'novamotion',
             'Content-Type': result.pdf
               ? 'application/pdf'
               : 'application/xml; charset=utf-8',
@@ -980,7 +980,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           response.writeHead(200, {
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            'X-Erp4us-Simulation': 'novamotion',
+            'X-Nabs-Simulation': 'novamotion',
             'Content-Type': 'application/pdf',
             'Content-Disposition': `inline; filename="${result.name}.pdf"`,
           });
@@ -1036,7 +1036,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           response.writeHead(result.status, {
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            'X-Erp4us-Simulation': 'novamotion',
+            'X-Nabs-Simulation': 'novamotion',
             'Content-Type': 'application/problem+json',
           });
           return response.end(JSON.stringify(result.problem));
@@ -1069,7 +1069,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           response.writeHead(result.status, {
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            'X-Erp4us-Simulation': 'novamotion',
+            'X-Nabs-Simulation': 'novamotion',
             'Content-Type': 'application/problem+json',
           });
           return response.end(JSON.stringify(result.problem));
@@ -1094,7 +1094,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           response.writeHead(200, {
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            'X-Erp4us-Simulation': 'novamotion',
+            'X-Nabs-Simulation': 'novamotion',
             'Content-Type': 'image/png',
           });
           return response.end(result.png);
@@ -1110,7 +1110,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           response.writeHead(200, {
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            'X-Erp4us-Simulation': 'novamotion',
+            'X-Nabs-Simulation': 'novamotion',
             'Content-Type': result.file.type,
             'Content-Disposition': `attachment; filename="${result.file.name}"`,
           });
@@ -1130,7 +1130,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           response.writeHead(200, {
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            'X-Erp4us-Simulation': 'novamotion',
+            'X-Nabs-Simulation': 'novamotion',
             'Content-Type': file.type,
             'Content-Disposition': `attachment; filename="${file.name}"`,
           });
@@ -1496,7 +1496,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               supplier.lead_time_days > 365))
         )
           return reject(400, 'invalid_commercial_facts');
-        // Quantity breaks as Master Data checks them (erp4us#803).
+        // Quantity breaks as Master Data checks them (core#803).
         const breakProblem = (base, steps) => {
           if (!steps?.length) return null;
           if (!base) return 'Price breaks need a price from the first unit';
@@ -1849,7 +1849,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         const result = activeScenario.services.done(path);
         return send(response, result.status, result.json);
       });
-    // A proposed delivery date taken over (erp4us#714); only the date.
+    // A proposed delivery date taken over (core#714); only the date.
     const orderChange = /^\/v1\/sales\/orders\/([^/]+)\/change$/.exec(path);
     if (
       method === 'POST' &&
@@ -1917,7 +1917,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         response.writeHead(200, {
           'Cache-Control': 'no-store',
           'X-Content-Type-Options': 'nosniff',
-          'X-Erp4us-Simulation': 'novamotion',
+          'X-Nabs-Simulation': 'novamotion',
           'Content-Type': 'application/pdf',
           'Content-Disposition': `inline; filename="${number}-r${order.revision}.pdf"`,
         });
@@ -2398,7 +2398,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             },
           );
         }
-        // "Prepare" on a received mail (erp4us#827).
+        // "Prepare" on a received mail (core#827).
         const fromMail = prepareQuestion(text);
         if (fromMail && grant.tenant_id === tenant)
           return scoped(['documents.mail.read'], () => {
@@ -2463,7 +2463,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
               ],
             });
           });
-        // An empty plain search answers with a sentence (erp4us#819).
+        // An empty plain search answers with a sentence (core#819).
         const plain = /^([\p{L}\p{N}-]{2,40})\??$/u.exec(text)?.[1];
         if (plain && !search(plain).length)
           return scoped([articleRead], () => {
@@ -2636,7 +2636,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             ? `Diese Artikel haben „Motor“ in der Bezeichnung: ${matches.map(({ sku, name }) => `${sku} (${name})`).join(', ')}.`
             : 'Im ausgewählten Bereich gibt es keine passenden Artikel.';
         }
-        // Registry streams its steps when asked (erp4us#735).
+        // Registry streams its steps when asked (core#735).
         if (!request.headers.accept?.includes('text/event-stream'))
           return reply(answer);
         response.writeHead(200, {

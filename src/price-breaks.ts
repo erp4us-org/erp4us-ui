@@ -1,4 +1,4 @@
-// Quantity breaks on document lines (erp4us#803), as Sales and Procurement
+// Quantity breaks on document lines (core#803), as Sales and Procurement
 // report them.
 
 const object = (value: unknown): value is Record<string, unknown> =>

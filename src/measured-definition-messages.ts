@@ -1,4 +1,4 @@
-// Measured material definitions (manufacturing v2, erp4us#605/#607).
+// Measured material definitions (manufacturing v2, core#605/#607).
 export const measuredEn = {
   measured: 'Measured material definitions',
   measuredIntro:

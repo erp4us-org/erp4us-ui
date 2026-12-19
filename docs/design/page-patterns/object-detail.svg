@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title description">
-  <title id="title">ERP4US object detail pattern</title>
+  <title id="title">NABS object detail pattern</title>
   <desc id="description">A breadcrumb leads to an object name and reference, with concise facts before grouped evidence.</desc>
   <rect x="1" y="1" width="638" height="358" rx="14" fill="#f3f6f7" stroke="#718291"/>
   <path d="M1 48h638M105 48v284M1 332h638" fill="none" stroke="#718291"/>
   <g fill="#203044" font-family="system-ui, sans-serif" font-size="13">
-    <text x="19" y="30" font-weight="700">erp4us</text><text x="139" y="30">Workspace goal</text><text x="491" y="30">Scope · Account</text>
+    <text x="19" y="30" font-weight="700">NABS</text><text x="139" y="30">Workspace goal</text><text x="491" y="30">Scope · Account</text>
     <text x="19" y="77">Module</text><text x="19" y="350">Workspace status</text>
     <text x="125" y="73" fill="#00685e" text-decoration="underline">Back to records</text>
     <text x="125" y="109" font-size="23" font-weight="700">Object name</text>

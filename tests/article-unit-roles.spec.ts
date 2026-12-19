@@ -48,8 +48,8 @@ const packRule = {
 
 function assertScope(route: Route) {
   const headers = route.request().headers();
-  expect(headers['x-erp4us-tenant']).toBe(tenant_id);
-  expect(headers['x-erp4us-organization']).toBe(organization_id);
+  expect(headers['x-nabs-tenant']).toBe(tenant_id);
+  expect(headers['x-nabs-organization']).toBe(organization_id);
 }
 
 function missing(route: Route, detail: string) {
@@ -84,7 +84,7 @@ async function setup(
   );
   await page.route(`**${articlePath}`, (route) => {
     const requestedOrganization = route.request().headers()[
-      'x-erp4us-organization'
+      'x-nabs-organization'
     ];
     expect([organization_id, other]).toContain(requestedOrganization);
     return route.fulfill({
@@ -132,19 +132,19 @@ async function setup(
     await page.route(metadata, (route) =>
       route.fulfill({
         json: {
-          issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
-          clientId: 'erp4us-workspace',
+          issuer: 'https://127.0.0.1:9443/realms/nabs-preview',
+          clientId: 'nabs-workspace',
           articleUnitRoles: true,
         },
       }),
     );
-    await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+    await page.getByRole('link', { name: 'NABS', exact: true }).click();
     await openWorkspaceAccess(page);
     await expect(
       page.getByRole('button', { name: 'Sign in with Keycloak' }),
     ).toBeVisible();
   }
-  await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  await page.getByRole('link', { name: 'NABS', exact: true }).click();
   // Products opens an article on its own page.
   await page.evaluate(
     (path) => {

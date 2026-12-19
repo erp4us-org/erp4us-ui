@@ -1,12 +1,12 @@
 # Changelog
 
-Component changes of the ERP4US Workspace UI (`erp4us-ui`). The UI uses [Semantic Versioning](https://semver.org/) in the `0.x.y` range:
+Component changes of the NABS Workspace UI (`nabs-ui`). The UI uses [Semantic Versioning](https://semver.org/) in the `0.x.y` range:
 
 - **Minor** (`0.x.0`) when a coherent functional work package is completed; before 1.0 a minor may also carry documented incompatible UI changes.
 - **Patch** (`0.x.y`) for fixes.
 - No bump for documentation-only changes or individual commits.
 
-`package.json` and `package-lock.json` carry the same version. Tags and releases are created only by an explicit maintainer decision. The UI version is independent of the ERP4US product release, of service versions and of REST/NATS contract versions; the build commit is reported separately in the footer's _About this Workspace_ view.
+`package.json` and `package-lock.json` carry the same version. Tags and releases are created only by an explicit maintainer decision. The UI version is independent of the NABS product release, of service versions and of REST/NATS contract versions; the build commit is reported separately in the footer's _About this Workspace_ view.
 
 ## 0.3.0 — not yet released
 

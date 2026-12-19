@@ -8,7 +8,7 @@ test('real API: combine article filters and revise policy, images and replacemen
   page,
 }, testInfo) => {
   test.skip(
-    process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
+    process.env.NABS_CLASSIFIED_CATALOG_E2E !== '1',
     'Requires pinned Master Data with the disposable PIM steward and reader.',
   );
   test.setTimeout(90_000);
@@ -53,8 +53,8 @@ print(json.dumps({
   >;
   const headers = {
     Authorization: `Bearer ${steward}`,
-    'X-Erp4us-Tenant': tenant,
-    'X-Erp4us-Organization': organization,
+    'X-Nabs-Tenant': tenant,
+    'X-Nabs-Organization': organization,
   };
   const suffix = randomUUID().slice(0, 8).toUpperCase();
   const register = async (label: string) => {
@@ -306,8 +306,8 @@ print(json.dumps({
 
   for (const denied of [
     { ...headers, Authorization: `Bearer ${reader}` },
-    { ...headers, 'X-Erp4us-Tenant': otherTenant },
-    { ...headers, 'X-Erp4us-Organization': otherOrganization },
+    { ...headers, 'X-Nabs-Tenant': otherTenant },
+    { ...headers, 'X-Nabs-Organization': otherOrganization },
   ]) {
     expect(
       (
@@ -319,8 +319,8 @@ print(json.dumps({
     ).toBe(403);
   }
   for (const scope of [
-    { 'X-Erp4us-Tenant': otherTenant },
-    { 'X-Erp4us-Organization': otherOrganization },
+    { 'X-Nabs-Tenant': otherTenant },
+    { 'X-Nabs-Organization': otherOrganization },
   ]) {
     const foreign = { ...headers, Authorization: `Bearer ${reader}`, ...scope };
     for (const projection of ['management', 'images', 'substitutions']) {

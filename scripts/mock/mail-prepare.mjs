@@ -1,4 +1,4 @@
-// "Prepare" on a received mail (erp4us#827/#828) in the NovaMotion
+// "Prepare" on a received mail (core#827/#828) in the NovaMotion
 // simulation: by the mail's analysis, a quotation draft from a customer's
 // request, the supplier's dates on the purchase order it answers, or a
 // warning instead of a second order. Synthetic only.

@@ -97,10 +97,10 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
       const headers = request.headers();
       const bearer = headers['authorization'];
       expect([`Bearer ${token}`, `Bearer ${alternateToken}`]).toContain(bearer);
-      if (headers['x-erp4us-tenant'] === other)
+      if (headers['x-nabs-tenant'] === other)
         return route.fulfill({ status: 403 });
-      expect(headers['x-erp4us-tenant']).toBe(tenant);
-      expect(headers['x-erp4us-organization']).toBe(organization);
+      expect(headers['x-nabs-tenant']).toBe(tenant);
+      expect(headers['x-nabs-organization']).toBe(organization);
       expect(headers['cookie']).toBeUndefined();
       const { pathname, searchParams } = new URL(request.url());
       const state = states.get(bearer) ?? 'unread';
@@ -132,8 +132,8 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
   await page.route(`**${evidencePath}`, (route) => {
     const request = route.request();
     expect(request.method()).toBe('GET');
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     evidenceReads++;
     return route.fulfill({
       json: {
@@ -330,10 +330,10 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
   await page.route(notificationRoutes, async (route) => {
     const headers = route.request().headers();
     const { pathname, search } = new URL(route.request().url());
-    expect(headers['x-erp4us-organization']).toBe(organization);
-    if (headers['x-erp4us-tenant'] === other)
+    expect(headers['x-nabs-organization']).toBe(organization);
+    if (headers['x-nabs-tenant'] === other)
       return route.fulfill({ status: 403 });
-    expect(headers['x-erp4us-tenant']).toBe(tenant);
+    expect(headers['x-nabs-tenant']).toBe(tenant);
     if (pathname.endsWith('/count')) countRequests++;
     if (hold) {
       heldReads.push(pathname + search);
@@ -394,7 +394,7 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
         if (
           signal &&
           (input === listPath || input === countPath) &&
-          new Headers(init?.headers).get('x-erp4us-tenant') === tenant
+          new Headers(init?.headers).get('x-nabs-tenant') === tenant
         )
           observed.set(input, signal);
         return fetch(input, init);
