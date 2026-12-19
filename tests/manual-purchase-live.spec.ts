@@ -10,7 +10,7 @@ test('real API: workspace previews English and German requests, then saves and r
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_MANUAL_DRAFT_E2E !== '1',
+    process.env.NABS_MANUAL_DRAFT_E2E !== '1',
     'Requires disposable Procurement and Master Data owners',
   );
   const token = execFileSync(
@@ -23,8 +23,8 @@ test('real API: workspace previews English and German requests, then saves and r
   ).trim();
   const headers = {
     Authorization: `Bearer ${token}`,
-    'X-Erp4us-Tenant': 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
-    'X-Erp4us-Organization': '3e793fb5-75a7-45f6-8f66-45a58fcec674',
+    'X-Nabs-Tenant': 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
+    'X-Nabs-Organization': '3e793fb5-75a7-45f6-8f66-45a58fcec674',
   };
   const sku = `PD-${randomUUID().slice(0, 8).toUpperCase()}`;
   const name = `Test sockets ${sku}`;
@@ -91,11 +91,11 @@ test('real API: workspace previews English and German requests, then saves and r
     missing_details: ['supplier', 'price'],
   });
   const wrongScope = await page.request.get(draftPath, {
-    headers: { ...headers, 'X-Erp4us-Organization': randomUUID() },
+    headers: { ...headers, 'X-Nabs-Organization': randomUUID() },
   });
   expect(wrongScope.status()).toBe(403);
   const link = page.getByRole('link', { name: 'Open saved draft' });
-  const target = `/purchase-drafts/${draftPath.split('/').at(-1)}?tenant=${headers['X-Erp4us-Tenant']}&organization=${headers['X-Erp4us-Organization']}`;
+  const target = `/purchase-drafts/${draftPath.split('/').at(-1)}?tenant=${headers['X-Nabs-Tenant']}&organization=${headers['X-Nabs-Organization']}`;
   await expect(link).toHaveAttribute('href', target);
   const reads: string[] = [];
   page.on('request', (request) => {
@@ -130,11 +130,11 @@ test('real API: workspace previews English and German requests, then saves and r
   await expect(page).toHaveURL(target);
   const response = await reopened;
   expect(response.status()).toBe(200);
-  expect(response.request().headers()['x-erp4us-tenant']).toBe(
-    headers['X-Erp4us-Tenant'],
+  expect(response.request().headers()['x-nabs-tenant']).toBe(
+    headers['X-Nabs-Tenant'],
   );
-  expect(response.request().headers()['x-erp4us-organization']).toBe(
-    headers['X-Erp4us-Organization'],
+  expect(response.request().headers()['x-nabs-organization']).toBe(
+    headers['X-Nabs-Organization'],
   );
   await expect(page.getByText(name, { exact: true })).toBeVisible();
   expect(reads).toEqual(['GET', 'GET', 'GET']);

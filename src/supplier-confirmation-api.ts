@@ -582,7 +582,7 @@ export function decodeDeliveryReliability(
   };
 }
 
-const reliabilityFixtureMarker = 'X-Erp4us-Delivery-Reliability-Fixture';
+const reliabilityFixtureMarker = 'X-Nabs-Delivery-Reliability-Fixture';
 
 export type DeliveryReliabilityMode = 'fixture' | 'joined';
 

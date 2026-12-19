@@ -294,7 +294,7 @@ for (const language of ['en', 'de'] as const) {
       expect(url.search).toBe('');
       expect(request.method()).toBe('POST');
       expect(request.postDataJSON()).toEqual(halfUpTerms);
-      expect(request.headers()['x-erp4us-organization']).toBe(organization_id);
+      expect(request.headers()['x-nabs-organization']).toBe(organization_id);
       return route.fulfill({ json: reviewedFixture.review_response });
     });
     await page.route(reviewedDraftRoute, (route) => {
@@ -433,8 +433,8 @@ for (const language of ['en', 'de'] as const) {
       const url = new URL(request.url());
       const headers = request.headers();
       expect(url.search).toBe('');
-      expect(headers['x-erp4us-tenant']).toBe(tenant_id);
-      expect(headers['x-erp4us-organization']).toBe(organization_id);
+      expect(headers['x-nabs-tenant']).toBe(tenant_id);
+      expect(headers['x-nabs-organization']).toBe(organization_id);
       expect(headers['authorization']).toBe('Bearer synthetic-quote-buyer');
       if (url.pathname.endsWith('/preview')) {
         id = url.pathname.slice(quoteDrafts.length).split('/')[0];
@@ -814,7 +814,7 @@ for (const language of ['en', 'de'] as const) {
       expect(new URL(route.request().url()).searchParams.get('name')).toBe(
         article.name,
       );
-      expect(route.request().headers()['x-erp4us-organization']).toBe(
+      expect(route.request().headers()['x-nabs-organization']).toBe(
         organization_id,
       );
       return route.fulfill({
@@ -842,8 +842,8 @@ for (const language of ['en', 'de'] as const) {
     await page.route('**/v1/partners?*', (route) => {
       const request = route.request();
       expect(request.method()).toBe('GET');
-      expect(request.headers()['x-erp4us-tenant']).toBe(tenant_id);
-      expect(request.headers()['x-erp4us-organization']).toBe(organization_id);
+      expect(request.headers()['x-nabs-tenant']).toBe(tenant_id);
+      expect(request.headers()['x-nabs-organization']).toBe(organization_id);
       const query = new URL(request.url()).searchParams;
       expect(query.get('role')).toBe('supplier');
       expect(query.has('name')).toBe(false);
@@ -867,8 +867,8 @@ for (const language of ['en', 'de'] as const) {
     await page.route(`**${quotePreview}`, (route) => {
       const request = route.request();
       expect(request.method()).toBe('POST');
-      expect(request.headers()['x-erp4us-tenant']).toBe(tenant_id);
-      expect(request.headers()['x-erp4us-organization']).toBe(organization_id);
+      expect(request.headers()['x-nabs-tenant']).toBe(tenant_id);
+      expect(request.headers()['x-nabs-organization']).toBe(organization_id);
       expect(request.postDataJSON()).toEqual(fixtureTerms);
       previews++;
       return route.fulfill({ json: calculation });
@@ -960,8 +960,8 @@ test('fixture: a saved quote bookmark reopens only in its verified scope', async
     calls.push(request.method());
     expect(request.method()).toBe('GET');
     expect(url.pathname + url.search).toBe(ownerPath);
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant_id);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization_id);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant_id);
+    expect(request.headers()['x-nabs-organization']).toBe(organization_id);
     return route.fulfill({ status, json: halfUp });
   });
   await page.getByLabel('Saved draft ID').fill(halfUp.draft_id);
@@ -1054,8 +1054,8 @@ for (const language of ['en', 'de'] as const) {
       const request = route.request();
       const path = new URL(request.url()).pathname;
       calls.push(`${request.method()} ${path}`);
-      expect(request.headers()['x-erp4us-tenant']).toBe(tenant_id);
-      expect(request.headers()['x-erp4us-organization']).toBe(organization_id);
+      expect(request.headers()['x-nabs-tenant']).toBe(tenant_id);
+      expect(request.headers()['x-nabs-organization']).toBe(organization_id);
       if (path === policyPreview) {
         expect(request.postDataJSON()).toEqual(halfUp.calculation.terms);
         return route.fulfill({ json: halfUp.calculation });
@@ -1396,7 +1396,7 @@ test('fixture: an uncertain save keeps exactly one command across scope and rout
   await page.route(`**${quoteDrafts}*`, (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
-    const selected = request.headers()['x-erp4us-organization'];
+    const selected = request.headers()['x-nabs-organization'];
     if (request.method() === 'GET') {
       return saved && selected === organization_id
         ? route.fulfill({ json: saved })
@@ -1428,7 +1428,7 @@ test('fixture: an uncertain save keeps exactly one command across scope and rout
   await page.getByLabel('Saved draft ID').fill(draftId);
   await page.getByRole('button', { name: 'Read saved draft' }).click();
   await expect(page.getByText(/draft was not found/)).toBeVisible();
-  await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  await page.getByRole('link', { name: 'NABS', exact: true }).click();
   await scope.selectOption({ index: 0 });
   await openWorkspaceSearch(page);
   await page.getByRole('link', { name: quoteTitle }).click();

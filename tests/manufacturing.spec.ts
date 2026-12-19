@@ -131,7 +131,7 @@ test('authorized NovaMotion planner explores two persisted manufacturing structu
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_MANUFACTURING_E2E !== '1',
+    process.env.NABS_MANUFACTURING_E2E !== '1',
     'Requires the Manufacturing Compose overlay',
   );
   const accessToken = execFileSync(

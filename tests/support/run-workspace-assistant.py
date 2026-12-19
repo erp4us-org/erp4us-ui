@@ -22,7 +22,7 @@ def mock_model():
         def do_POST(self):
             assert self.path == "/v1/chat/completions"
             assert self.headers.get("Authorization") is None
-            assert not any(name.lower().startswith("x-erp4us-") for name in self.headers)
+            assert not any(name.lower().startswith("x-nabs-") for name in self.headers)
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             assert body["model"] == "workspace-browser-mock"
             system, user = body["messages"]
@@ -104,17 +104,17 @@ def main():
             },
         }), encoding="utf-8")
         with registry(env | {
-            "ERP4US_IDENTITY_POLICY": str(auth / "identity-policy.json"),
-            "ERP4US_ISSUER_JWKS": str(auth / "issuer-jwks.json"),
-            "ERP4US_WORKSPACE_INTENT_CONFIG": str(config),
+            "NABS_IDENTITY_POLICY": str(auth / "identity-policy.json"),
+            "NABS_ISSUER_JWKS": str(auth / "issuer-jwks.json"),
+            "NABS_WORKSPACE_INTENT_CONFIG": str(config),
         }) as (port, _):
             subprocess.run(
                 ["npm", "run", "test:e2e", "--", "tests/workspace-assistant-live.spec.ts",
                  "--output", "test-results/workspace-assistant-live"],
                 cwd=ui, check=True, timeout=180,
                 env=os.environ | {
-                    "ERP4US_WORKSPACE_REGISTRY_PORT": str(port),
-                    "ERP4US_WORKSPACE_ASSISTANT_E2E": "1",
+                    "NABS_WORKSPACE_REGISTRY_PORT": str(port),
+                    "NABS_WORKSPACE_ASSISTANT_E2E": "1",
                 },
             )
         # The desktop and the phone ask once each; the other company and the denied role never reach it.

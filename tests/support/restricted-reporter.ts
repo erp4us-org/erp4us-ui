@@ -16,7 +16,7 @@ export default class RestrictedReporter implements Reporter {
         !step.error &&
         step.title === 'verify opt-in, manifest and loopback certificate'
       ) {
-        const sha = process.env.ERP4US_RESTRICTED_MANIFEST_SHA256;
+        const sha = process.env.NABS_RESTRICTED_MANIFEST_SHA256;
         if (sha && /^[a-f0-9]{64}$/.test(sha))
           console.log(`Manifest SHA-256: ${sha}`);
       }

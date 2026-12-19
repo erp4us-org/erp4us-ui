@@ -344,9 +344,9 @@ async function sendWorkspaceGoal(
   } as const;
   const endpoint = new URL(path, location.origin);
   const [marker, version] = {
-    fixture: ['X-Erp4us-Workspace-Intent-Fixture', '1'],
-    assistant: ['X-Erp4us-Workspace-Assistant-Contract', 'assistant-v1'],
-    gateway: ['X-Erp4us-Workspace-Intent-Contract', 'read-v1'],
+    fixture: ['X-Nabs-Workspace-Intent-Fixture', '1'],
+    assistant: ['X-Nabs-Workspace-Assistant-Contract', 'assistant-v1'],
+    gateway: ['X-Nabs-Workspace-Intent-Contract', 'read-v1'],
   }[mode];
   const routeUnavailable = {
     message:

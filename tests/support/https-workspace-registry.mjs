@@ -24,9 +24,7 @@ createServer(async (request, response) => {
     assert.equal(request.url, '/v1/chat/completions');
     assert.equal(request.headers.authorization, undefined);
     assert(
-      !Object.keys(request.headers).some((name) =>
-        name.startsWith('x-erp4us-'),
-      ),
+      !Object.keys(request.headers).some((name) => name.startsWith('x-nabs-')),
     );
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);

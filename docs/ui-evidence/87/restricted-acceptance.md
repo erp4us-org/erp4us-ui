@@ -112,13 +112,13 @@ an image from the probe checkout.
 # Set PRIVATE_PROBE_INPUTS to the absolute private directory described above,
 # and VERIFIED_MANIFEST_SHA256 to the authenticated manifest hash.
 env -u DEBUG -u PWDEBUG -u NODE_DEBUG \
-  ERP4US_RESTRICTED_TARGET=synthetic-disposable-ai-off \
-  ERP4US_RESTRICTED_UI_ORIGIN=http://127.0.0.1:4200 \
-  ERP4US_RESTRICTED_IDENTITY_ORIGIN=https://127.0.0.1:9443 \
-  ERP4US_RESTRICTED_MANIFEST="$PRIVATE_PROBE_INPUTS/manifest.json" \
-  ERP4US_RESTRICTED_MANIFEST_SHA256="$VERIFIED_MANIFEST_SHA256" \
-  ERP4US_RESTRICTED_CERT="$PRIVATE_PROBE_INPUTS/localhost.crt" \
-  ERP4US_RESTRICTED_CREDENTIALS="$PRIVATE_PROBE_INPUTS/credentials.json" \
+  NABS_RESTRICTED_TARGET=synthetic-disposable-ai-off \
+  NABS_RESTRICTED_UI_ORIGIN=http://127.0.0.1:4200 \
+  NABS_RESTRICTED_IDENTITY_ORIGIN=https://127.0.0.1:9443 \
+  NABS_RESTRICTED_MANIFEST="$PRIVATE_PROBE_INPUTS/manifest.json" \
+  NABS_RESTRICTED_MANIFEST_SHA256="$VERIFIED_MANIFEST_SHA256" \
+  NABS_RESTRICTED_CERT="$PRIVATE_PROBE_INPUTS/localhost.crt" \
+  NABS_RESTRICTED_CREDENTIALS="$PRIVATE_PROBE_INPUTS/credentials.json" \
   npm run test:e2e -- --config playwright.restricted-acceptance.config.ts
 ```
 
@@ -144,7 +144,7 @@ revision for the **restricted** probe checkout and `RESTRICTED_BROWSER_PROBE`
 in Platform's `scripts/alpha_product.py`. Keep the product checkout at
 `06f97616fc6333ec05444855abc4345b6cb1e088` and all eleven image digests from the
 reviewed alpha bundle. [Keycloak confirmation](https://github.com/keycloak/keycloak/blob/e514445f9dcdabc5bdcf67cab56c1e49655de067/services/src/main/java/org/keycloak/services/Urls.java#L126-L128)
-submits `POST /realms/erp4us-preview/protocol/openid-connect/logout/logout-confirm` before
+submits `POST /realms/nabs-preview/protocol/openid-connect/logout/logout-confirm` before
 the browser returns to `/local-access`. Record both the completed
 production sign-out and the verified auditor session, along with the final
 zero-rejection outcome and teardown status. If it fails, retain the bounded

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
 import { openWorkspaceSearch } from './support/workspace-search';
 
-const backend = process.env.ERP4US_PLANNED_QUOTE_BACKEND;
+const backend = process.env.NABS_PLANNED_QUOTE_BACKEND;
 
 test('pinned owners: classic workspace goal leads to scoped saved offers before purchase terms exist', async ({
   page,
@@ -123,8 +123,8 @@ print(json.dumps({
   expect(response.request().method()).toBe('GET');
   const headers = await response.request().allHeaders();
   expect(headers['authorization'] === `Bearer ${bearer}`).toBe(true);
-  expect(headers['x-erp4us-tenant']).toBe(tenant);
-  expect(headers['x-erp4us-organization']).toBe(org);
+  expect(headers['x-nabs-tenant']).toBe(tenant);
+  expect(headers['x-nabs-organization']).toBe(org);
   expect(Object.fromEntries(new URL(response.url()).searchParams)).toEqual({
     sku: plannedSku,
     ...(revision === null ? {} : { revision }),

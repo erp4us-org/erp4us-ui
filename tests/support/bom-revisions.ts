@@ -27,13 +27,13 @@ export async function connectBomPlanner(
   await page.route(metadata, (route) =>
     route.fulfill({
       json: {
-        issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
-        clientId: 'erp4us-workspace',
+        issuer: 'https://127.0.0.1:9443/realms/nabs-preview',
+        clientId: 'nabs-workspace',
         bomRevisionAuthoring: true,
       },
     }),
   );
-  await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  await page.getByRole('link', { name: 'NABS', exact: true }).click();
   await openWorkspaceAccess(page);
   await expect(
     page.getByRole('button', { name: 'Sign in with Keycloak' }),

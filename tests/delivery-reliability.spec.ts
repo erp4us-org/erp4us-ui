@@ -23,7 +23,7 @@ import {
 } from './support/workspace-preferences';
 
 const routePath = `/v2/procurement/proposals/by-plan/${plan}/purchase-orders/${order}/lines/${line}/delivery-reliability`;
-const marker = { 'X-Erp4us-Delivery-Reliability-Fixture': '1' };
+const marker = { 'X-Nabs-Delivery-Reliability-Fixture': '1' };
 const action = 'Check recorded commitments';
 const joinedPath = `${routePath}/receipt-timing`;
 const joinedAction = 'Check commitments and receipt timing';
@@ -95,8 +95,8 @@ async function openReview(
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({
       json: {
-        issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
-        clientId: 'erp4us-workspace',
+        issuer: 'https://127.0.0.1:9443/realms/nabs-preview',
+        clientId: 'nabs-workspace',
         deliveryReliabilityFixture: options.fixture !== false,
         purchaseReceiptTiming: options.joined === true,
       },
@@ -188,8 +188,8 @@ for (const locale of ['en', 'de'] as const) {
       expect(headers['authorization']).toBe(
         'Bearer synthetic-confirmation-buyer',
       );
-      expect(headers['x-erp4us-tenant']).toBe(tenant);
-      expect(headers['x-erp4us-organization']).toBe(organization);
+      expect(headers['x-nabs-tenant']).toBe(tenant);
+      expect(headers['x-nabs-organization']).toBe(organization);
       expect(headers['referer']).toBeUndefined();
       expect(request.postData()).toBeNull();
       return route.fulfill({ json: joined });
@@ -452,8 +452,8 @@ for (const locale of ['en', 'de'] as const) {
           'authorization',
           'cookie',
           'referer',
-          'x-erp4us-tenant',
-          'x-erp4us-organization',
+          'x-nabs-tenant',
+          'x-nabs-organization',
         ])
           expect(headers[header]).toBeUndefined();
         return route.fulfill({ status: 204, headers: marker });
@@ -462,8 +462,8 @@ for (const locale of ['en', 'de'] as const) {
       expect(headers['authorization']).toBe(
         'Bearer synthetic-confirmation-buyer',
       );
-      expect(headers['x-erp4us-tenant']).toBe(tenant);
-      expect(headers['x-erp4us-organization']).toBe(organization);
+      expect(headers['x-nabs-tenant']).toBe(tenant);
+      expect(headers['x-nabs-organization']).toBe(organization);
       expect(request.postData()).toBeNull();
       return route.fulfill({ json: reliability, headers: marker });
     });

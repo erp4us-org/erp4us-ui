@@ -5,7 +5,7 @@ test('real API: discover a customer, confirm and reopen a numbered order in its 
   page,
 }, testInfo) => {
   test.skip(
-    process.env.ERP4US_SALES_DIRECTORY_E2E !== '1',
+    process.env.NABS_SALES_DIRECTORY_E2E !== '1',
     'Requires the pinned Sales and Master Data owners with MongoDB.',
   );
   const { bearer, tenant, organization, otherTenant } = JSON.parse(
@@ -184,8 +184,8 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION, 
     {
       headers: {
         Authorization: `Bearer ${bearer}`,
-        'X-Erp4us-Tenant': otherTenant,
-        'X-Erp4us-Organization': organization,
+        'X-Nabs-Tenant': otherTenant,
+        'X-Nabs-Organization': organization,
       },
     },
   );

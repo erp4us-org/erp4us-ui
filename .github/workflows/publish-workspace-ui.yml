@@ -82,8 +82,8 @@ jobs:
             org.opencontainers.image.revision=${{ env.SOURCE_SHA }}
             org.opencontainers.image.source=https://github.com/erp4us-org/erp4us-ui
           build-args: |
-            ERP4US_UI_GIT_SHA=${{ env.SOURCE_SHA }}
-            ERP4US_UI_BUILT_AT=${{ steps.built.outputs.at }}
+            NABS_UI_GIT_SHA=${{ env.SOURCE_SHA }}
+            NABS_UI_BUILT_AT=${{ steps.built.outputs.at }}
           outputs: type=oci,dest=${{ runner.temp }}/ui.oci.tar
           provenance: mode=min
           sbom: generator=docker/buildkit-syft-scanner:1.10.0@sha256:490c3821680b55fe995766f7f22db4e6566ccef41c4cea13b370c4384d7eb3f2

@@ -5,20 +5,20 @@ For the installed defaults see [Platform](https://github.com/erp4us-org/erp4us-p
 
 ## Files
 
-| Path under `keycloak-theme/erp4us/login/` | Origin | Purpose |
+| Path under `keycloak-theme/nabs/login/` | Origin | Purpose |
 | --- | --- | --- |
 | `theme.properties` | new | Parent, styles, locales, branding defaults. |
-| `template.ftl` | Keycloak 26.8.2 `keycloak.v2/login/template.ftl` (sha256 `6221a317…5b37`) | Brand frame instead of `realm.displayNameHtml`, `data-erp-accent`, sign-in description, SVG favicon, `role` on page feedback, label for the attempted username. Changes are marked `ERP4US`. |
+| `template.ftl` | Keycloak 26.8.2 `keycloak.v2/login/template.ftl` (sha256 `6221a317…5b37`) | Brand frame instead of `realm.displayNameHtml`, `data-erp-accent`, sign-in description, SVG favicon, `role` on page feedback, label for the attempted username. Changes are marked `NABS`. |
 | `field.ftl` | `keycloak.v2/login/field.ftl` (`0d6afe09…e1de`) | `aria-describedby` from an invalid input to its error. |
 | `user-profile-commons.ftl` | `keycloak.v2/login/user-profile-commons.ftl` (`d6ec4de6…6500`) | The same association for profile fields; error state on the wrapper. |
 | `login-config-totp.ftl` | `keycloak.v2/login/login-config-totp.ftl` (`182a0e44…be1d`) | Labels point to `totp` and `userLabel` instead of `form-vertical-name`; error association. |
 | `login-page-expired.ftl` | `base/login/login-page-expired.ftl` (`df4e9795…078c`) | The same restart and continue URLs as two labelled actions. |
 | `footer.ftl` | replaces the empty `keycloak.v2` footer hook | Help hint on the first sign-in step; documentation link on every page. |
-| `erp4us-brand.ftl` | new | Branding settings, allowlists, brand panel and process illustration. |
-| `messages/messages_{en,de}.properties` | new | ERP4US wording; all other keys stay Keycloak's. |
-| `resources/css/erp4us.css` | new | Workspace light/dark tokens, layout and component styles. There is deliberately no accent setting: the sign-in uses the Workspace teal in light and dark. |
-| `resources/img/erp4us-symbol.svg`, `favicon.svg` | copies of `public/brand/symbol.svg` and `favicon.svg` at UI `22dd1d3c` (unchanged since `dc079c44`); identical to `erp4us-v1/…/erp4us-symbol.svg` | Logo and favicon. |
-| `resources/img/process-flow.svg`, `process-flow-still.svg` | identical to Platform's `erp4us-v1/…/process-flow*.svg` | Process illustration (animated, and the still frame for `prefers-reduced-motion`). |
+| `nabs-brand.ftl` | new | Branding settings, allowlists, brand panel and process illustration. |
+| `messages/messages_{en,de}.properties` | new | NABS wording; all other keys stay Keycloak's. |
+| `resources/css/nabs.css` | new | Workspace light/dark tokens, layout and component styles. There is deliberately no accent setting: the sign-in uses the Workspace teal in light and dark. |
+| `resources/img/nabs-symbol.svg`, `favicon.svg` | copies of `public/brand/symbol.svg` and `favicon.svg` at UI `22dd1d3c` (unchanged since `dc079c44`); identical to `nabs-v1/…/nabs-symbol.svg` | Logo and favicon. |
+| `resources/img/process-flow.svg`, `process-flow-still.svg` | identical to Platform's `nabs-v1/…/process-flow*.svg` | Process illustration (animated, and the still frame for `prefers-reduced-motion`). |
 | `resources/fonts/*.woff2`, `LICENSE-*.txt` | `@fontsource/inter` 5.3.0 (latin 400/600/700) and `@fontsource/jetbrains-mono` 5.3.0 (latin 400), the Workspace's own subsets; SIL OFL 1.1 | Self-hosted fonts. |
 
 The illustration shows quotation, order, purchase, goods receipt, shipment
@@ -38,17 +38,17 @@ script input.
 
 | Key (realm attribute and theme property) | Environment variable | Default | Allowed values |
 | --- | --- | --- | --- |
-| `erp4usInstallationName` | `ERP4US_LOGIN_INSTALLATION_NAME` | empty (no line shown) | Plain text, whitespace collapsed, cut at 64 characters. |
-| `erp4usLogo` | `ERP4US_LOGIN_LOGO` | `erp4us` | `erp4us`, `installation-logo.svg`, `installation-logo.png`, `installation-logo.webp` from the active theme's `img/`. |
+| `nabsInstallationName` | `NABS_LOGIN_INSTALLATION_NAME` | empty (no line shown) | Plain text, whitespace collapsed, cut at 64 characters. |
+| `nabsLogo` | `NABS_LOGIN_LOGO` | `nabs` | `nabs`, `installation-logo.svg`, `installation-logo.png`, `installation-logo.webp` from the active theme's `img/`. |
 
 - **Installation-wide:** set the variables on the Keycloak container.
 - **Per realm:** set realm attributes, e.g.
-  `kcadm.sh update realms/<realm> -s 'attributes.erp4usInstallationName=Example GmbH'` or the
+  `kcadm.sh update realms/<realm> -s 'attributes.nabsInstallationName=Example GmbH'` or the
   `attributes` map of a realm import. The admin console does not list these
   attributes.
-- **Logo:** add a small child theme with `parent=erp4us`, the file in
-  `login/resources/img/` and `erp4usLogo=<file>` (see
-  [`examples/erp4us-example-installation`](../../keycloak-theme/examples/erp4us-example-installation)).
+- **Logo:** add a small child theme with `parent=nabs`, the file in
+  `login/resources/img/` and `nabsLogo=<file>` (see
+  [`examples/nabs-example-installation`](../../keycloak-theme/examples/nabs-example-installation)).
   Keycloak resolves the other resources from the parent. Use a square logo of
   at least 80 × 80 px; it is decorative (`alt=""`) because the product name and
   installation name are text.
@@ -60,11 +60,11 @@ display name is no longer rendered in the header.
 
 ## Packaging and mounting
 
-Use Platform's existing mechanism: copy `keycloak-theme/erp4us/` from a
-reviewed UI commit to `infrastructure/keycloak/themes/erp4us/`, record the
+Use Platform's existing mechanism: copy `keycloak-theme/nabs/` from a
+reviewed UI commit to `infrastructure/keycloak/themes/nabs/`, record the
 source commit, and bind-mount the folder read-only to
-`/opt/keycloak/themes/erp4us` (as `tests/integration/keycloak-theme.sh` does
-for `erp4us-v1`). A child theme for installation branding is mounted the same
+`/opt/keycloak/themes/nabs` (as `tests/integration/keycloak-theme.sh` does
+for `nabs-v1`). A child theme for installation branding is mounted the same
 way under its own name. No image rebuild or `kc.sh build` is needed for
 folder themes. `start` caches themes; restart Keycloak after replacing files
 (`start-dev` does not cache).
@@ -73,7 +73,7 @@ folder themes. `start` caches themes; restart Keycloak after replacing files
 
 | Setting | Value |
 | --- | --- |
-| `loginTheme` | `erp4us` (or the installation's child theme) |
+| `loginTheme` | `nabs` (or the installation's child theme) |
 | `internationalizationEnabled` | `true` |
 | `supportedLocales` | `["en", "de"]`; the theme declares `locales=en,de` |
 | `defaultLocale` | owner decision (`en` or `de`) |
@@ -101,7 +101,7 @@ rehearsal browser recorded no request to another origin.
 1. Extract the new `org.keycloak.keycloak-themes-<version>.jar` from the
    image and compare it with 26.8.2 for the six derived templates above, e.g.
    `diff <(unzip -p old.jar theme/keycloak.v2/login/template.ftl) <(unzip -p new.jar theme/keycloak.v2/login/template.ftl)`.
-2. Re-apply the `ERP4US` changes to the new copies. Drop
+2. Re-apply the `NABS` changes to the new copies. Drop
    `login-config-totp.ftl` and `user-profile-commons.ftl` once upstream fixes
    the label and error association.
 3. The CSS targets PatternFly 5 (`pf-v5-*`) classes and variables of
@@ -130,18 +130,18 @@ on loopback only:
       logo, invalid values falling back, markup in the name rendered as text.
 - [ ] Return to the requested Workspace record through the normal UI callback.
 
-To reuse Platform's harness, point it at `erp4us` and update its theme
-assertions: the header text is `erp4us` plus the optional installation name;
+To reuse Platform's harness, point it at `nabs` and update its theme
+assertions: the header text is `nabs` plus the optional installation name;
 `--accent` is `#216f76` light and `#62b5ba` dark (instead of `--erp-primary`);
 the illustration is `.erp-brand__art`, shown from 60rem and hidden
-on phones; the loaded assets are `erp4us-symbol.svg`, `process-flow.svg` and
+on phones; the loaded assets are `nabs-symbol.svg`, `process-flow.svg` and
 the fonts. The UI
 rehearsal behind the [evidence](../ui-evidence/keycloak-theme/README.md)
 covered every item except the Workspace callback.
 
 ## Rollback
 
-Set `loginTheme` back to the previous value (`erp4us-v1`, or empty for the
+Set `loginTheme` back to the previous value (`nabs-v1`, or empty for the
 Keycloak default) in the admin console, `kcadm.sh` or the realm import. No
 reseed, data migration or client change is involved; sessions continue.
 Remove the mounted folder only after no realm selects it, then restart.

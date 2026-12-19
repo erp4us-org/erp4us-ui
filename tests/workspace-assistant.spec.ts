@@ -78,18 +78,18 @@ async function intercept(page: Page, reply: (route: Route) => Promise<void>) {
     if (request.method() === 'HEAD') {
       expect(request.postData()).toBeNull();
       expect(headers['authorization']).toBeUndefined();
-      expect(headers['x-erp4us-tenant']).toBeUndefined();
-      expect(headers['x-erp4us-organization']).toBeUndefined();
+      expect(headers['x-nabs-tenant']).toBeUndefined();
+      expect(headers['x-nabs-organization']).toBeUndefined();
       expect(headers['cookie']).toBeUndefined();
       return route.fulfill({
         status: 204,
-        headers: { 'X-Erp4us-Workspace-Assistant-Contract': 'assistant-v1' },
+        headers: { 'X-Nabs-Workspace-Assistant-Contract': 'assistant-v1' },
       });
     }
     expect(request.method()).toBe('POST');
     expect(headers['authorization']).toBe(`Bearer ${token}`);
-    expect(headers['x-erp4us-tenant']).toBe(tenant);
-    expect(headers['x-erp4us-organization']).toBe(organization);
+    expect(headers['x-nabs-tenant']).toBe(tenant);
+    expect(headers['x-nabs-organization']).toBe(organization);
     return reply(route);
   });
 }
@@ -113,8 +113,8 @@ test('fixture: receipt guidance cites only the installed handbook without sendin
       'authorization',
       'referer',
       'cookie',
-      'x-erp4us-tenant',
-      'x-erp4us-organization',
+      'x-nabs-tenant',
+      'x-nabs-organization',
     ])
       expect(request.headers()[header]).toBeUndefined();
     requests++;
@@ -253,7 +253,7 @@ test('fixture: missing wiring, denial, disabled, unavailable, budget and invalid
     expect(route.request().method()).toBe('HEAD');
     return route.fulfill({
       status: 204,
-      headers: { 'X-Erp4us-Workspace-Intent-Contract': 'read-v1' },
+      headers: { 'X-Nabs-Workspace-Intent-Contract': 'read-v1' },
     });
   });
   await ask(prompt, question);
@@ -813,8 +813,8 @@ async function routeProposal(
     const path = new URL(request.url()).pathname;
     calls.push(`${request.method()} ${path}`);
     expect(headers['authorization']).toBe(`Bearer ${token}`);
-    expect(headers['x-erp4us-tenant']).toBe(tenant);
-    expect(headers['x-erp4us-organization']).toBe(organization);
+    expect(headers['x-nabs-tenant']).toBe(tenant);
+    expect(headers['x-nabs-organization']).toBe(organization);
     expect(request.postData()).toBeNull();
     if (request.method() === 'DELETE') return route.fulfill({ status: 204 });
     expect(request.method()).toBe('POST');

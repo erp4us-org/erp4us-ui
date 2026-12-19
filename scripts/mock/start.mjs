@@ -2,10 +2,10 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createSimulation, send } from './simulation.mjs';
 
-const port = process.env.ERP4US_MOCK_UI_PORT ?? '4200';
+const port = process.env.NABS_MOCK_UI_PORT ?? '4200';
 if (!/^[1-9]\d{3,4}$/.test(port) || Number(port) > 65535)
   throw new Error(
-    'ERP4US_MOCK_UI_PORT must be a loopback port from 1000 to 65535',
+    'NABS_MOCK_UI_PORT must be a loopback port from 1000 to 65535',
   );
 const simulation = createSimulation(`http://127.0.0.1:${port}`);
 const api = createServer((request, response) => {
@@ -28,7 +28,7 @@ api.listen(0, '127.0.0.1', () => {
     ],
     {
       stdio: 'inherit',
-      env: { ...process.env, ERP4US_MOCK_API_PORT: String(api.address().port) },
+      env: { ...process.env, NABS_MOCK_API_PORT: String(api.address().port) },
     },
   );
   for (const signal of ['SIGINT', 'SIGTERM']) {

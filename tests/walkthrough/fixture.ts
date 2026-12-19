@@ -35,8 +35,8 @@ export async function openFixtureWorkspace(
   if (!origin) throw new Error('The walkthrough requires its loopback server.');
   const selectedScope = profile?.selectedScope ?? scope;
   const issuer = profile?.settings.executionPreview
-    ? 'https://127.0.0.1:19443/realms/erp4us-execution'
-    : 'https://127.0.0.1:9443/realms/erp4us-preview';
+    ? 'https://127.0.0.1:19443/realms/nabs-execution'
+    : 'https://127.0.0.1:9443/realms/nabs-preview';
   const unexpected: string[] = [];
   await page.context().route('**/*', async (route) => {
     const request = route.request();
@@ -50,7 +50,7 @@ export async function openFixtureWorkspace(
                 json: {
                   ...profile.settings,
                   issuer,
-                  clientId: 'erp4us-workspace',
+                  clientId: 'nabs-workspace',
                 },
               }
             : { status: 404 },
@@ -71,8 +71,8 @@ export async function openFixtureWorkspace(
           });
         }
         if (
-          headers['x-erp4us-tenant'] === selectedScope.tenant_id &&
-          headers['x-erp4us-organization'] === selectedScope.organization_id
+          headers['x-nabs-tenant'] === selectedScope.tenant_id &&
+          headers['x-nabs-organization'] === selectedScope.organization_id
         ) {
           // Walkthrough owners predate the trait catalog; browsing falls back.
           if (method === 'POST' && url.pathname === '/v1/articles:catalog')
@@ -126,7 +126,7 @@ export async function openFixtureWorkspace(
     await page.getByRole('button', { name: 'Use for this session' }).click();
   }
   await expect(page.getByLabel('Company and organization')).toBeVisible();
-  await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  await page.getByRole('link', { name: 'NABS', exact: true }).click();
   await expect(page).toHaveURL('/');
   return unexpected;
 }

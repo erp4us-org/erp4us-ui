@@ -14,8 +14,8 @@ import { openWorkspaceSearch } from './support/workspace-search';
 test('real API: from motor search to published PDF versions, exact reader downloads and foreign scope denial', async ({
   page,
 }, testInfo) => {
-  const identity = process.env.ERP4US_DOCUMENTS_FIXTURE_IDENTITY;
-  const seededArticle = process.env.ERP4US_DOCUMENTS_FIXTURE_ARTICLE;
+  const identity = process.env.NABS_DOCUMENTS_FIXTURE_IDENTITY;
+  const seededArticle = process.env.NABS_DOCUMENTS_FIXTURE_ARTICLE;
   test.skip(
     !identity || !seededArticle,
     'Requires the pinned Documents and Master Data owners with private Garage and MongoDB.',
@@ -68,8 +68,8 @@ print(json.dumps({
   >;
   const headers = (bearer: string, company = tenant, org = organization) => ({
     Authorization: `Bearer ${bearer}`,
-    'X-Erp4us-Tenant': company,
-    'X-Erp4us-Organization': org,
+    'X-Nabs-Tenant': company,
+    'X-Nabs-Organization': org,
   });
   const linked = `/products/${article.id}?${new URLSearchParams({ tenant, organization })}`;
   const company = page.getByLabel('Company and organization');

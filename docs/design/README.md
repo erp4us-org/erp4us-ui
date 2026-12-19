@@ -1,4 +1,4 @@
-# ERP4US workspace design guide
+# NABS workspace design guide
 
 This is the UI repository's reference for [the integrated Workspace](https://github.com/erp4us-org/erp4us/issues/191). Start with the actor's decision: lead with the business reference and answer, show the evidence and its scope, then offer the next permitted action. Keep classic routes and manual operation available without AI. A question, filter, or link never executes a business write.
 
@@ -36,12 +36,12 @@ and later events in notifications linking to the record.
 
 Before creating or changing a control, check the [spartan/ui components](https://spartan.ng/components/) and [blocks](https://spartan.ng/blocks), then [local Helm components](../../libs/ui) and their use in `src/`. A missing local copy does not mean Spartan lacks the component.
 
-1. Reuse an existing ERP4US composition where it meets the need. Improve the shared component once rather than building another version on a page.
+1. Reuse an existing NABS composition where it meets the need. Improve the shared component once rather than building another version on a page.
 2. Use Spartan primitives directly or compose them. For missing primitives, use the Helm templates matching the `@spartan-ng/brain` version in `package.json`, the `@spartan-ng/helm/*` aliases, existing Lucide icons and the token mapping in `src/styles.css`. Check dependencies before adopting a demo.
 3. Migrate as you go. When changing a screen, replace equivalent handwritten controls in the affected workflow, starting with shared ones. Retire superseded styles once their last consumer has moved. Keep each change small enough to verify keyboard and touch behavior, translated labels, both themes, density and narrow layouts.
 4. Keep custom code for concrete gaps, such as a required interaction or accessibility behavior that composition cannot provide. Explain the gap and the closest Spartan option in the existing PR. Keep business decisions, authorization, evidence and persistence in their established layers.
 
-For example, `RecordList` composes Table with ERP4US column preferences and mobile summaries. Keep the owner's paging cursors even when adopting Pagination controls. In the assistant, use Message and Bubble for conversation layout and [Trace](https://spartan.ng/components/trace) for reported steps. Use Progress for a known proportion; choose Chart for comparable observations with a defined scope and accessible values.
+For example, `RecordList` composes Table with NABS column preferences and mobile summaries. Keep the owner's paging cursors even when adopting Pagination controls. In the assistant, use Message and Bubble for conversation layout and [Trace](https://spartan.ng/components/trace) for reported steps. Use Progress for a known proportion; choose Chart for comparable observations with a defined scope and accessible values.
 
 ## Page patterns
 
@@ -93,4 +93,4 @@ Use [the UI audit](../ui-audit-31.md) for baseline comparisons. For a material v
 
 ## Sources
 
-Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) for accessibility and established usability heuristics for feedback, error recovery and keeping people in control of assistance. ERP4US uses its own layouts, tokens and assets; this guide and AGENTS.md describe them without reference to other products.
+Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) for accessibility and established usability heuristics for feedback, error recovery and keeping people in control of assistance. NABS uses its own layouts, tokens and assets; this guide and AGENTS.md describe them without reference to other products.

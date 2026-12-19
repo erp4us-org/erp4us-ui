@@ -104,7 +104,7 @@ export function seedPurchaseDirectory(
       input: `
       const password = encodeURIComponent(process.env.DEV_PROCUREMENT_MONGO_PASSWORD);
       const store = new Mongo('mongodb://procurement_app:' + password +
-        '@mongo:27017/procurement?replicaSet=erp4us').getDB('procurement');
+        '@mongo:27017/procurement?replicaSet=nabs').getDB('procurement');
       const snapshots = EJSON.parse(${JSON.stringify(JSON.stringify(documents))});
       const result = store.issued_purchase_batches.bulkWrite(snapshots.map((snapshot) => ({
         replaceOne: { filter: { _id: snapshot._id }, replacement: snapshot, upsert: true }

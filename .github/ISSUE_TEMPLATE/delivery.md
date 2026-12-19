@@ -9,7 +9,7 @@ about: Refine a reviewed requirement into a verifiable delivery increment
 
 ## Related requirements
 
-Link canonical ERP4US requirements or epics in https://github.com/erp4us-org/erp4us/issues and cite stable IDs, scenario and owning capability. Keep this issue scoped to the UI repository. Mark proposed scope explicitly.
+Link canonical NABS requirements or epics in https://github.com/erp4us-org/erp4us/issues and cite stable IDs, scenario and owning capability. Keep this issue scoped to the UI repository. Mark proposed scope explicitly.
 
 ## Scope
 

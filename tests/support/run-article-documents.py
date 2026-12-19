@@ -34,10 +34,10 @@ def main():
                      "--output", "test-results/article-documents-live"],
                     cwd=ui, check=True, timeout=180,
                     env=os.environ | {
-                        "ERP4US_PORT": str(master_data_port),
-                        "ERP4US_DOCUMENTS_PORT": str(port),
-                        "ERP4US_DOCUMENTS_FIXTURE_IDENTITY": str(identity.DIRECTORY),
-                        "ERP4US_DOCUMENTS_FIXTURE_ARTICLE": json.dumps(article),
+                        "NABS_PORT": str(master_data_port),
+                        "NABS_DOCUMENTS_PORT": str(port),
+                        "NABS_DOCUMENTS_FIXTURE_IDENTITY": str(identity.DIRECTORY),
+                        "NABS_DOCUMENTS_FIXTURE_ARTICLE": json.dumps(article),
                     },
                 )
 

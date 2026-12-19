@@ -11,18 +11,18 @@ for path in .env .dev-auth; do
     test ! -e "$path" && test ! -L "$path"
 done
 case "${COMPOSE_PROJECT_NAME:?Set the disposable Compose project}" in
-    erp4us|erp4us-preview) echo 'Use a disposable project' >&2; exit 2 ;;
+    nabs|nabs-preview) echo 'Use a disposable project' >&2; exit 2 ;;
 esac
 export CI=1
 export COMPOSE_PARALLEL_LIMIT="${COMPOSE_PARALLEL_LIMIT:-1}"
-export ERP4US_IDENTITY_DIR=./.dev-auth ERP4US_TEST_IDENTITY_DIR=./.dev-auth
-export ERP4US_TEST_ENV_FILE=.env
-export ERP4US_BOM_BACKEND="$PWD"
-export ERP4US_BOM_BACKEND_SHA="$backend_sha"
-export ERP4US_BOM_UI_SHA
-ERP4US_BOM_UI_SHA=$(git -C "$ui" rev-parse HEAD)
-unset ERP4US_PLAYWRIGHT_FIXTURE_PORT ERP4US_E2E_STATIC_RUNTIME
-unset ERP4US_REAL_OIDC_E2E ERP4US_EXECUTION_E2E ERP4US_MASTER_DATA_IMAGE
+export NABS_IDENTITY_DIR=./.dev-auth NABS_TEST_IDENTITY_DIR=./.dev-auth
+export NABS_TEST_ENV_FILE=.env
+export NABS_BOM_BACKEND="$PWD"
+export NABS_BOM_BACKEND_SHA="$backend_sha"
+export NABS_BOM_UI_SHA
+NABS_BOM_UI_SHA=$(git -C "$ui" rev-parse HEAD)
+unset NABS_PLAYWRIGHT_FIXTURE_PORT NABS_E2E_STATIC_RUNTIME
+unset NABS_REAL_OIDC_E2E NABS_EXECUTION_E2E NABS_MASTER_DATA_IMAGE
 
 compose() {
     docker compose --env-file .env -f compose.yaml -f compose.manufacturing.yaml "$@"
@@ -34,7 +34,7 @@ cleanup() {
     exit "$status"
 }
 
-ERP4US_ENV_FILE=.env sh scripts/init-dev.sh
+NABS_ENV_FILE=.env sh scripts/init-dev.sh
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM

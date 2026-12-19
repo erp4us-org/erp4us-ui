@@ -983,8 +983,8 @@ export async function findLinkArticle(
         ? (value as Record<string, unknown>)
         : null;
     const match =
-      row?.['tenant_id'] === owner.headers['X-Erp4us-Tenant'] &&
-      row?.['organization_id'] === owner.headers['X-Erp4us-Organization']
+      row?.['tenant_id'] === owner.headers['X-Nabs-Tenant'] &&
+      row?.['organization_id'] === owner.headers['X-Nabs-Organization']
         ? decodeArticleMatches(value, filter)?.matches[0]
         : undefined;
     return match ? { value: match } : { message: 'unavailable' };

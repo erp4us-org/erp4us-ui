@@ -118,7 +118,7 @@ const lineDates = {
 };
 const checkpointPath = `${sourcePath}/purchase-orders/${issuedLine.purchase_order_id}/lines/${issuedLine.purchase_line_id}/receipts/checkpoint`;
 const checkpointMarker = {
-  'X-Erp4us-Purchase-Receipt-Checkpoint-Fixture': '1',
+  'X-Nabs-Purchase-Receipt-Checkpoint-Fixture': '1',
 };
 const receiptGrants = [
   'inventory.purchase-receipt.read',
@@ -176,12 +176,12 @@ async function signIn(
   );
   if (allocation || purchase) {
     // Exercise the existing sign-in flow with a synthetic browser provider.
-    const issuer = 'https://127.0.0.1:9443/realms/erp4us-preview';
+    const issuer = 'https://127.0.0.1:9443/realms/nabs-preview';
     await page.route('**/demo-oidc.json', (route) =>
       route.fulfill({
         json: {
           issuer,
-          clientId: 'erp4us-workspace',
+          clientId: 'nabs-workspace',
           currentLeafAllocation: allocation,
           purchaseSupplyEvidence: purchase,
           purchaseReceiptCheckpointFixture: checkpointGrants !== undefined,
@@ -257,15 +257,15 @@ test('fixture: the German workspace goal shows committed receipts by exact line 
     const headers = request.headers();
     if (request.method() === 'HEAD') {
       expect(headers.authorization).toBeUndefined();
-      expect(headers['x-erp4us-tenant']).toBeUndefined();
-      expect(headers['x-erp4us-organization']).toBeUndefined();
+      expect(headers['x-nabs-tenant']).toBeUndefined();
+      expect(headers['x-nabs-organization']).toBeUndefined();
       expect(headers.referer).toBeUndefined();
       return route.fulfill({ status: 204, headers: checkpointMarker });
     }
     expect(request.method()).toBe('GET');
     expect(headers.authorization).toBe('Bearer synthetic-material-planner');
-    expect(headers['x-erp4us-tenant']).toBe(tenant);
-    expect(headers['x-erp4us-organization']).toBe(organization);
+    expect(headers['x-nabs-tenant']).toBe(tenant);
+    expect(headers['x-nabs-organization']).toBe(organization);
     return route.fulfill({
       headers: checkpointMarker,
       json: committedCheckpoint,
@@ -484,8 +484,8 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
   await page.route('**/v1/inventory/**', (route) => {
     methods.push(route.request().method());
     expect(new URL(route.request().url()).pathname).toBe(shortagePath);
-    expect(route.request().headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(route.request().headers()['x-erp4us-organization']).toBe(
+    expect(route.request().headers()['x-nabs-tenant']).toBe(tenant);
+    expect(route.request().headers()['x-nabs-organization']).toBe(
       organization,
     );
     return route.fulfill({ json: { ...frozen, shortages: [shortage] } });
@@ -791,8 +791,8 @@ test('fixture: a workspace read preserves the frozen quantities beside current a
   let reads = 0;
   await page.route(`**${allocationPath}`, async (route) => {
     expect(route.request().method()).toBe('GET');
-    expect(route.request().headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(route.request().headers()['x-erp4us-organization']).toBe(
+    expect(route.request().headers()['x-nabs-tenant']).toBe(tenant);
+    expect(route.request().headers()['x-nabs-organization']).toBe(
       organization,
     );
     if (++reads === 2) await delayed;
@@ -942,8 +942,8 @@ test('fixture: one keyboard read per shared shortage preserves both Inventory la
     if (url.pathname === shortagePath) {
       return route.fulfill({ json: frozen });
     }
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     if (url.pathname === allocationPath) {
       return route.fulfill({ json: observed });
     }
@@ -1160,8 +1160,8 @@ test('fixture: keyboard reads delivery dates for only the linked line and opens 
     const request = route.request();
     reads.push(new URL(request.url()).pathname);
     expect(request.method()).toBe('GET');
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     return route.fulfill({ json: lineDates });
   });
   await signIn(page, false, true);

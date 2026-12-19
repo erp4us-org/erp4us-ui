@@ -17,7 +17,7 @@ export const platformPermissions = [
   'platform.services.read',
 ];
 
-const registry = 'registry.example.test/erp4us';
+const registry = 'registry.example.test/nabs';
 const image = (service, tag) => `${registry}/${service}:${tag}`;
 const SERVICES = [
   ['master-data', 'Master Data', '4f1c2a7', null, null],
@@ -248,7 +248,7 @@ function createAccess(actor, name) {
 const firstPassword = () => `Nm-${randomUUID().replace(/-/g, '').slice(0, 12)}`;
 const problem = (status, title, extra = {}) => ({ status, title, ...extra });
 const lockout = {
-  type: 'https://erp4us.org/problems/access',
+  type: 'https://notbs.org/problems/access',
   detail:
     'This change would leave nobody who can manage users and roles. Give another enabled person the Administrator role first.',
 };
@@ -635,7 +635,7 @@ export async function simulateAdministration(
         server: { readiness: 'ready', version: '8.0.4' },
         databases: [
           {
-            name: 'erp4us_master_data',
+            name: 'nabs_master_data',
             owner_service: 'master-data',
             storage_bytes: 41_943_040,
             collections: [
@@ -666,7 +666,7 @@ export async function simulateAdministration(
           readiness: 'ready',
           account_storage: { memory_bytes: 0, file_bytes: 24_117_760 },
           stream: {
-            name: 'ERP4US_EVENTS',
+            name: 'NABS_EVENTS',
             metrics: {
               messages: 18342,
               bytes: 24_117_760,

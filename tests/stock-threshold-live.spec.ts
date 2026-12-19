@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { connectStockReader } from './support/stock-threshold-signin';
 import { openWorkspaceSearch } from './support/workspace-preferences';
 
-const enabled = process.env.ERP4US_STOCK_THRESHOLD_E2E === '1';
+const enabled = process.env.NABS_STOCK_THRESHOLD_E2E === '1';
 
 test.describe('live stock threshold: disposable Inventory owner', () => {
   test.skip(
@@ -13,10 +13,10 @@ test.describe('live stock threshold: disposable Inventory owner', () => {
   test('both entry paths read Inventory; Inventory denies a mismatched configured warehouse', async ({
     page,
   }) => {
-    const token = required('ERP4US_STOCK_THRESHOLD_TEST_TOKEN');
-    const tenant = required('ERP4US_STOCK_THRESHOLD_TEST_TENANT');
-    const organization = required('ERP4US_STOCK_THRESHOLD_TEST_ORGANIZATION');
-    const warehouse = required('ERP4US_STOCK_THRESHOLD_TEST_WAREHOUSE');
+    const token = required('NABS_STOCK_THRESHOLD_TEST_TOKEN');
+    const tenant = required('NABS_STOCK_THRESHOLD_TEST_TENANT');
+    const organization = required('NABS_STOCK_THRESHOLD_TEST_ORGANIZATION');
+    const warehouse = required('NABS_STOCK_THRESHOLD_TEST_WAREHOUSE');
     const otherWarehouse = 'fb8be6ef-f8da-4588-a58b-b8291645a003';
     const readButton = page.getByRole('button', {
       name: 'Check available stock',
@@ -49,7 +49,7 @@ test.describe('live stock threshold: disposable Inventory owner', () => {
     await expect(page.getByText('NM-EXACT')).toHaveCount(0);
     await expect(page.getByText('NM-FOREIGN')).toHaveCount(0);
 
-    await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+    await page.getByRole('link', { name: 'NABS', exact: true }).click();
     await openWorkspaceSearch(page);
     await page
       .getByRole('link', { name: 'Check stock below a threshold' })

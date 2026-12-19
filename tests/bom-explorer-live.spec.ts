@@ -7,7 +7,7 @@ import {
   workspaceSearchDialog,
 } from './support/workspace-search';
 
-const backend = process.env.ERP4US_BOM_BACKEND;
+const backend = process.env.NABS_BOM_BACKEND;
 const path = '/v1/manufacturing/boms';
 const visiblePath = '/manufacturing/boms';
 const locale = 'en-US';
@@ -22,8 +22,8 @@ async function capture(page: Page, info: TestInfo, name: string) {
     info.outputPath(`bom-${name}.json`),
     JSON.stringify(
       {
-        ui: process.env.ERP4US_BOM_UI_SHA,
-        backend: process.env.ERP4US_BOM_BACKEND_SHA,
+        ui: process.env.NABS_BOM_UI_SHA,
+        backend: process.env.NABS_BOM_BACKEND_SHA,
         route: new URL(page.url()).pathname + new URL(page.url()).search,
         viewport: page.viewportSize(),
         locale,
@@ -71,8 +71,8 @@ print(json.dumps({
     foreignOrganization: string;
   };
   const ownerHeaders = {
-    'X-Erp4us-Tenant': identity.tenant,
-    'X-Erp4us-Organization': identity.organization,
+    'X-Nabs-Tenant': identity.tenant,
+    'X-Nabs-Organization': identity.organization,
     Authorization: `Bearer ${identity.author}`,
   };
   for (const [sku, name] of [
@@ -280,8 +280,8 @@ print(json.dumps({
   const denied = await request.get(`${path}/MACHINE-A/A`, {
     headers: {
       ...ownerHeaders,
-      'X-Erp4us-Tenant': identity.foreignTenant,
-      'X-Erp4us-Organization': identity.foreignOrganization,
+      'X-Nabs-Tenant': identity.foreignTenant,
+      'X-Nabs-Organization': identity.foreignOrganization,
     },
   });
   expect(denied.status()).toBe(403);

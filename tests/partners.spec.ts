@@ -97,8 +97,8 @@ test('fixture: register both partner roles on mobile and open the scoped readbac
   await page.route('**/v1/partners:register', (route) => {
     const request = route.request();
     expect(request.method()).toBe('POST');
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     expect(request.postDataJSON()).toEqual({
       code: created.code,
       name: created.name,
@@ -140,8 +140,8 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
   await page.route(list, (route) => {
     const request = route.request();
     expect(request.method()).toBe('GET');
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     const { searchParams } = new URL(request.url());
     expect(
       [...searchParams.keys()].every((key) =>
@@ -167,7 +167,7 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
   });
   await page.route(`**${ownerDetail}`, (route) => {
     expect(route.request().method()).toBe('GET');
-    expect(route.request().headers()['x-erp4us-organization']).toBe(
+    expect(route.request().headers()['x-nabs-organization']).toBe(
       organization,
     );
     return route.fulfill({
@@ -395,7 +395,7 @@ test('fixture: record addresses and add a missing role at the reviewed revision'
   await page.route(`**${ownerDetail}/set-addresses`, (route) => {
     const request = route.request();
     expect(request.method()).toBe('POST');
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     const body = request.postDataJSON();
     commands.push(body);
     record = {
@@ -532,8 +532,8 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   });
   await page.route(`**${ownerDetail}`, (route) => {
     expect(route.request().method()).toBe('GET');
-    expect(route.request().headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(route.request().headers()['x-erp4us-organization']).toBe(
+    expect(route.request().headers()['x-nabs-tenant']).toBe(tenant);
+    expect(route.request().headers()['x-nabs-organization']).toBe(
       organization,
     );
     return route.fulfill({ json: last });
@@ -542,8 +542,8 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   await page.route(searchRoute, (route) => {
     const request = route.request();
     expect(request.method()).toBe('POST');
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     const { query } = request.postDataJSON();
     expect(request.postDataJSON()).toEqual({
       query,
@@ -668,7 +668,7 @@ test('fixture: a scoped German supplier goal cancels its pending search on compa
   });
   const browseScopes: (string | undefined)[] = [];
   await page.route(list, (route) => {
-    browseScopes.push(route.request().headers()['x-erp4us-organization']);
+    browseScopes.push(route.request().headers()['x-nabs-organization']);
     if (new URL(route.request().url()).searchParams.has('query'))
       return route.fulfill({ status: 400 });
     return route.fulfill({ json: { items: [], next_after: null } });
@@ -678,7 +678,7 @@ test('fixture: a scoped German supplier goal cancels its pending search on compa
     release = resolve;
   });
   await page.route(searchRoute, async (route) => {
-    expect(route.request().headers()['x-erp4us-organization']).toBe(
+    expect(route.request().headers()['x-nabs-organization']).toBe(
       organization,
     );
     expect(route.request().postDataJSON()).toEqual({

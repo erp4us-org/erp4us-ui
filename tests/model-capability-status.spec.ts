@@ -86,8 +86,8 @@ test('announces independent capability results, legacy status, denial and recove
     expect(request.postData()).toBeNull();
     const headers = request.headers();
     expect(headers['authorization']).toBe('Bearer synthetic-model-status');
-    expect(headers['x-erp4us-tenant']).toBeUndefined();
-    expect(headers['x-erp4us-organization']).toBeUndefined();
+    expect(headers['x-nabs-tenant']).toBeUndefined();
+    expect(headers['x-nabs-organization']).toBeUndefined();
     await route.fulfill(response);
   });
   await openAdministration(page, [health]);
@@ -231,7 +231,7 @@ test('a scoped business reader cannot read model status and can still search cla
       return route.fulfill({ status: 204 });
     expect(route.request().method()).toBe('GET');
     expect(new URL(route.request().url()).searchParams.get('sku')).toBe('NM-1');
-    expect(route.request().headers()['x-erp4us-organization']).toBe(
+    expect(route.request().headers()['x-nabs-organization']).toBe(
       organization,
     );
     return route.fulfill({

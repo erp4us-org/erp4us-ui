@@ -173,8 +173,8 @@ test('fixture: a German goal requires warehouse selection and shows exact owner 
     expect(
       new URL(request.url()).pathname + new URL(request.url()).search,
     ).toBe(stockUrl);
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     await route.fulfill({ json: answer() });
   });
   await connect(page);
@@ -374,7 +374,7 @@ test('fixture: article links are produced by an exact authorized SKU lookup', as
   const skuReads: string[] = [];
   await page.route('**/v1/articles:find-by-sku**', (route) => {
     const request = route.request();
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     if (request.method() === 'HEAD') return route.fulfill({ status: 204 });
     expect(request.method()).toBe('GET');
     skuReads.push(new URL(request.url()).searchParams.get('sku') ?? '');

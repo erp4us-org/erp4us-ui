@@ -21,7 +21,7 @@ test('real API: move, reserve, release and consume bin stock with Inventory read
   page,
 }, testInfo) => {
   test.skip(
-    process.env.ERP4US_WAREHOUSE_E2E !== '1',
+    process.env.NABS_WAREHOUSE_E2E !== '1',
     'Requires the pinned Inventory and MongoDB development lane.',
   );
   test.setTimeout(150_000);
@@ -60,8 +60,8 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   };
   const headers = {
     Authorization: `Bearer ${steward}`,
-    'X-Erp4us-Tenant': tenant,
-    'X-Erp4us-Organization': organization,
+    'X-Nabs-Tenant': tenant,
+    'X-Nabs-Organization': organization,
   };
   const code = `UI-${randomUUID().slice(0, 8).toUpperCase()}`;
   const sku = 'NM-PROFILE';
@@ -361,7 +361,7 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   const detail = main.getByRole('region', { name: 'Located stock commitment' });
   await expect(detail.getByText('PICK-14')).toBeVisible();
   const foreignCommitment = await page.request.get(commitment, {
-    headers: { ...headers, 'X-Erp4us-Organization': otherOrganization },
+    headers: { ...headers, 'X-Nabs-Organization': otherOrganization },
   });
   expect(foreignCommitment.status()).toBe(404);
   const deniedRelease = await page.request.put(`${commitment}/settlement`, {
@@ -444,7 +444,7 @@ print(json.dumps(dict(steward=token(subject="synthetic-ui-warehouse-steward"),
   await main.getByRole('link', { name: 'Back to warehouse' }).click();
 
   const foreign = await page.request.get(owner, {
-    headers: { ...headers, 'X-Erp4us-Organization': otherOrganization },
+    headers: { ...headers, 'X-Nabs-Organization': otherOrganization },
   });
   expect(foreign.status()).toBe(404);
   const denied = await page.request.put(owner, {

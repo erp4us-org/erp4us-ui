@@ -117,8 +117,8 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
     expect(request.method()).toBe('GET');
     expect(request.headers()).toMatchObject({
       authorization: `Bearer ${token}`,
-      'x-erp4us-tenant': tenant,
-      'x-erp4us-organization': organization,
+      'x-nabs-tenant': tenant,
+      'x-nabs-organization': organization,
     });
     return route.fulfill({ json: snapshot });
   });
@@ -128,8 +128,8 @@ test('fixture: a model operator reviews exact budgets and explicitly tests an el
     expect(request.postData()).toBeNull();
     expect(request.headers()).toMatchObject({
       authorization: `Bearer ${token}`,
-      'x-erp4us-tenant': tenant,
-      'x-erp4us-organization': organization,
+      'x-nabs-tenant': tenant,
+      'x-nabs-organization': organization,
     });
     probes++;
     return route.fulfill(
@@ -211,12 +211,12 @@ test('fixture: scope changes discard a pending read and distinguish denial and u
   await page.route(`**${statusPath}`, async (route) => {
     reads++;
     if (reads === 1) {
-      expect(route.request().headers()['x-erp4us-tenant']).toBe(tenant);
+      expect(route.request().headers()['x-nabs-tenant']).toBe(tenant);
       await hold;
       await route.fulfill({ json: snapshot }).catch(() => undefined);
       return;
     }
-    expect(route.request().headers()['x-erp4us-tenant']).toBe(foreignTenant);
+    expect(route.request().headers()['x-nabs-tenant']).toBe(foreignTenant);
     if (reads === 2) await route.fulfill({ status: 503 });
     else if (reads === 3) await route.fulfill({ status: 403 });
     else if (reads === 4)
@@ -306,8 +306,8 @@ test('fixture: eligible routes are saved explicitly, reopened and disabled witho
   await page.route(`**${policyPath}`, (route) => {
     const request = route.request();
     expect(request.headers()).toMatchObject({
-      'x-erp4us-tenant': tenant,
-      'x-erp4us-organization': organization,
+      'x-nabs-tenant': tenant,
+      'x-nabs-organization': organization,
       authorization: `Bearer ${token}`,
     });
     if (request.method() === 'PUT') {
@@ -536,13 +536,13 @@ test('fixture: switching scope discards a pending edit and keeps the new policy 
   await page.route(`**${policyPath}`, async (route) => {
     const request = route.request();
     if (request.method() === 'PUT') {
-      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+      expect(request.headers()['x-nabs-tenant']).toBe(tenant);
       await slow;
       await route.fulfill({ status: 503 }).catch(() => undefined);
       return;
     }
     readCount++;
-    if (request.headers()['x-erp4us-tenant'] === foreignTenant) {
+    if (request.headers()['x-nabs-tenant'] === foreignTenant) {
       if (readCount === 2) await route.fulfill({ status: 403 });
       else if (readCount === 3) await route.fulfill({ status: 503 });
       else if (readCount === 4)

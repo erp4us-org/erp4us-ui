@@ -15,9 +15,9 @@ import {
 
 test('requires explicit disposable opt-in and literal reviewed loopback origins', () => {
   const env = {
-    ERP4US_RESTRICTED_TARGET: 'synthetic-disposable-ai-off',
-    ERP4US_RESTRICTED_UI_ORIGIN: workspaceOrigin,
-    ERP4US_RESTRICTED_IDENTITY_ORIGIN: keycloakOrigin,
+    NABS_RESTRICTED_TARGET: 'synthetic-disposable-ai-off',
+    NABS_RESTRICTED_UI_ORIGIN: workspaceOrigin,
+    NABS_RESTRICTED_IDENTITY_ORIGIN: keycloakOrigin,
   };
   expect(() => requireRestrictedOptIn(env)).not.toThrow();
   expect(() => requireRestrictedOptIn({})).toThrow('Explicit disposable');
@@ -28,13 +28,13 @@ test('requires explicit disposable opt-in and literal reviewed loopback origins'
     'https://example.invalid',
   ]) {
     expect(() =>
-      requireRestrictedOptIn({ ...env, ERP4US_RESTRICTED_UI_ORIGIN: origin }),
+      requireRestrictedOptIn({ ...env, NABS_RESTRICTED_UI_ORIGIN: origin }),
     ).toThrow('exact loopback origins');
   }
   expect(() =>
     requireRestrictedOptIn({
       ...env,
-      ERP4US_RESTRICTED_IDENTITY_ORIGIN: workspaceOrigin,
+      NABS_RESTRICTED_IDENTITY_ORIGIN: workspaceOrigin,
     }),
   ).toThrow('exact loopback origins');
   expect(() => requireRestrictedOptIn({ ...env, DEBUG: 'pw:api' })).toThrow(
@@ -153,7 +153,7 @@ test('allows only the exact Keycloak confirmation POST and bounds rejected reque
   context,
   page,
 }) => {
-  const realm = '/realms/erp4us-preview';
+  const realm = '/realms/nabs-preview';
   const logout = `${realm}/protocol/openid-connect/logout`;
   const confirm = `${logout}/logout-confirm`;
   await context.route('**/*', (route) =>

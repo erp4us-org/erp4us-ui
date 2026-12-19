@@ -4,13 +4,13 @@ set -euo pipefail
 
 cd -- "${1:?select the artifact directory}"
 : "${GITHUB_SHA:?select the expected source revision}"
-: "${ERP4US_UI_RUNTIME_IMAGE:?select the runtime image tag}"
+: "${NABS_UI_RUNTIME_IMAGE:?select the runtime image tag}"
 sha256sum --check --strict archive.sha256
 test "$(cat source-commit.txt)" = "$GITHUB_SHA"
 docker image load --platform linux/amd64 --input ui.oci.tar
 # The containerd image store reports the platform manifest as the image ID
 # when inspecting a specific platform, rather than the config or index digest.
-docker image inspect --platform linux/amd64 "$ERP4US_UI_RUNTIME_IMAGE" |
+docker image inspect --platform linux/amd64 "$NABS_UI_RUNTIME_IMAGE" |
     jq -e --arg manifest "$(cat image-digest.txt)" --arg source "$GITHUB_SHA" '
       .[0] | .Id == $manifest and .Os == "linux" and .Architecture == "amd64"
       and .Config.Labels["org.opencontainers.image.revision"] == $source

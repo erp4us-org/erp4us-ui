@@ -41,7 +41,7 @@ viewports and locale.
 | [Posted blank stock and journal](blank-posted.png) | Separate stock and movement tables show 7 free blanks, two input debits and one output credit. |
 | [Posted shaft on mobile](shaft-posted-mobile.png) | The two owner statuses, pinned revision and readable bin appear in a 390 px viewport. |
 
-`ERP4US_STOCK_RUN_MOCK_E2E=1 npm run test:e2e -- tests/stock-run.spec.ts --grep 'mock profile:' --workers=1`
+`NABS_STOCK_RUN_MOCK_E2E=1 npm run test:e2e -- tests/stock-run.spec.ts --grep 'mock profile:' --workers=1`
 runs the sandbox walkthrough and captures the released BOM directory,
 completion review, posted blanks and a 390 px posted-shaft detail.
 The `stock-run-browser-*` artifact from `pinned-stock-runs` collects these

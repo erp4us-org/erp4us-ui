@@ -58,23 +58,23 @@ interface Pending {
   // Signing in again after the session ended returns to the app's own page.
   resume?: boolean;
 }
-const PENDING = 'erp4us.preview-pkce';
+const PENDING = 'nabs.preview-pkce';
 // Non-secret, tab-scoped hints. Tokens stay in memory only.
-const SIGNED_IN = 'erp4us.workspace-signed-in';
-const SILENT_ATTEMPT = 'erp4us.workspace-silent-sign-in';
+const SIGNED_IN = 'nabs.workspace-signed-in';
+const SILENT_ATTEMPT = 'nabs.workspace-silent-sign-in';
 const SILENT_RETRY_MS = 60_000;
 // The access page goes straight to the provider's login form when signed out.
 // Coming back to it again within this window (Back, a cancelled or failed
 // login) shows the page with its button instead of looping.
-const ACCESS_ATTEMPT = 'erp4us.workspace-access-sign-in';
+const ACCESS_ATTEMPT = 'nabs.workspace-access-sign-in';
 const ACCESS_RETRY_MS = 30_000;
 // When the session ends (expired, signed out elsewhere) the provider's login
 // form opens directly. A token that is already expired on arrival, e.g. with
 // a skewed clock, must not loop through the provider: at most once a minute.
-const RESUME_ATTEMPT = 'erp4us.workspace-resume-sign-in';
+const RESUME_ATTEMPT = 'nabs.workspace-resume-sign-in';
 const RESUME_RETRY_MS = 60_000;
 
-const CLIENT_ID = 'erp4us-workspace';
+const CLIENT_ID = 'nabs-workspace';
 export const authCallbackPath = '/auth/callback';
 const LOGOUT_RETURN = '/local-access';
 // A silent attempt returns to the app's own current location, which was never
@@ -257,7 +257,7 @@ export class BrowserIdentity {
         const [origin, reviewedIssuer] = executionPreview
           ? [
               'http://127.0.0.1:14200',
-              'https://127.0.0.1:19443/realms/erp4us-execution',
+              'https://127.0.0.1:19443/realms/nabs-execution',
             ]
           : [loopbackPreviewOrigin, loopbackPreviewIssuer];
         if (

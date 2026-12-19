@@ -16,7 +16,7 @@ test('real API: record ten bars and caps, recover and post seven blanks, then st
   page,
   context,
 }, testInfo) => {
-  const backend = process.env.ERP4US_STOCK_RUN_BACKEND;
+  const backend = process.env.NABS_STOCK_RUN_BACKEND;
   test.skip(!backend, 'Requires the isolated Backend #605 owner lane.');
   test.setTimeout(150_000);
   const fixture = JSON.parse(
@@ -59,8 +59,8 @@ test('real API: record ten bars and caps, recover and post seven blanks, then st
   await signIn(page, fixture.supervisor);
   const headers = {
     Authorization: `Bearer ${fixture.poster}`,
-    'X-Erp4us-Tenant': fixture.tenant,
-    'X-Erp4us-Organization': fixture.organization,
+    'X-Nabs-Tenant': fixture.tenant,
+    'X-Nabs-Organization': fixture.organization,
   };
   const warehouse = `/v1/inventory/warehouses/${fixture.warehouse}`;
   const stock = async (sku: string, revision?: string) => {
@@ -82,7 +82,7 @@ test('real API: record ten bars and caps, recover and post seven blanks, then st
       target,
       testInfo,
       `stock-run-live-${label}`,
-      `Source Workspace + real Manufacturing, Inventory and Master Data with disposable MongoDB and synthetic signed actors; Backend ${process.env.ERP4US_STOCK_RUN_BACKEND_SHA}`,
+      `Source Workspace + real Manufacturing, Inventory and Master Data with disposable MongoDB and synthetic signed actors; Backend ${process.env.NABS_STOCK_RUN_BACKEND_SHA}`,
       process.env.GITHUB_SHA,
     );
 
@@ -112,8 +112,8 @@ test('real API: record ten bars and caps, recover and post seven blanks, then st
     ).status(),
   ).toBe(403);
   for (const foreign of [
-    { ...headers, 'X-Erp4us-Tenant': fixture.otherTenant },
-    { ...headers, 'X-Erp4us-Organization': fixture.otherOrganization },
+    { ...headers, 'X-Nabs-Tenant': fixture.otherTenant },
+    { ...headers, 'X-Nabs-Organization': fixture.otherOrganization },
   ]) {
     expect(
       (await page.request.get(firstCompletion, { headers: foreign })).status(),

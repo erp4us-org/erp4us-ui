@@ -23,7 +23,7 @@ test('real API: browse issued and historical purchases, open supplier and articl
   page,
 }, testInfo) => {
   test.skip(
-    process.env.ERP4US_PURCHASE_DIRECTORY_E2E !== '1',
+    process.env.NABS_PURCHASE_DIRECTORY_E2E !== '1',
     'Requires the pinned sources and disposable Procurement Compose project.',
   );
   test.setTimeout(120000);
@@ -61,8 +61,8 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
   >;
   const headers = {
     Authorization: `Bearer ${bearer}`,
-    'X-Erp4us-Tenant': tenant,
-    'X-Erp4us-Organization': organization,
+    'X-Nabs-Tenant': tenant,
+    'X-Nabs-Organization': organization,
   };
   const registered = await page.request.post('/v1/partners:register', {
     headers,
@@ -216,8 +216,8 @@ print(json.dumps(dict(bearer=token(), reader=token(subject="synthetic-reader"),
 
   for (const denied of [
     { ...headers, Authorization: `Bearer ${reader}` },
-    { ...headers, 'X-Erp4us-Tenant': otherTenant },
-    { ...headers, 'X-Erp4us-Organization': otherOrganization },
+    { ...headers, 'X-Nabs-Tenant': otherTenant },
+    { ...headers, 'X-Nabs-Organization': otherOrganization },
   ]) {
     expect(
       (

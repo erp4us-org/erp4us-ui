@@ -10,7 +10,7 @@ import {
 } from './support/bom-revisions';
 import { openWorkspaceSearch } from './support/workspace-preferences';
 
-const backend = process.env.ERP4US_BOM_BACKEND;
+const backend = process.env.NABS_BOM_BACKEND;
 
 test('pinned owners: planner saves and reopens exact BOM revisions and previews gross EA', async ({
   page,
@@ -61,8 +61,8 @@ print(json.dumps({
     const created = await write;
     expect(created.status()).toBe(201);
     const headers = await created.request().allHeaders();
-    expect(headers['x-erp4us-tenant']).toBe(tenant);
-    expect(headers['x-erp4us-organization']).toBe(organization);
+    expect(headers['x-nabs-tenant']).toBe(tenant);
+    expect(headers['x-nabs-organization']).toBe(organization);
     const stored = await read;
     expect(stored.request().method()).toBe('GET');
     expect(stored.status()).toBe(200);
@@ -101,7 +101,7 @@ print(json.dumps({
     }),
   ).toContainText('2 EA · FIELD-TRAY');
 
-  await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  await page.getByRole('link', { name: 'NABS', exact: true }).click();
   await enterWorkspaceGoal(page, 'Define a BOM revision');
   const exact = page.getByRole('region', {
     name: 'Read an exact saved revision',

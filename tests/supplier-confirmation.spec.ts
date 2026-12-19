@@ -47,8 +47,8 @@ test('fixture: keyboard preview is read-only and an uncertain apply replays the 
   });
   await page.route(confirmationPath, async (route) => {
     const request = route.request();
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     if (request.method() === 'GET') return route.fulfill({ json: state() });
     expect(request.method()).toBe('POST');
     const { command_id } = request.postDataJSON();
@@ -344,7 +344,7 @@ test('fixture: direct entry and paste review the same facts before an explicit a
   let writes = 0;
   await page.route(previewPath, (route) => {
     expect(route.request().method()).toBe('POST');
-    expect(route.request().headers()['x-erp4us-organization']).toBe(
+    expect(route.request().headers()['x-nabs-organization']).toBe(
       organization,
     );
     previewInputs.push(route.request().postDataJSON().text);

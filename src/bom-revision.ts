@@ -227,9 +227,9 @@ export class BomRevision {
           data &&
           typeof data === 'object' &&
           'tenant_id' in data &&
-          data.tenant_id === context.headers['X-Erp4us-Tenant'] &&
+          data.tenant_id === context.headers['X-Nabs-Tenant'] &&
           'organization_id' in data &&
-          data.organization_id === context.headers['X-Erp4us-Organization']
+          data.organization_id === context.headers['X-Nabs-Organization']
             ? decodeArticleMatches(data, filter)?.matches[0]
             : null;
         this.found.set(article ?? null);

@@ -3,8 +3,8 @@ import { health, novaMotion } from './preview-browser';
 import { issuer, keycloakOrigin, workspaceOrigin } from './restricted-target';
 
 export const foreignScope = {
-  'x-erp4us-tenant': 'a260610d-ebcf-4bb7-b871-9d221ace30a8',
-  'x-erp4us-organization': '2886c61e-85d8-4688-813a-b59c6641f9f8',
+  'x-nabs-tenant': 'a260610d-ebcf-4bb7-b871-9d221ace30a8',
+  'x-nabs-organization': '2886c61e-85d8-4688-813a-b59c6641f9f8',
 };
 export const articleRegistration = '/v1/articles:register';
 export const articleSearch = '/v1/articles:find-by-sku';

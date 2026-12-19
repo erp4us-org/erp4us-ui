@@ -1,6 +1,6 @@
 # Workspace Article search
 
-Archive: synthetic recording at the [recorded revision](provenance.json). For current navigation see [Using erp4us](https://erp4us-org.github.io/docs/using-erp4us/).
+Archive: synthetic recording at the [recorded revision](provenance.json). For current navigation see [Using NABS](https://erp4us-org.github.io/docs/using-erp4us/).
 
 1. Start in the global Workspace search.
 2. Enter “Motro 48V” with the letters transposed.

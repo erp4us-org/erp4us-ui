@@ -439,7 +439,7 @@ export async function simulateDocuments(
 ) {
   const { documents, uploads, grants } = state;
   const { method } = request;
-  const scope = `${request.headers['x-erp4us-tenant']}/${request.headers['x-erp4us-organization']}`;
+  const scope = `${request.headers['x-nabs-tenant']}/${request.headers['x-nabs-organization']}`;
   // Every referenced owner must still allow the read, as in Documents.
   const owned = (ref) => {
     const owner = Object.hasOwn(owners, ref?.kind) ? owners[ref.kind] : null;

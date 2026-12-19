@@ -7,7 +7,7 @@ test('real API: page customers and suppliers, register and edit a partner, and r
   page,
 }, testInfo) => {
   test.skip(
-    process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
+    process.env.NABS_CLASSIFIED_CATALOG_E2E !== '1',
     'Requires the pinned Master Data catalog lane.',
   );
   test.setTimeout(90_000);
@@ -42,8 +42,8 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
   await selectNovaMotion(scope);
   const headers = {
     Authorization: `Bearer ${bearer}`,
-    'X-Erp4us-Tenant': tenant,
-    'X-Erp4us-Organization': organization,
+    'X-Nabs-Tenant': tenant,
+    'X-Nabs-Organization': organization,
   };
   const suffix = randomUUID().slice(0, 8).toUpperCase();
   const codePrefix = `UI-${suffix}`;
@@ -259,7 +259,7 @@ print(json.dumps(dict(bearer=token(), tenant=TENANT, organization=ORGANIZATION,
     main.getByText(/Select the company and organization from the link/),
   ).toBeVisible();
   await expect(edit).toHaveCount(0);
-  const foreign = { ...headers, 'X-Erp4us-Organization': otherOrganization };
+  const foreign = { ...headers, 'X-Nabs-Organization': otherOrganization };
   expect(
     (await page.request.get(ownerDetail, { headers: foreign })).status(),
   ).toBe(403);

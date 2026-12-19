@@ -68,7 +68,7 @@ for (const viewport of [
     let motor = articles[0];
     await page.route('**/v1/partners?**', (route) => {
       const request = route.request();
-      expect(request.headers()['x-erp4us-organization']).toBe(organization);
+      expect(request.headers()['x-nabs-organization']).toBe(organization);
       expect(new URL(request.url()).searchParams.get('query')).toBe('motor');
       return route.fulfill({
         json: {
@@ -89,9 +89,9 @@ for (const viewport of [
     await page.route(/\/v1\/(?:articles|workspace\/goals)/u, async (route) => {
       const request = route.request();
       const url = new URL(request.url());
-      const scoped = request.headers()['x-erp4us-organization'];
+      const scoped = request.headers()['x-nabs-organization'];
       calls.push(`${request.method()} ${url.pathname}`);
-      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+      expect(request.headers()['x-nabs-tenant']).toBe(tenant);
       if (url.pathname === '/v1/articles') {
         const after = url.searchParams.get('after');
         const afterName = url.searchParams.get('after_name');

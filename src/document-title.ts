@@ -10,7 +10,7 @@ import {
 import { Title } from '@angular/platform-browser';
 import { TitleStrategy, type RouterStateSnapshot } from '@angular/router';
 
-const product = 'erp4us';
+const product = 'NABS';
 const separator = ' · ';
 
 /** What the shared page header shows: its title and the list page it
@@ -21,7 +21,7 @@ export interface PageTitleSource {
 }
 
 /**
- * The browser tab title: `<page> · erp4us`, or `<record> · <page> · erp4us`
+ * The browser tab title: `<page> · NABS`, or `<record> · <page> · NABS`
  * on a record page. The shared page header registers the visible page title,
  * record pages register their record's label, and the router's title strategy
  * supplies the route title as a fallback for pages without a header.

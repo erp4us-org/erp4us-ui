@@ -11,17 +11,17 @@ for path in .env .dev-auth; do
     test ! -e "$path" && test ! -L "$path"
 done
 case "${COMPOSE_PROJECT_NAME:?Set the disposable Compose project}" in
-    erp4us|erp4us-preview) echo 'Use a disposable project' >&2; exit 2 ;;
+    nabs|nabs-preview) echo 'Use a disposable project' >&2; exit 2 ;;
 esac
-export CI=1 ERP4US_TEST_RECEIPT_TIMING=1 ERP4US_PROCUREMENT_RECEIPT_TIMING_PROOF=1
+export CI=1 NABS_TEST_RECEIPT_TIMING=1 NABS_PROCUREMENT_RECEIPT_TIMING_PROOF=1
 export COMPOSE_PARALLEL_LIMIT="${COMPOSE_PARALLEL_LIMIT:-1}"
-export ERP4US_HEARTBEAT_SECONDS=2
-export ERP4US_PROCUREMENT_BUDGET_POLICY_FILE=./contracts/examples/procurement/budget-policy-v1.json
-export ERP4US_IDENTITY_DIR=./.dev-auth ERP4US_TEST_IDENTITY_DIR=./.dev-auth
-export ERP4US_TEST_ENV_FILE=.env
-export ERP4US_RECEIPT_TIMING_BACKEND="$PWD"
-unset ERP4US_PLAYWRIGHT_FIXTURE_PORT ERP4US_E2E_STATIC_RUNTIME
-unset ERP4US_REAL_OIDC_E2E ERP4US_EXECUTION_E2E
+export NABS_HEARTBEAT_SECONDS=2
+export NABS_PROCUREMENT_BUDGET_POLICY_FILE=./contracts/examples/procurement/budget-policy-v1.json
+export NABS_IDENTITY_DIR=./.dev-auth NABS_TEST_IDENTITY_DIR=./.dev-auth
+export NABS_TEST_ENV_FILE=.env
+export NABS_RECEIPT_TIMING_BACKEND="$PWD"
+unset NABS_PLAYWRIGHT_FIXTURE_PORT NABS_E2E_STATIC_RUNTIME
+unset NABS_REAL_OIDC_E2E NABS_EXECUTION_E2E
 
 compose() {
     docker compose --env-file .env "$@"
@@ -33,7 +33,7 @@ cleanup() {
     exit "$status"
 }
 
-ERP4US_ENV_FILE=.env sh scripts/init-dev.sh
+NABS_ENV_FILE=.env sh scripts/init-dev.sh
 export COMPOSE_FILE=compose.yaml:compose.delivery.yaml:compose.manufacturing.yaml:compose.sales.yaml:compose.sales-events.yaml:compose.inventory.yaml:compose.procurement.yaml:compose.procurement-approvals.yaml
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -46,7 +46,7 @@ compose build "${owners[@]}"
 # The upstream receiving overlay selects a proof build for the HTTP owner
 # only; workers and fixtures keep the standard Inventory build.
 export COMPOSE_FILE="$COMPOSE_FILE:tests/integration/compose.receiving-proof.yaml"
-compose build --build-arg ERP4US_INVENTORY_RECEIVING_PROOF_BUILD=1 inventory
+compose build --build-arg NABS_INVENTORY_RECEIVING_PROOF_BUILD=1 inventory
 compose up --no-build -d master-data manufacturing sales sales-relay inventory inventory-worker inventory-plan-relay procurement procurement-worker
 for seed in manufacturing-seed master-data-seed inventory-seed; do
     compose run --rm -T "$seed"

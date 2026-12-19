@@ -242,7 +242,7 @@ function conversation(day) {
           'Monatsanfang ist seit 8 Tagen fällig. Bitte überweisen Sie den offenen Betrag oder melden Sie sich bei Rückfragen.\n\nMit freundlichen Grüßen\nKessler Industriebedarf GmbH\nBuchhaltung',
       },
     ),
-    // Deleted in erp4us and moved to the mailbox trash.
+    // Deleted in NABS and moved to the mailbox trash.
     inbound(
       7206,
       'vertrieb',

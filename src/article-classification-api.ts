@@ -18,9 +18,9 @@ export const classificationAttributePath =
 const ownerPath = '/v1/classification';
 export const maxClassSlots = 16;
 const nil = '00000000-0000-0000-0000-000000000000';
-const booleanOptIn = { 'X-Erp4us-Classification-Types': 'boolean' };
-const rangeOptIn = { 'X-Erp4us-Classification-Constraints': 'numeric-range' };
-const multiSelectOptIn = { 'X-Erp4us-Classification-Multi-Select': 'true' };
+const booleanOptIn = { 'X-Nabs-Classification-Types': 'boolean' };
+const rangeOptIn = { 'X-Nabs-Classification-Constraints': 'numeric-range' };
+const multiSelectOptIn = { 'X-Nabs-Classification-Multi-Select': 'true' };
 const attributeReadOptIns = {
   ...booleanOptIn,
   ...rangeOptIn,

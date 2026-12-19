@@ -10,7 +10,7 @@ test('mock profile: weekly ranking only breaks ties after opt-in and off clears 
   baseURL,
 }) => {
   test.skip(
-    process.env.ERP4US_STOCK_RUN_MOCK_E2E !== '1',
+    process.env.NABS_STOCK_RUN_MOCK_E2E !== '1',
     'Run with npm run start:mock.',
   );
   if (!baseURL) throw new Error('Expected the loopback mock');
@@ -29,7 +29,7 @@ test('mock profile: weekly ranking only breaks ties after opt-in and off clears 
     .selectOption('normal');
   await page.getByRole('button', { name: 'Apply and reset' }).click();
   await page.goto('/local-access');
-  const home = page.getByRole('link', { name: 'erp4us', exact: true });
+  const home = page.getByRole('link', { name: 'NABS', exact: true });
   const modules = page.getByRole('navigation', { name: 'Modules' });
   const start = page.locator('.search-home-input');
   await expect(start).toBeVisible();
@@ -114,7 +114,7 @@ test('mock profile: daily preferences are scoped and a conflicting save or inval
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_STOCK_RUN_MOCK_E2E !== '1',
+    process.env.NABS_STOCK_RUN_MOCK_E2E !== '1',
     'Run with npm run start:mock.',
   );
   await page.goto('/__mock');

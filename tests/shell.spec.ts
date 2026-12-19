@@ -297,7 +297,7 @@ async function openScopedWorkspace(page: Page) {
   await page.getByLabel('Demo token').fill('shell-fixture');
   await page.getByRole('button', { name: 'Use for this session' }).click();
   await expect(page.getByLabel('Company and organization')).toBeVisible();
-  await page.getByRole('link', { name: 'erp4us' }).click();
+  await page.getByRole('link', { name: 'NABS' }).click();
 }
 
 test('ordinary OIDC sign-in renews on activity and never treats access expiry as idle timeout', async ({

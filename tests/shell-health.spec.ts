@@ -36,8 +36,8 @@ test('footer shares authorized diagnostics and keeps failed or stale evidence di
     const request = route.request();
     expect(request.method()).toBe('GET');
     expect(request.headers()['authorization']).toBe('Bearer shell-monitor');
-    expect(request.headers()['x-erp4us-tenant']).toBeUndefined();
-    expect(request.headers()['x-erp4us-organization']).toBeUndefined();
+    expect(request.headers()['x-nabs-tenant']).toBeUndefined();
+    expect(request.headers()['x-nabs-organization']).toBeUndefined();
     if (status !== 200) return route.fulfill({ status });
     const now = await page.evaluate(() => Date.now());
     return route.fulfill({

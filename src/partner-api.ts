@@ -31,8 +31,8 @@ function decodeReference(
   const { id, code, name, roles } = value;
   if (
     (scope
-      ? value['tenant_id'] !== scope['X-Erp4us-Tenant'] ||
-        value['organization_id'] !== scope['X-Erp4us-Organization']
+      ? value['tenant_id'] !== scope['X-Nabs-Tenant'] ||
+        value['organization_id'] !== scope['X-Nabs-Organization']
       : 'tenant_id' in value || 'organization_id' in value) ||
     typeof id !== 'string' ||
     !isArticleId(id) ||

@@ -44,7 +44,7 @@ run `npm ci` and `npx playwright install --with-deps chromium` in a browser-read
 Linux environment, then:
 
 ```sh
-ERP4US_PLAYWRIGHT_FIXTURE_PORT=14219 npx playwright test \
+NABS_PLAYWRIGHT_FIXTURE_PORT=14219 npx playwright test \
   --config playwright.ui-audit.config.ts --output "$TMPDIR/161-audit" \
   --project desktop-light --project mobile-light \
   --grep 'the mobile global input opens|open the scoped profile by keyboard|review by keyboard, retry the same save'

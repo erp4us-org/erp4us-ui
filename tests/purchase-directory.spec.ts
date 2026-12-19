@@ -140,8 +140,8 @@ test('Today opens the matching owner filter, keeps favorites in scope and distin
   await page.route('**/v1/workspace/attention-today', (route) => {
     const request = route.request();
     expect(request.method()).toBe('GET');
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    const scope = request.headers()['x-erp4us-organization'];
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    const scope = request.headers()['x-nabs-organization'];
     scopes.push(scope);
     return route.fulfill({
       status: response,
@@ -278,7 +278,7 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
   const reads: URLSearchParams[] = [];
   await page.route('**/v1/procurement/purchase-orders?*', (route) => {
     expect(route.request().method()).toBe('GET');
-    expect(route.request().headers()['x-erp4us-organization']).toBe(
+    expect(route.request().headers()['x-nabs-organization']).toBe(
       organization,
     );
     reads.push(new URL(route.request().url()).searchParams);
@@ -438,7 +438,7 @@ test('Purchase directory distinguishes old owner, denied, empty and stale contex
   let response = 404;
   const scopes: string[] = [];
   await page.route('**/v1/procurement/purchase-orders?*', (route) => {
-    const scope = route.request().headers()['x-erp4us-organization'];
+    const scope = route.request().headers()['x-nabs-organization'];
     scopes.push(scope);
     return route.fulfill({
       status: response,

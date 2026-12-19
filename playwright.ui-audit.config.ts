@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { defineConfig } from '@playwright/test';
 
-const fixturePort = process.env.ERP4US_PLAYWRIGHT_FIXTURE_PORT;
+const fixturePort = process.env.NABS_PLAYWRIGHT_FIXTURE_PORT;
 const port =
   fixturePort &&
   /^[1-9]\d{3,4}$/.test(fixturePort) &&

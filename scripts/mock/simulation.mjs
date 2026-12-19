@@ -132,7 +132,7 @@ import {
 } from './article-versions.mjs';
 
 const issuer = '/__mock/identity';
-const clientId = 'erp4us-workspace';
+const clientId = 'nabs-workspace';
 const modes = [
   'normal',
   'latency',
@@ -231,7 +231,7 @@ export function send(response, status, value, headers = {}) {
   response.writeHead(status, {
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
-    'X-Erp4us-Simulation': 'novamotion',
+    'X-Nabs-Simulation': 'novamotion',
     'Content-Type': 'application/json; charset=utf-8',
     ...headers,
   });
@@ -243,7 +243,7 @@ function sendFile(response, file) {
   response.writeHead(200, {
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
-    'X-Erp4us-Simulation': 'novamotion',
+    'X-Nabs-Simulation': 'novamotion',
     'Content-Type': file.type,
     'Content-Disposition': `attachment; filename="${file.name}"`,
   });
@@ -667,7 +667,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
       return send(response, 302, undefined, { Location: '/local-access' });
     if (method === 'HEAD' && path === '/v1/workspace/goals')
       return send(response, 204, undefined, {
-        'X-Erp4us-Workspace-Assistant-Contract': 'assistant-v1',
+        'X-Nabs-Workspace-Assistant-Contract': 'assistant-v1',
       });
     if (get && path === releasePath) return reply(releaseBody);
     if (get && path === '/maintenance.json')
@@ -702,8 +702,8 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
             return true;
           },
           actor: scenario.session.actor_id,
-          tenant: request.headers['x-erp4us-tenant'],
-          organization: request.headers['x-erp4us-organization'],
+          tenant: request.headers['x-nabs-tenant'],
+          organization: request.headers['x-nabs-organization'],
           people: directoryPeople(scenario.session),
         },
         scenario.administration,
@@ -713,8 +713,8 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
 
     const grant = scenario.session.grants.find(
       ({ tenant_id, organization_id }) =>
-        tenant_id === request.headers['x-erp4us-tenant'] &&
-        organization_id === request.headers['x-erp4us-organization'],
+        tenant_id === request.headers['x-nabs-tenant'] &&
+        organization_id === request.headers['x-nabs-organization'],
     );
     if (!grant) return reject(403, 'simulation_scope_denied');
     const activeScenario = scenario;
@@ -949,7 +949,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           response.writeHead(200, {
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            'X-Erp4us-Simulation': 'novamotion',
+            'X-Nabs-Simulation': 'novamotion',
             'Content-Type': result.pdf
               ? 'application/pdf'
               : 'application/xml; charset=utf-8',
@@ -980,7 +980,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           response.writeHead(200, {
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            'X-Erp4us-Simulation': 'novamotion',
+            'X-Nabs-Simulation': 'novamotion',
             'Content-Type': 'application/pdf',
             'Content-Disposition': `inline; filename="${result.name}.pdf"`,
           });
@@ -1036,7 +1036,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           response.writeHead(result.status, {
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            'X-Erp4us-Simulation': 'novamotion',
+            'X-Nabs-Simulation': 'novamotion',
             'Content-Type': 'application/problem+json',
           });
           return response.end(JSON.stringify(result.problem));
@@ -1069,7 +1069,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           response.writeHead(result.status, {
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            'X-Erp4us-Simulation': 'novamotion',
+            'X-Nabs-Simulation': 'novamotion',
             'Content-Type': 'application/problem+json',
           });
           return response.end(JSON.stringify(result.problem));
@@ -1094,7 +1094,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           response.writeHead(200, {
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            'X-Erp4us-Simulation': 'novamotion',
+            'X-Nabs-Simulation': 'novamotion',
             'Content-Type': 'image/png',
           });
           return response.end(result.png);
@@ -1110,7 +1110,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           response.writeHead(200, {
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            'X-Erp4us-Simulation': 'novamotion',
+            'X-Nabs-Simulation': 'novamotion',
             'Content-Type': result.file.type,
             'Content-Disposition': `attachment; filename="${result.file.name}"`,
           });
@@ -1130,7 +1130,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           response.writeHead(200, {
             'Cache-Control': 'no-store',
             'X-Content-Type-Options': 'nosniff',
-            'X-Erp4us-Simulation': 'novamotion',
+            'X-Nabs-Simulation': 'novamotion',
             'Content-Type': file.type,
             'Content-Disposition': `attachment; filename="${file.name}"`,
           });
@@ -1917,7 +1917,7 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
         response.writeHead(200, {
           'Cache-Control': 'no-store',
           'X-Content-Type-Options': 'nosniff',
-          'X-Erp4us-Simulation': 'novamotion',
+          'X-Nabs-Simulation': 'novamotion',
           'Content-Type': 'application/pdf',
           'Content-Disposition': `inline; filename="${number}-r${order.revision}.pdf"`,
         });

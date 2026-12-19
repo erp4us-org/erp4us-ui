@@ -134,9 +134,9 @@ test('restricted published-pair acceptance', async () => {
           });
           expect(config).toEqual({
             issuer,
-            clientId: 'erp4us-workspace',
+            clientId: 'nabs-workspace',
           });
-          return readDemoPasswords(process.env.ERP4US_RESTRICTED_CREDENTIALS);
+          return readDemoPasswords(process.env.NABS_RESTRICTED_CREDENTIALS);
         });
 
       async function signIn(role: DemoRole) {
@@ -180,7 +180,7 @@ test('restricted published-pair acceptance', async () => {
         await signIn('production');
         await expect(selectedScope).toHaveAttribute(
           'data-organization',
-          novaMotion['x-erp4us-organization'],
+          novaMotion['x-nabs-organization'],
         );
       });
 
@@ -259,7 +259,7 @@ test('restricted published-pair acceptance', async () => {
           const verified = await signIn('auditor');
           await expect(selectedScope).toHaveAttribute(
             'data-organization',
-            foreignScope['x-erp4us-organization'],
+            foreignScope['x-nabs-organization'],
           );
           return verified;
         });

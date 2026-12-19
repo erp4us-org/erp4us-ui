@@ -4,7 +4,7 @@
     <rect x="1" y="1" width="1198" height="898" fill="#f1f5f9" stroke="#dbe2eb" rx="7"/>
     <rect x="1" y="1" width="1198" height="60" fill="#fff" stroke="#dbe2eb" rx="7"/>
     <text x="18" y="37" font-size="22" fill="#23324a" font-weight="400">☰</text>
-    <text x="55" y="37" font-size="23" fill="#163b74" font-weight="700">ERP4US</text>
+    <text x="55" y="37" font-size="23" fill="#163b74" font-weight="700">NABS</text>
     <rect x="320" y="12" width="410" height="36" fill="#f8fafc" stroke="#125bc5" rx="18"/>
     <text x="338" y="35" font-size="15" fill="#203047" font-weight="400">⌕  motor</text>
     <text x="701" y="35" font-size="18" fill="#125bc5" font-weight="400">✧</text>
@@ -137,7 +137,7 @@
     <text x="1040" y="744" font-size="14" fill="#23324a" font-weight="400">0 Stk.</text>
     <rect x="1" y="841" width="1198" height="58" fill="#f8fafc" stroke="#dbe2eb" rx="7"/>
     <text x="22" y="875" font-size="13" fill="#187647" font-weight="400">● Systemstatus  ·  Beispieldaten</text>
-    <text x="1015" y="875" font-size="13" fill="#64748b" font-weight="400">ERP4US · Konzept</text>
+    <text x="1015" y="875" font-size="13" fill="#64748b" font-weight="400">NABS · Konzept</text>
     <rect x="320" y="53" width="410" height="365" fill="#fff" stroke="#b8c7d9" rx="11"/>
     <text x="338" y="81" font-size="15" fill="#23324a" font-weight="700">Artikel (3)</text>
     <text x="630" y="81" font-size="12" fill="#125bc5" font-weight="400">Alle anzeigen</text>

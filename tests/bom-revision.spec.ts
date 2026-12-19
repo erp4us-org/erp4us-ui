@@ -73,7 +73,7 @@ async function fixtures(page: Page) {
     const sku = new URL(route.request().url()).searchParams.get('sku');
     const article = [kit, clip].find((item) => item.sku === sku);
     if (!article) return route.fulfill({ status: 404 });
-    expect(route.request().headers()['x-erp4us-organization']).toBe(
+    expect(route.request().headers()['x-nabs-organization']).toBe(
       organization,
     );
     return route.fulfill({
@@ -135,7 +135,7 @@ test('recovers a lost write result through the exact pin without repeating the w
     const request = route.request();
     expect(request.method()).toBe('POST');
     expect(request.postDataJSON()).toEqual(command);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     writes++;
     return route.fulfill({ status: 503 });
   });

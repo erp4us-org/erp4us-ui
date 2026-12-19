@@ -229,7 +229,7 @@ test('fixture: a customer request is prepared by the assistant from the new-mail
     route.request().method() === 'HEAD'
       ? route.fulfill({
           status: 204,
-          headers: { 'X-Erp4us-Workspace-Assistant-Contract': 'assistant-v1' },
+          headers: { 'X-Nabs-Workspace-Assistant-Contract': 'assistant-v1' },
         })
       : route.fallback(),
   );

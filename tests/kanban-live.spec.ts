@@ -15,7 +15,7 @@ test('real API: managed Kanban retains holds and reads one posted refill after a
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_WAREHOUSE_E2E !== '1',
+    process.env.NABS_WAREHOUSE_E2E !== '1',
     'Requires the pinned Inventory and MongoDB development lane.',
   );
   test.setTimeout(150_000);
@@ -60,8 +60,8 @@ print(json.dumps(dict(tenant=TENANT, organization=ORGANIZATION, otherOrganizatio
   };
   const headers = {
     Authorization: `Bearer ${fixture.operator}`,
-    'X-Erp4us-Tenant': fixture.tenant,
-    'X-Erp4us-Organization': fixture.organization,
+    'X-Nabs-Tenant': fixture.tenant,
+    'X-Nabs-Organization': fixture.organization,
   };
   const source = `/v1/inventory/warehouses/${fixture.source}`;
   const destination = `/v1/inventory/warehouses/${fixture.destination}`;
@@ -119,7 +119,7 @@ print(json.dumps(dict(tenant=TENANT, organization=ORGANIZATION, otherOrganizatio
       await page.request.get(exact, {
         headers: {
           ...headers,
-          'X-Erp4us-Organization': fixture.otherOrganization,
+          'X-Nabs-Organization': fixture.otherOrganization,
         },
       })
     ).status(),

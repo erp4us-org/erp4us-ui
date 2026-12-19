@@ -27,7 +27,7 @@ test.use({ ignoreHTTPSErrors: true }); // Only for the locally generated preview
 // A stuck action fails with its locator instead of the whole test timing out.
 test.use({ actionTimeout: 30000 });
 
-const execution = process.env.ERP4US_EXECUTION_E2E === '1';
+const execution = process.env.NABS_EXECUTION_E2E === '1';
 const origin = execution ? 'http://127.0.0.1:14200' : 'http://127.0.0.1:4200';
 if (execution) test.describe.configure({ timeout: 60000 });
 
@@ -46,8 +46,8 @@ async function login(
     | 'sales-dispatcher',
 ) {
   const identity = execution
-    ? process.env.ERP4US_IDENTITY_DIR
-    : '../.erp4us-preview';
+    ? process.env.NABS_IDENTITY_DIR
+    : '../.nabs-preview';
   if (!identity) throw new Error('The isolated execution identity is required');
   const passwords: Record<string, string> = JSON.parse(
     readFileSync(join(identity, 'credentials.json'), 'utf8'),
@@ -84,8 +84,8 @@ async function login(
     await fillKeycloakLogin(
       page,
       execution
-        ? 'https://127.0.0.1:19443/realms/erp4us-execution'
-        : 'https://127.0.0.1:9443/realms/erp4us-preview',
+        ? 'https://127.0.0.1:19443/realms/nabs-execution'
+        : 'https://127.0.0.1:9443/realms/nabs-preview',
       user,
       passwords[user],
     );
@@ -114,7 +114,7 @@ test('real OIDC: production planner calculates the NovaMotion bill of materials'
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_REAL_OIDC_E2E !== '1',
+    process.env.NABS_REAL_OIDC_E2E !== '1',
     'Requires the dedicated Keycloak preview stack',
   );
   await login(page, 'production');
@@ -142,8 +142,8 @@ test('real OIDC: production planner calculates the NovaMotion bill of materials'
     supplier.press('Enter'),
   ]);
   expect(detail.request().method()).toBe('GET');
-  expect(detail.request().headers()['x-erp4us-organization']).toBe(
-    novaMotion['x-erp4us-organization'],
+  expect(detail.request().headers()['x-nabs-organization']).toBe(
+    novaMotion['x-nabs-organization'],
   );
   expect(detail.status()).toBe(200);
   const profile = page.getByRole('main');
@@ -162,7 +162,7 @@ test('real OIDC: the other tenant cannot read NovaMotion manufacturing data', as
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_REAL_OIDC_E2E !== '1',
+    process.env.NABS_REAL_OIDC_E2E !== '1',
     'Requires the dedicated Keycloak preview stack',
   );
   // Read the actual access token from the session-call request in memory. Send
@@ -185,7 +185,7 @@ test('real OIDC: the workspace goal reads an article with assistance off', async
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_REAL_OIDC_E2E !== '1' || execution,
+    process.env.NABS_REAL_OIDC_E2E !== '1' || execution,
     'Requires the standard Keycloak preview stack',
   );
   const intentRequests: string[] = [];
@@ -235,7 +235,7 @@ test('real OIDC: platform monitor sees actual application health', async ({
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_REAL_OIDC_E2E !== '1',
+    process.env.NABS_REAL_OIDC_E2E !== '1',
     'Requires the dedicated Keycloak preview stack',
   );
   await login(page, 'platform-monitor');
@@ -273,19 +273,19 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   browser,
 }) => {
   test.skip(
-    process.env.ERP4US_REAL_OIDC_E2E !== '1',
+    process.env.NABS_REAL_OIDC_E2E !== '1',
     'Requires the dedicated Keycloak preview stack',
   );
-  const issuance = process.env.ERP4US_PURCHASE_ISSUANCE_E2E === '1';
-  const receiptProbe = process.env.ERP4US_RECEIVING_OWNER_E2E === '1';
-  const receiptBrowser = process.env.ERP4US_RECEIVING_BROWSER_E2E === '1';
+  const issuance = process.env.NABS_PURCHASE_ISSUANCE_E2E === '1';
+  const receiptProbe = process.env.NABS_RECEIVING_OWNER_E2E === '1';
+  const receiptBrowser = process.env.NABS_RECEIVING_BROWSER_E2E === '1';
   if ((receiptProbe || receiptBrowser) && !issuance)
     throw new Error('Receiving proof needs the issued NovaMotion order');
   if (receiptProbe && receiptBrowser)
     throw new Error(
       'The two receiving proofs require separate fresh warehouses',
     );
-  if (process.env.ERP4US_BUDGET_APPROVAL_E2E === '1') {
+  if (process.env.NABS_BUDGET_APPROVAL_E2E === '1') {
     test.setTimeout(
       execution
         ? 420000
@@ -336,7 +336,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   await expect(page.getByText('Draft saved: EUR 24,900.00')).toBeVisible();
   const orderPath = `/v1/sales/orders/${id}`;
   const directoryPath = `/v1/sales/order-directory?limit=25&order_id=${id}`;
-  const orderBookmark = `/sales/orders/${id}?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}`;
+  const orderBookmark = `/sales/orders/${id}?tenant=${novaMotion['x-nabs-tenant']}&organization=${novaMotion['x-nabs-organization']}`;
   // Sales exposes the order directory: the detail reads the exact order
   // there and only falls back to the scoped v1 order on an older owner.
   const orderRead = () =>
@@ -513,7 +513,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     ).toHaveText('10 EA');
   }
   await test.step('Reopen the exact saved Inventory plan through the read-only bookmark and OIDC return', async () => {
-    const bookmark = `/material-plans/${id}/${line.id}/${planId}?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}`;
+    const bookmark = `/material-plans/${id}/${line.id}/${planId}?tenant=${novaMotion['x-nabs-tenant']}&organization=${novaMotion['x-nabs-organization']}`;
     const requests: string[] = [];
     const record = (request: Request) => {
       if (
@@ -595,7 +595,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
   const proposalRef = page.getByText(/^Proposal ID:/);
   await expect(proposalRef).toBeVisible();
   const ref = await proposalRef.innerText();
-  if (process.env.ERP4US_PURCHASE_TERMS_E2E === '1') {
+  if (process.env.NABS_PURCHASE_TERMS_E2E === '1') {
     const help = page.getByRole('button', { name: 'View help' });
     await help.press('Enter');
     const title = 'Planned purchasing and receiving guide';
@@ -646,7 +646,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
     .click();
   await match.getByRole('link', { name: 'Check reservation' }).click();
   await expect(proposalRef).toHaveText(ref);
-  if (process.env.ERP4US_PURCHASE_TERMS_E2E === '1') {
+  if (process.env.NABS_PURCHASE_TERMS_E2E === '1') {
     await expect(page.getByText(/Draft total: EUR 1882\.40/)).toBeVisible();
     await expect(
       page
@@ -657,7 +657,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       page.getByRole('button', { name: 'Save draft purchase terms' }),
     ).toBeDisabled();
   }
-  if (process.env.ERP4US_BUDGET_APPROVAL_E2E === '1') {
+  if (process.env.NABS_BUDGET_APPROVAL_E2E === '1') {
     await expect(
       page.getByRole('button', { name: /Approve stage/ }),
     ).toHaveCount(0);
@@ -792,7 +792,7 @@ test('real OIDC: production user saves and confirms a priced order; an authorize
       const link = page.getByRole('link', {
         name: 'Open issued purchase review',
       });
-      const target = `/issued-purchases/${batch.plan_id}/${batch.batch_id}?tenant=${novaMotion['x-erp4us-tenant']}&organization=${novaMotion['x-erp4us-organization']}`;
+      const target = `/issued-purchases/${batch.plan_id}/${batch.batch_id}?tenant=${novaMotion['x-nabs-tenant']}&organization=${novaMotion['x-nabs-organization']}`;
       await expect(link).toHaveAttribute('href', target);
       const batchRequests: string[] = [];
       const recordBatch = (request: Request) => {

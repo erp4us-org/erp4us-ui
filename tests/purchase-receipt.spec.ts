@@ -282,7 +282,7 @@ async function fixture(page: Page) {
         },
       });
     const method = request.method(),
-      scope = headers['x-erp4us-organization'];
+      scope = headers['x-nabs-organization'];
     calls.push({ method, endpoint, scope });
     if (
       endpoint === sourcePath ||
@@ -291,7 +291,7 @@ async function fixture(page: Page) {
       endpoint === checkpointPath ||
       endpoint === timingPath
     ) {
-      expect(headers['x-erp4us-tenant']).toBe(tenant);
+      expect(headers['x-nabs-tenant']).toBe(tenant);
       expect(scope).toBe(org);
       expect(actor).not.toBe('buyer');
       if (endpoint === checkpointPath || endpoint === timingPath) {

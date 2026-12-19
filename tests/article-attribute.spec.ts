@@ -90,8 +90,8 @@ for (const type of ['enum', 'multi_select'] as const) {
     await page.route(`**${owner}/**`, async (route) => {
       const request = route.request();
       const url = new URL(request.url());
-      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-      expect(request.headers()['x-erp4us-organization']).toBe(organization);
+      expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+      expect(request.headers()['x-nabs-organization']).toBe(organization);
       if (request.method() === 'PUT') {
         writes++;
         writtenPath = url.pathname;
@@ -99,9 +99,9 @@ for (const type of ['enum', 'multi_select'] as const) {
           /\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
         );
         expect(
-          request.headers()['x-erp4us-classification-types'],
+          request.headers()['x-nabs-classification-types'],
         ).toBeUndefined();
-        expect(request.headers()['x-erp4us-classification-multi-select']).toBe(
+        expect(request.headers()['x-nabs-classification-multi-select']).toBe(
           type === 'multi_select' ? 'true' : undefined,
         );
         expect(request.postData()).toBe(
@@ -110,7 +110,7 @@ for (const type of ['enum', 'multi_select'] as const) {
         return route.fulfill({ status: 201, json: definition });
       }
       expect(request.method()).toBe('GET');
-      expect(request.headers()['x-erp4us-classification-multi-select']).toBe(
+      expect(request.headers()['x-nabs-classification-multi-select']).toBe(
         'true',
       );
       expect(url.pathname).toBe(`${writtenPath}/localized`);
@@ -281,7 +281,7 @@ for (const status of [409, 503]) {
     await page.route(`**${owner}/**`, (route) => {
       const request = route.request();
       const url = new URL(request.url());
-      expect(request.headers()['x-erp4us-classification-constraints']).toBe(
+      expect(request.headers()['x-nabs-classification-constraints']).toBe(
         'numeric-range',
       );
       if (request.method() === 'PUT') {

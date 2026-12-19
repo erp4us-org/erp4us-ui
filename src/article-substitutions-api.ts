@@ -180,8 +180,8 @@ export async function findReplacement(
     const value = await readBoundedJson(response, 16 * 1024);
     const raw = record(value);
     if (
-      raw['tenant_id'] !== headers['X-Erp4us-Tenant'] ||
-      raw['organization_id'] !== headers['X-Erp4us-Organization']
+      raw['tenant_id'] !== headers['X-Nabs-Tenant'] ||
+      raw['organization_id'] !== headers['X-Nabs-Organization']
     )
       return { kind: 'unavailable' };
     const match = decodeArticleMatches(value, filter)?.matches[0];

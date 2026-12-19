@@ -7,7 +7,7 @@ Common rules for every request:
 - Same-origin `GET` reads with `Cache-Control: no-store`; JSON bodies bounded in size; opaque cursors for paging.
 - `401` without a valid token, `403` without the permission, `503` when the owner cannot observe; the UI shows denied and unavailable separately.
 - Observations carry `observed_at_unix_ms`; when freshness is bounded, also `expires_at_unix_ms`. The UI never extrapolates an expired observation.
-- Platform permissions (`platform.*`) take no tenant headers; tenant-scoped reads require `x-erp4us-tenant` and `x-erp4us-organization`.
+- Platform permissions (`platform.*`) take no tenant headers; tenant-scoped reads require `x-nabs-tenant` and `x-nabs-organization`.
 - No secrets, payloads or raw log text in any response.
 
 ## 1. Session lifetime (Identity / Master Data, Platform realm policy)
@@ -35,7 +35,7 @@ Common rules for every request:
 
 ## 4. Service accounts and API access (erp4us#390)
 
-**Decision:** "Which machines and integrations can call ERP4US, since when, and with which scope?"
+**Decision:** "Which machines and integrations can call NABS, since when, and with which scope?"
 
 - Proposal: `GET /v1/admin/service-accounts` (scoped): `items[{id, name, scopes[], permissions[], created_at, expires_at, last_used_at|null, status}]`.
 - `POST …` creates and returns the secret **once**; `POST …/{id}:rotate`, `POST …/{id}:revoke`. Self-escalation and cross-tenant grants are rejected with `403`.
@@ -88,7 +88,7 @@ Common rules for every request:
 - **Service metadata (SDK helper, Backend):** extend each `GET /v1/admin/services` row, or add `GET /v1/admin/services/{id}`, with `build: { git_sha, built_at_unix_ms | null }`, `started_at_unix_ms`, `api_versions: { rest: ["v1"], nats: ["v1"] }` and `sdk: [{ crate, version, git_revision }]` resolved from `Cargo.lock`. Unknown values are `null`; never derived from the latest SDK.
 - **Runtime inventory (Platform observer):** per catalog `id`: `container: { state: running | exited | restarting | absent | unknown, started_at_unix_ms, restart_count, image: { reference, digest } }` and `resources: { cpu_percent, memory_bytes, memory_limit_bytes } | null`, with `observed_at_unix_ms`/`expires_at_unix_ms`. Use the same service `id` as the catalog so the UI can join rows without a list of its own.
 - **Update candidates (Platform manifests):** `update: { state: current | available | unknown, candidate_version, candidate_digest, source }` only from trusted build/manifest evidence. The UI's *Update available* filter matches only `available`.
-- **Product release:** expose the installed ERP4US release (`GET /v1/admin/release` or a field in the catalog response) so *About this Workspace* can show it next to the UI version.
+- **Product release:** expose the installed NABS release (`GET /v1/admin/release` or a field in the catalog response) so *About this Workspace* can show it next to the UI version.
 - Permissions: reuse `platform.services.read` for metadata and inventory; lifecycle actions (#154) need their own grants and stay out of these reads.
 
 ## 12. Article cost and stock summary for the catalog (Master Data, Inventory, Procurement)

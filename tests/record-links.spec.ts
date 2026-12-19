@@ -214,8 +214,8 @@ test('fixture: a saved material plan link restores scoped evidence with history 
     const request = route.request();
     const path = new URL(request.url()).pathname;
     requests.push(`${request.method()} ${path}`);
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     if (path === ownerPlan) return route.fulfill({ json: savedPlan });
     if (path === ownerReservation)
       return route.fulfill({
@@ -344,8 +344,8 @@ test('fixture: material plan reads require the exact verified scope and discard 
   await page.route(`**${ownerPlan}`, (route) => {
     const request = route.request();
     requests.push(request.method());
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     return respond(route);
   });
   await connectStockReader(page, 'synthetic-plan-only-reader');
@@ -473,8 +473,8 @@ test('a direct reservation link waits for its verified company and organization 
     (route) => {
       const request = route.request();
       expect(request.method()).toBe('GET');
-      expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-      expect(request.headers()['x-erp4us-organization']).toBe(organization);
+      expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+      expect(request.headers()['x-nabs-organization']).toBe(organization);
       const path = new URL(request.url()).pathname;
       reads.push(path);
       return path === ownerReservation

@@ -39,14 +39,14 @@ services:
     ports: !reset []
     security_opt: !reset []
     volumes: !override
-      - owner:/etc/erp4us:ro
+      - owner:/etc/nabs:ro
   workspace-ui:
     ports: !reset []
     security_opt: !reset []
     volumes:
-      - public:/etc/erp4us/public:ro
+      - public:/etc/nabs/public:ro
   workspace-ingress:
-    image: ${ERP4US_UI_RUNTIME_IMAGE}
+    image: ${NABS_UI_RUNTIME_IMAGE}
     pull_policy: never
     depends_on: [workspace-ui]
     read_only: true
@@ -61,7 +61,7 @@ services:
     healthcheck:
       disable: true
   keycloak:
-    image: ${ERP4US_IDENTITY_IMAGE:?verify and pull the qualified identity artifact}
+    image: ${NABS_IDENTITY_IMAGE:?verify and pull the qualified identity artifact}
     pull_policy: never
     environment:
       JAVA_OPTS_APPEND: '-XX:ActiveProcessorCount=2 -Xms64m -Xmx256m'
@@ -92,12 +92,12 @@ services:
       - /tmp:mode=1777
     command: ['node', '/fixture/registry/run.mjs']
     environment:
-      ERP4US_REGISTRY_PORT: '8095'
-      ERP4US_REGISTRY_MONGO_URI: mongodb://registry_fixture:${REGISTRY_FIXTURE_MONGO_PASSWORD:-}@mongo:27017/registry?replicaSet=erp4us&serverSelectionTimeoutMS=3000
-      ERP4US_IDENTITY_POLICY: /fixture/owner/identity-policy.json
-      ERP4US_ISSUER_JWKS: /fixture/owner/issuer-jwks.json
-      ERP4US_OBSERVER_APPROVAL: /fixture/registry/approval.json
-      ERP4US_WORKSPACE_INTENT_CONFIG: /fixture/registry/workspace-models.json
+      NABS_REGISTRY_PORT: '8095'
+      NABS_REGISTRY_MONGO_URI: mongodb://registry_fixture:${REGISTRY_FIXTURE_MONGO_PASSWORD:-}@mongo:27017/registry?replicaSet=nabs&serverSelectionTimeoutMS=3000
+      NABS_IDENTITY_POLICY: /fixture/owner/identity-policy.json
+      NABS_ISSUER_JWKS: /fixture/owner/issuer-jwks.json
+      NABS_OBSERVER_APPROVAL: /fixture/registry/approval.json
+      NABS_WORKSPACE_INTENT_CONFIG: /fixture/registry/workspace-models.json
     volumes:
       - owner:/fixture/owner:ro
       - registry-fixture:/fixture/registry:ro
@@ -111,12 +111,12 @@ services:
     environment:
       HOME: /probe/browser-home
       CI: '1'
-      ERP4US_E2E_STATIC_RUNTIME: '1'
-      ERP4US_HTTPS_WORKSPACE_ORIGIN: https://${HTTPS_WORKSPACE_HOST}:8443
-      ERP4US_HTTPS_ISSUER: https://${HTTPS_IDENTITY_HOST}:8443/realms/erp4us-preview
-      ERP4US_HTTPS_PARTNER_SEARCH: ${ERP4US_HTTPS_PARTNER_SEARCH:-0}
-      ERP4US_HTTPS_WORKSPACE_ASSISTANT: ${ERP4US_HTTPS_WORKSPACE_ASSISTANT:-0}
-      ERP4US_HTTPS_UI_SHA: ${ERP4US_HTTPS_UI_SHA:-}
+      NABS_E2E_STATIC_RUNTIME: '1'
+      NABS_HTTPS_WORKSPACE_ORIGIN: https://${HTTPS_WORKSPACE_HOST}:8443
+      NABS_HTTPS_ISSUER: https://${HTTPS_IDENTITY_HOST}:8443/realms/nabs-preview
+      NABS_HTTPS_PARTNER_SEARCH: ${NABS_HTTPS_PARTNER_SEARCH:-0}
+      NABS_HTTPS_WORKSPACE_ASSISTANT: ${NABS_HTTPS_WORKSPACE_ASSISTANT:-0}
+      NABS_HTTPS_UI_SHA: ${NABS_HTTPS_UI_SHA:-}
     volumes:
       - probe:/probe
 

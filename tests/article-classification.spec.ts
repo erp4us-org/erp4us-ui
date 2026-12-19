@@ -102,12 +102,12 @@ async function connect(page: Page) {
 function ownerRead(route: Route) {
   const request = route.request();
   expect(request.method()).toBe('GET');
-  expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-  expect(request.headers()['x-erp4us-organization']).toBe(organization);
+  expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+  expect(request.headers()['x-nabs-organization']).toBe(organization);
   const url = new URL(request.url());
   const path = url.pathname.slice(owner.length);
   if (!path.endsWith('/articles'))
-    expect(request.headers()['x-erp4us-classification-types']).toBe(
+    expect(request.headers()['x-nabs-classification-types']).toBe(
       path.startsWith('/attributes') ? 'boolean' : undefined,
     );
   return { path, query: url.searchParams };
@@ -774,8 +774,8 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by article ID, 
   });
   await page.route(`**/v1/articles/${matchingArticle.id}`, (route) => {
     expect(route.request().method()).toBe('GET');
-    expect(route.request().headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(route.request().headers()['x-erp4us-organization']).toBe(
+    expect(route.request().headers()['x-nabs-tenant']).toBe(tenant);
+    expect(route.request().headers()['x-nabs-organization']).toBe(
       organization,
     );
     const { id, sku, name, revision } = matchingArticle;
@@ -843,12 +843,12 @@ test('fixture: attribute counts follow the applied filters, not paging, and malf
     screwRevision,
     (route, query) => {
       const headers = route.request().headers();
-      expect(headers['x-erp4us-tenant']).toBe(tenant);
-      expect(headers['x-erp4us-classification-types']).toBe('boolean');
-      expect(headers['x-erp4us-classification-constraints']).toBe(
+      expect(headers['x-nabs-tenant']).toBe(tenant);
+      expect(headers['x-nabs-classification-types']).toBe('boolean');
+      expect(headers['x-nabs-classification-constraints']).toBe(
         'numeric-range',
       );
-      expect(headers['x-erp4us-classification-multi-select']).toBe('true');
+      expect(headers['x-nabs-classification-multi-select']).toBe('true');
       facetQueries.push(query.get('criteria'));
       return route.fulfill({
         json: {
@@ -936,7 +936,7 @@ test('fixture: German Workspace combines exact decimal, integer, boolean and tex
     page,
     (route, query) => {
       queries.push(query.toString());
-      expect(route.request().headers()['x-erp4us-classification-types']).toBe(
+      expect(route.request().headers()['x-nabs-classification-types']).toBe(
         queries.length === 3 ? 'boolean' : undefined,
       );
       return route.fulfill({
@@ -1294,10 +1294,10 @@ test('fixture: exact membership is a single scoped filter, distinguishes denial 
         ['value', 'oiled'],
       ]);
       expect(
-        route.request().headers()['x-erp4us-classification-multi-select'],
+        route.request().headers()['x-nabs-classification-multi-select'],
       ).toBe('true');
       expect(
-        route.request().headers()['x-erp4us-classification-types'],
+        route.request().headers()['x-nabs-classification-types'],
       ).toBeUndefined();
       calls++;
       if (calls === 2) return route.fulfill({ status: 403 });

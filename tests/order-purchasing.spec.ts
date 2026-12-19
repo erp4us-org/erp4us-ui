@@ -724,7 +724,7 @@ test('mock profile: order the missing parts of SO-00000002 in the sandbox', asyn
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_STOCK_RUN_MOCK_E2E !== '1',
+    process.env.NABS_STOCK_RUN_MOCK_E2E !== '1',
     'Run with npm run start:mock.',
   );
   await page.goto('/__mock');

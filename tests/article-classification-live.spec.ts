@@ -10,7 +10,7 @@ test('real API: Workspace resolves localized classifications and opens the exact
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
+    process.env.NABS_CLASSIFIED_CATALOG_E2E !== '1',
     'Requires the isolated pinned article lane with localized Master Data reads.',
   );
   const { bearer, tenant, organization, attribute, motor, other } = JSON.parse(
@@ -188,7 +188,7 @@ test('real API: Workspace finds only the stainless M8 screw in the pinned Master
   page,
 }) => {
   test.skip(
-    process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
+    process.env.NABS_CLASSIFIED_CATALOG_E2E !== '1',
     'Requires the isolated pinned article lane with the legacy NovaMotion seed.',
   );
   const { bearer, tenant, organization, classId, articleId } = JSON.parse(

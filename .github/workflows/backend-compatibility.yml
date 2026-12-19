@@ -26,7 +26,7 @@ env:
   # Qualify the identity artifact from its own owner revision, independent of the service pin.
   IDENTITY_OWNER_SHA: 0094eef223e9636c2d87c5c8911b74f569828d2d
   DOCKER_BUILD_RECORD_UPLOAD: 'false'
-  UI_RUNTIME_TAG: erp4us-ci-workspace-ui:latest
+  UI_RUNTIME_TAG: nabs-ci-workspace-ui:latest
 
 jobs:
   runtime-image:
@@ -62,8 +62,8 @@ jobs:
           tags: ${{ env.UI_RUNTIME_TAG }}
           labels: org.opencontainers.image.revision=${{ github.sha }}
           build-args: |
-            ERP4US_UI_GIT_SHA=${{ github.sha }}
-            ERP4US_UI_BUILT_AT=${{ steps.built.outputs.at }}
+            NABS_UI_GIT_SHA=${{ github.sha }}
+            NABS_UI_BUILT_AT=${{ steps.built.outputs.at }}
           outputs: type=oci,dest=${{ runner.temp }}/ui.oci.tar
           provenance: mode=min
           sbom: generator=docker/buildkit-syft-scanner:1.10.0@sha256:490c3821680b55fe995766f7f22db4e6566ccef41c4cea13b370c4384d7eb3f2
@@ -97,7 +97,7 @@ jobs:
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
     env:
-      COMPOSE_PROJECT_NAME: erp4us-ui-runtime-ci
+      COMPOSE_PROJECT_NAME: nabs-ui-runtime-ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -121,7 +121,7 @@ jobs:
       - name: Load the exact runtime
         id: load
         env:
-          ERP4US_UI_RUNTIME_IMAGE: ${{ env.UI_RUNTIME_TAG }}
+          NABS_UI_RUNTIME_IMAGE: ${{ env.UI_RUNTIME_TAG }}
         run: bash scripts/rehearsal/load-static-runtime.sh "$RUNNER_TEMP/ui-runtime"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -131,8 +131,8 @@ jobs:
       - uses: ./.github/actions/install-ci-chromium
       - name: Verify routes and browser fixtures on the loaded image
         env:
-          ERP4US_UI_RUNTIME_IMAGE: ${{ env.UI_RUNTIME_TAG }}
-          ERP4US_STATIC_RUNTIME_SPECS: ${{ (github.event_name != 'schedule' && github.event_name != 'workflow_dispatch') && 'tests/shell-health.spec.ts tests/business-documents.spec.ts tests/administration-workspace.spec.ts' || '' }}
+          NABS_UI_RUNTIME_IMAGE: ${{ env.UI_RUNTIME_TAG }}
+          NABS_STATIC_RUNTIME_SPECS: ${{ (github.event_name != 'schedule' && github.event_name != 'workflow_dispatch') && 'tests/shell-health.spec.ts tests/business-documents.spec.ts tests/administration-workspace.spec.ts' || '' }}
         run: bash scripts/rehearsal/static-runtime.sh
       - name: Scan HIGH and CRITICAL findings on the loaded runtime
         if: ${{ !cancelled() && steps.load.outcome == 'success' }}
@@ -261,7 +261,7 @@ jobs:
             docker pull --platform linux/amd64 "$reference"
             test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$reference")" = linux/amd64
             test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$reference")" = "$BACKEND_SHA"
-            docker tag "$reference" "erp4us-ci-$service:latest"
+            docker tag "$reference" "nabs-ci-$service:latest"
           done <<< "$services"
       - name: Checkout the qualified identity selection from its owner
         if: matrix.lane == 'real-oidc'
@@ -297,8 +297,8 @@ jobs:
             --predicate-type https://slsa.dev/provenance/v1 --deny-self-hosted-runners
           docker pull --platform linux/amd64 "$identity_image"
           test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$identity_image")" = linux/amd64
-          docker tag "$identity_image" erp4us-preview-keycloak:26.8.2-guava33.8.0
-          printf 'ERP4US_IDENTITY_IMAGE=%s\n' "$identity_image" >> "$GITHUB_ENV"
+          docker tag "$identity_image" nabs-preview-keycloak:26.8.2-guava33.8.0
+          printf 'NABS_IDENTITY_IMAGE=%s\n' "$identity_image" >> "$GITHUB_ENV"
       - name: Checkout candidate UI next to the integration fixtures
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -314,10 +314,10 @@ jobs:
         if: matrix.ui == 'static-runtime'
         working-directory: backend/ui-candidate
         env:
-          ERP4US_UI_RUNTIME_IMAGE: ${{ env.UI_RUNTIME_TAG }}
+          NABS_UI_RUNTIME_IMAGE: ${{ env.UI_RUNTIME_TAG }}
         run: |
           bash scripts/rehearsal/load-static-runtime.sh "$RUNNER_TEMP/ui-runtime"
-          printf 'ERP4US_UI_RUNTIME_IMAGE=%s\n' "$ERP4US_UI_RUNTIME_IMAGE" >> "$GITHUB_ENV"
+          printf 'NABS_UI_RUNTIME_IMAGE=%s\n' "$NABS_UI_RUNTIME_IMAGE" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: backend/ui-candidate/.nvmrc
@@ -329,7 +329,7 @@ jobs:
         working-directory: backend/ui-candidate
         env:
           LANE: ${{ matrix.lane }}
-          ERP4US_PREBUILT_IMAGES: '1'
+          NABS_PREBUILT_IMAGES: '1'
         run: bash scripts/rehearsal/backend-compatibility.sh "$LANE"
       - name: Print the page snapshots of a failed lane
         if: ${{ failure() }}
@@ -361,14 +361,14 @@ jobs:
           export TMPDIR="$RUNNER_TEMP"
           export CARGO_TARGET_DIR="$RUNNER_TEMP/workspace-registry-target"
           cargo build --locked -p registry
-          printf 'ERP4US_HTTPS_REGISTRY_CHECKOUT=%s\n' "$PWD" >> "$GITHUB_ENV"
-          printf 'ERP4US_HTTPS_REGISTRY_BINARY=%s/debug/registry\n' "$CARGO_TARGET_DIR" >> "$GITHUB_ENV"
+          printf 'NABS_HTTPS_REGISTRY_CHECKOUT=%s\n' "$PWD" >> "$GITHUB_ENV"
+          printf 'NABS_HTTPS_REGISTRY_BINARY=%s/debug/registry\n' "$CARGO_TARGET_DIR" >> "$GITHUB_ENV"
       - name: Rehearse two HTTPS profiles on this attempt's Workspace image
         if: matrix.lane == 'real-oidc' && matrix.ui == 'static-runtime'
         working-directory: backend/ui-candidate
         env:
-          COMPOSE_PROJECT_NAME: erp4us-ui-https-compat
-          ERP4US_PARTNER_SEARCH_IMAGE: erp4us-ci-master-data:latest
+          COMPOSE_PROJECT_NAME: nabs-ui-https-compat
+          NABS_PARTNER_SEARCH_IMAGE: nabs-ci-master-data:latest
         run: |
           set -euo pipefail
           sudo apt-get install -y --no-install-recommends libnss3-tools

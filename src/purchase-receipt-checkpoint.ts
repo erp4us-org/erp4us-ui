@@ -81,7 +81,7 @@ function checkpointPath({ plan, line }: ReceiptIdentity) {
   return `/v1/inventory/reservations/${plan.order}/${plan.line}/material-plan/purchase-orders/${line.purchase_order_id}/lines/${line.purchase_line_id}/receipts/checkpoint`;
 }
 
-const fixtureMarker = 'X-Erp4us-Purchase-Receipt-Checkpoint-Fixture';
+const fixtureMarker = 'X-Nabs-Purchase-Receipt-Checkpoint-Fixture';
 
 export async function readFixtureCheckpoint(
   selection: CheckpointSelection,

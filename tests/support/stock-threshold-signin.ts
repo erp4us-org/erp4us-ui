@@ -3,7 +3,7 @@ import { fixtureAuthorizationRedirect } from './fixture-provider';
 import { holdWorkspaceAccessOnLoad } from './workspace-preferences';
 
 const origin = 'http://127.0.0.1:4200';
-const issuer = 'https://127.0.0.1:9443/realms/erp4us-preview';
+const issuer = 'https://127.0.0.1:9443/realms/nabs-preview';
 const authorize = `${issuer}/protocol/openid-connect/auth?**`;
 const exchange = `${issuer}/protocol/openid-connect/token`;
 
@@ -41,7 +41,7 @@ export async function stubWorkspaceSignIn(
     route.fulfill({
       json: {
         issuer,
-        clientId: 'erp4us-workspace',
+        clientId: 'nabs-workspace',
         ...(warehouse ? { stockThresholdWarehouse: warehouse } : {}),
         ...(workspaceArticleSearch ? { workspaceArticleSearch } : {}),
         ...(workspaceIntentFixture ? { workspaceIntentFixture } : {}),

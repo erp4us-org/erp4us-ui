@@ -7,7 +7,7 @@ import {
 } from './support/workspace-preferences';
 import { openArticleTab, searchPage } from './support/workspace-search';
 
-const optIn = { 'X-Erp4us-Classification-Multi-Select': 'true' };
+const optIn = { 'X-Nabs-Classification-Multi-Select': 'true' };
 const classes = '/products/classifications';
 const owner = '/v1/classification';
 
@@ -29,7 +29,7 @@ test('real API: publish and assign multi-select IDs, search exact membership and
   context,
 }) => {
   test.skip(
-    process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
+    process.env.NABS_CLASSIFIED_CATALOG_E2E !== '1',
     'Requires the isolated pinned article lane.',
   );
   test.setTimeout(90_000);
@@ -87,8 +87,8 @@ print(json.dumps({
   const scope = `tenant=${tenant}&organization=${organization}`;
   const headers = (bearer: string, org = organization) => ({
     Authorization: `Bearer ${bearer}`,
-    'X-Erp4us-Tenant': tenant,
-    'X-Erp4us-Organization': org,
+    'X-Nabs-Tenant': tenant,
+    'X-Nabs-Organization': org,
   });
   const suffix = randomUUID().slice(0, 12);
   const name = `Surface treatments ${suffix}`;
@@ -127,7 +127,7 @@ print(json.dumps({
   ]);
   expect(created.status()).toBe(201);
   expect(
-    created.request().headers()['x-erp4us-classification-multi-select'],
+    created.request().headers()['x-nabs-classification-multi-select'],
   ).toBe('true');
   expect(await created.json()).toEqual({ name, constraint });
   const attributePath = new URL(created.url()).pathname;
@@ -197,7 +197,7 @@ print(json.dumps({
   ]);
   expect(published.status()).toBe(201);
   expect(
-    published.request().headers()['x-erp4us-classification-multi-select'],
+    published.request().headers()['x-nabs-classification-multi-select'],
   ).toBe('true');
   const classPath = new URL(published.url()).pathname;
   const classId = classPath.split('/').at(-3);
@@ -257,9 +257,9 @@ print(json.dumps({
     writer.getByRole('button', { name: 'Apply assignment' }).press('Enter'),
   ]);
   expect(saved.status()).toBe(201);
-  expect(
-    saved.request().headers()['x-erp4us-classification-multi-select'],
-  ).toBe('true');
+  expect(saved.request().headers()['x-nabs-classification-multi-select']).toBe(
+    'true',
+  );
   expect(await saved.json()).toEqual(
     assignment(
       1,
@@ -333,9 +333,9 @@ print(json.dumps({
     ['type', 'multi_select'],
     ['value', 'oiled'],
   ]);
-  expect(
-    found.request().headers()['x-erp4us-classification-multi-select'],
-  ).toBe('true');
+  expect(found.request().headers()['x-nabs-classification-multi-select']).toBe(
+    'true',
+  );
   await expect(catalog.getByRole('link')).toHaveCount(1);
   await expect(
     catalog.getByRole('link', { name: new RegExp(`^${target.sku} ·`) }),

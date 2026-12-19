@@ -264,7 +264,7 @@ async function openWorkspace(page: Page, workspaceArticleSearch = false) {
       })
       .click();
   }
-  await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  await page.getByRole('link', { name: 'NABS', exact: true }).click();
   // The access page's header trigger disappears when home takes over search.
   await expect(page.locator('.search-home-input')).toBeVisible();
 }
@@ -301,8 +301,8 @@ async function interceptArticleSearch(
     expect(new URL(request.url()).search).toBe('');
     expect(request.method()).toBe('POST');
     expect(headers['authorization']).toBe('Bearer synthetic-workspace-buyer');
-    expect(headers['x-erp4us-tenant']).toBe(tenant);
-    expect(headers['x-erp4us-organization']).toBe(organization);
+    expect(headers['x-nabs-tenant']).toBe(tenant);
+    expect(headers['x-nabs-organization']).toBe(organization);
     const body = request.postDataJSON();
     expect(body).toEqual({
       query: expect.any(String),
@@ -321,8 +321,8 @@ test('fixture: the model-off Workspace shows owner-ranked typo and prefix result
   await page.route(`**/v1/articles/${motor.id}`, (route) => {
     const request = route.request();
     expect(request.method()).toBe('GET');
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     detailReads++;
     return route.fulfill({ json: motor });
   });
@@ -588,8 +588,8 @@ test('fixture: Extended Search opens by Enter, restores a safe bookmark and keep
     const request = route.request();
     const { query } = request.postDataJSON();
     reads.push(query);
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     expect(new URL(request.url()).search).toBe('');
     if (new URL(request.url()).pathname.endsWith(':catalog'))
       return route.fulfill({ status: 406 });
@@ -665,7 +665,7 @@ test('fixture: the mobile global input opens the scoped article read and clears 
   await page.route('**/v1/articles:find-by-sku**', async (route) => {
     const request = route.request();
     methods.push(request.method());
-    expect(request.headers()['x-erp4us-organization']).toBe(organization);
+    expect(request.headers()['x-nabs-organization']).toBe(organization);
     if (request.method() === 'HEAD') {
       await route.fulfill({ status: 204 });
       return;

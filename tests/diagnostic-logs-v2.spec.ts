@@ -60,7 +60,7 @@ async function open(
     (route) => {
       const query = new URL(route.request().url()).searchParams;
       queries.push(query);
-      expect(route.request().headers()['x-erp4us-tenant']).toBeUndefined();
+      expect(route.request().headers()['x-nabs-tenant']).toBeUndefined();
       return logs(route, query);
     },
   );

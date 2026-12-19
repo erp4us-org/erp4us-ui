@@ -67,8 +67,8 @@ async function open(page: Page, reader = false) {
     const request = route.request();
     const method = request.method();
     const { pathname: path, searchParams } = new URL(request.url());
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
-    if (request.headers()['x-erp4us-organization'] !== organization)
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
+    if (request.headers()['x-nabs-organization'] !== organization)
       return route.fulfill({ status: 403 });
     const body =
       method === 'GET' ? undefined : (request.postDataJSON() as unknown);

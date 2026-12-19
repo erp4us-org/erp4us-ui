@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { openWorkspaceAccess } from './support/workspace-preferences';
 import { expect, test } from '@playwright/test';
 
-const backend = process.env.ERP4US_RECEIPT_TIMING_BACKEND;
+const backend = process.env.NABS_RECEIPT_TIMING_BACKEND;
 
 test('pinned owners: buyer reads confirmed commitments and exact receipt timing through the UI', async ({
   page,
@@ -76,15 +76,15 @@ print(json.dumps({
   await page.route('**/demo-oidc.json', (route) =>
     route.fulfill({
       json: {
-        issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
-        clientId: 'erp4us-workspace',
+        issuer: 'https://127.0.0.1:9443/realms/nabs-preview',
+        clientId: 'nabs-workspace',
         purchaseReceiptTiming: true,
       },
     }),
   );
   // Reload public settings via client navigation, preserving the in-memory
   // bearer and verified session. The sign-in provider itself is not needed.
-  await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  await page.getByRole('link', { name: 'NABS', exact: true }).click();
   await openWorkspaceAccess(page);
   await expect(
     page.getByRole('button', { name: 'Sign in with Keycloak' }),
@@ -125,8 +125,8 @@ print(json.dumps({
     const headers = await response.request().allHeaders();
     // Use a boolean assertion so a failed assertion never prints the bearer.
     expect(headers['authorization'] === `Bearer ${token}`).toBe(true);
-    expect(headers['x-erp4us-tenant']).toBe(tenant);
-    expect(headers['x-erp4us-organization']).toBe(organization);
+    expect(headers['x-nabs-tenant']).toBe(tenant);
+    expect(headers['x-nabs-organization']).toBe(organization);
     await expect(section.getByRole('status')).toContainText(
       'Delivery reliability: Unknown',
     );
@@ -171,8 +171,8 @@ print(json.dumps({
   const denied = await page.request.get(sensorPath, {
     headers: {
       Authorization: `Bearer ${token}`,
-      'X-Erp4us-Tenant': tenant,
-      'X-Erp4us-Organization': foreignOrganization,
+      'X-Nabs-Tenant': tenant,
+      'X-Nabs-Organization': foreignOrganization,
     },
   });
   expect(denied.status()).toBe(403);

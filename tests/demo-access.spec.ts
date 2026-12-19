@@ -24,14 +24,14 @@ for (const scenario of [
   }) => {
     await page.setViewportSize({ width: scenario.width, height: 800 });
     await page.addInitScript((locale) => {
-      localStorage.setItem('erp4us.ui.locale', locale);
-      localStorage.removeItem('erp4us.browser-fixture-access');
+      localStorage.setItem('nabs.ui.locale', locale);
+      localStorage.removeItem('nabs.browser-fixture-access');
     }, scenario.locale);
     await page.route('**/demo-oidc.json', (route) =>
       route.fulfill({
         json: {
-          issuer: 'https://127.0.0.1:9443/realms/erp4us-preview',
-          clientId: 'erp4us-workspace',
+          issuer: 'https://127.0.0.1:9443/realms/nabs-preview',
+          clientId: 'nabs-workspace',
         },
       }),
     );

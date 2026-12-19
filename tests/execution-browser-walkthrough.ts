@@ -34,7 +34,7 @@ function ownerResponse(page: Page, method: 'GET' | 'POST', path: string) {
 }
 
 function ownerOrigin(service: 'INVENTORY' | 'MANUFACTURING' | 'SALES') {
-  const port = process.env[`ERP4US_${service}_PORT`];
+  const port = process.env[`NABS_${service}_PORT`];
   if (!port || !/^[1-9]\d{3,4}$/.test(port) || Number(port) > 65535)
     throw new Error(`The isolated ${service} loopback port is required`);
   return `http://127.0.0.1:${port}`;
@@ -56,8 +56,8 @@ export function executionWalkthrough(
   const frameCompletion = `${ownerOrigin('MANUFACTURING')}${runPath('NM-1100')}/completion`;
   const salesDispatch = `${ownerOrigin('SALES')}${dispatchPath}`;
   const foreignSelectors = [
-    ['X-Erp4us-Tenant', 'a260610d-ebcf-4bb7-b871-9d221ace30a8'],
-    ['X-Erp4us-Organization', '2886c61e-85d8-4688-813a-b59c6641f9f8'],
+    ['X-Nabs-Tenant', 'a260610d-ebcf-4bb7-b871-9d221ace30a8'],
+    ['X-Nabs-Organization', '2886c61e-85d8-4688-813a-b59c6641f9f8'],
   ];
   const salesRow = (page: Page) =>
     page.getByRole('row').filter({ hasText: order });
@@ -82,8 +82,8 @@ export function executionWalkthrough(
         throw new Error('No verified execution session request');
       const headers = {
         Authorization: authorization,
-        'X-Erp4us-Tenant': 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
-        'X-Erp4us-Organization': '3e793fb5-75a7-45f6-8f66-45a58fcec674',
+        'X-Nabs-Tenant': 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
+        'X-Nabs-Organization': '3e793fb5-75a7-45f6-8f66-45a58fcec674',
       };
       await page.getByRole('link', { name: 'Sales', exact: true }).click();
       if (openExecution)
@@ -256,7 +256,7 @@ export function executionWalkthrough(
     });
     const bookmark =
       `/shipment-reviews/${order}/${line}/${dispatchId}` +
-      `?tenant=${headers['X-Erp4us-Tenant']}&organization=${headers['X-Erp4us-Organization']}`;
+      `?tenant=${headers['X-Nabs-Tenant']}&organization=${headers['X-Nabs-Organization']}`;
     await expect(link).toHaveAttribute('href', bookmark);
     const before = await page.request.get(salesDispatch, { headers });
     expect(before.status()).toBe(200);

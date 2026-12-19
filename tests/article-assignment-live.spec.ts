@@ -11,7 +11,7 @@ test('real API: a scoped Workspace steward saves typed nominal values and finds 
   page,
 }, testInfo) => {
   test.skip(
-    process.env.ERP4US_CLASSIFIED_CATALOG_E2E !== '1',
+    process.env.NABS_CLASSIFIED_CATALOG_E2E !== '1',
     'Requires the isolated pinned article lane with its synthetic Workspace steward.',
   );
   const { bearer, tenant, organization, article, classId, comparisons } =
@@ -33,8 +33,8 @@ from smoke import request
 owner = token(subject="synthetic-classification-steward")
 steward = token(subject="synthetic-ui-classification-steward")
 class_id, thread, mass, count, galvanized, coated = [str(uuid4()) for _ in range(6)]
-opt_in = {"X-Erp4us-Classification-Types": "boolean"}
-range_opt_in = {"X-Erp4us-Classification-Constraints": "numeric-range"}
+opt_in = {"X-Nabs-Classification-Types": "boolean"}
+range_opt_in = {"X-Nabs-Classification-Constraints": "numeric-range"}
 exact_mass = "9007199254740993.000001"
 
 def send(path, body, method, bearer, accepted=(201,), headers=None):
@@ -196,8 +196,8 @@ print(json.dumps({
     {
       headers: {
         Authorization: `Bearer ${bearer}`,
-        'X-Erp4us-Tenant': tenant,
-        'X-Erp4us-Organization': organization,
+        'X-Nabs-Tenant': tenant,
+        'X-Nabs-Organization': organization,
       },
     },
   );

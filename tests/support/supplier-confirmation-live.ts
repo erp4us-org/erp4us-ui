@@ -17,8 +17,8 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
     ).trim();
     return {
       Authorization: `Bearer ${token}`,
-      'X-Erp4us-Tenant': 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
-      'X-Erp4us-Organization': '3e793fb5-75a7-45f6-8f66-45a58fcec674',
+      'X-Nabs-Tenant': 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5',
+      'X-Nabs-Organization': '3e793fb5-75a7-45f6-8f66-45a58fcec674',
     };
   };
   const base = `/v1/procurement/proposals/by-plan/${plan}`;
@@ -167,7 +167,7 @@ export async function reviewAndApplySupplierDate(page: Page, plan: string) {
     (await page.request.get(readPath, { headers: department })).status(),
   ).toBe(403);
   const otherScope = headers('synthetic-other-confirmation-buyer');
-  otherScope['X-Erp4us-Organization'] = '8af68084-19d6-4e31-8203-f9f4708b9bee';
+  otherScope['X-Nabs-Organization'] = '8af68084-19d6-4e31-8203-f9f4708b9bee';
   expect(
     (await page.request.get(readPath, { headers: otherScope })).status(),
   ).toBe(404);

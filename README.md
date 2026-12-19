@@ -1,6 +1,6 @@
-# erp4us Workspace
+# NABS Workspace
 
-The Angular workspace for [erp4us](https://github.com/erp4us-org/erp4us). Use the assistant
+The Angular workspace for [NABS (Not Another Business System)](https://github.com/erp4us-org/erp4us). Use the assistant
 to find records, ask questions and prepare actions. You review and confirm changes.
 
 ## Mock-first UI development
@@ -50,6 +50,6 @@ for a working stack with the business services. See the
 [pinned backend compatibility](DEVELOPMENT.md#pinned-backend-integration-transition)
 and the distinction between fixture and live evidence.
 
-See [Using erp4us](https://erp4us.org/docs/using-erp4us/),
+See [Using NABS](https://notbs.org/docs/using-nabs/),
 [Workspace patterns](docs/design/README.md), [HTTPS configuration](docs/workspace-https-runtime.md)
 and [Contributing](CONTRIBUTING.md).

@@ -13,7 +13,7 @@ test('real API: allocate and consume a confirmed Sales line across bins, replay 
   page,
 }, testInfo) => {
   test.skip(
-    process.env.ERP4US_ORDER_ADMISSION_E2E !== '1',
+    process.env.NABS_ORDER_ADMISSION_E2E !== '1',
     'Requires the pinned Sales, Inventory and MongoDB development lane.',
   );
   test.setTimeout(150_000);
@@ -73,8 +73,8 @@ print(json.dumps(dict(code=code, bins=bins, command=command, order=order,
   const bookmark = `/sales/orders/${order.id}/warehouse-allocation/${order.line.id}?tenant=${fixture.tenant}&organization=${fixture.organization}`;
   const headers = {
     Authorization: `Bearer ${fixture.operator}`,
-    'X-Erp4us-Tenant': fixture.tenant,
-    'X-Erp4us-Organization': fixture.organization,
+    'X-Nabs-Tenant': fixture.tenant,
+    'X-Nabs-Organization': fixture.organization,
   };
   const stock = `/v1/inventory/warehouses/${command.warehouse_id}/stock?sku=NM-1000&revision=A`;
 
@@ -181,7 +181,7 @@ print(json.dumps(dict(code=code, bins=bins, command=command, order=order,
       await page.request.get(endpoint, {
         headers: {
           ...headers,
-          'X-Erp4us-Organization': fixture.otherOrganization,
+          'X-Nabs-Organization': fixture.otherOrganization,
         },
       })
     ).status(),
@@ -236,7 +236,7 @@ print(json.dumps(dict(code=code, bins=bins, command=command, order=order,
       await page.request.get(settlementEndpoint, {
         headers: {
           ...headers,
-          'X-Erp4us-Organization': fixture.otherOrganization,
+          'X-Nabs-Organization': fixture.otherOrganization,
         },
       })
     ).status(),

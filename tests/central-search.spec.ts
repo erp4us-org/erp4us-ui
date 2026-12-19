@@ -106,7 +106,7 @@ test('fixture: repeated directory visits and verified records are suggested once
   const saved = () =>
     page.evaluate(() =>
       Object.keys(localStorage)
-        .filter((key) => key.startsWith('erp4us.search.'))
+        .filter((key) => key.startsWith('nabs.search.'))
         .map((key) => localStorage.getItem(key)),
     );
   expect(await saved()).toEqual(['["purchase-orders","purchase-orders"]']);
@@ -127,7 +127,7 @@ test('fixture: stored preferences cannot suggest a denied area or an arbitrary r
   baseURL,
 }) => {
   await page.addInitScript(({ tenant_id, organization_id }) => {
-    const key = `erp4us.search.areas.${tenant_id}.${organization_id}.b068aac8-d2e9-4eba-bd35-d0fbadc70d34`;
+    const key = `nabs.search.areas.${tenant_id}.${organization_id}.b068aac8-d2e9-4eba-bd35-d0fbadc70d34`;
     localStorage.setItem(
       key,
       JSON.stringify([
@@ -261,7 +261,7 @@ test('fixture: searching warehouses by name from the header keeps the scoped lin
   await expect(input).toHaveValue('main');
   await expect(input).toBeFocused();
   await closeWorkspaceSearch(page);
-  await page.getByRole('link', { name: 'erp4us', exact: true }).click();
+  await page.getByRole('link', { name: 'NABS', exact: true }).click();
   await expect(page.locator('.search-home-input')).toBeVisible();
   await openWorkspaceSearch(page);
   await expect(frequent).toHaveCount(0);

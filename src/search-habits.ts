@@ -66,7 +66,7 @@ export class SearchHabits {
     const grant = this.api.grant();
     const actor = this.api.actorId();
     return grant && actor
-      ? `erp4us.search.areas.${grant.tenant_id}.${grant.organization_id}.${actor}`
+      ? `nabs.search.areas.${grant.tenant_id}.${grant.organization_id}.${actor}`
       : null;
   });
   private readonly visits = linkedSignal({

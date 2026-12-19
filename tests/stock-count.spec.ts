@@ -49,7 +49,7 @@ async function serve(page: Page, fixture: Fixture) {
   await page.route('**/v1/inventory/warehouses/**', async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
-    expect(request.headers()['x-erp4us-tenant']).toBe(tenant);
+    expect(request.headers()['x-nabs-tenant']).toBe(tenant);
     switch (url.pathname) {
       case detail:
         return route.fulfill({

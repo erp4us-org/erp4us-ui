@@ -14,7 +14,7 @@ import { openWorkspaceSearch } from './support/workspace-search';
 import { fulfillFromServer } from './support/static-proxy';
 
 const origin = 'http://127.0.0.1:14200';
-const issuer = 'https://127.0.0.1:19443/realms/erp4us-execution';
+const issuer = 'https://127.0.0.1:19443/realms/nabs-execution';
 const id = (n: number) => `18500000-0000-4000-8000-00000000000${n}`;
 const [order, line, dispatch, posting, otherOrg, foreign, customer] = [
   1, 2, 3, 4, 5, 6, 7,
@@ -130,7 +130,7 @@ async function shipmentFixture(
   // The execution origin opts in to browser fixtures like the default one,
   // keeping the signed-out views these links are checked against.
   await page.addInitScript(() =>
-    localStorage.setItem('erp4us.browser-fixture-access', 'enabled'),
+    localStorage.setItem('nabs.browser-fixture-access', 'enabled'),
   );
   const fixture: {
     status: number;
@@ -153,7 +153,7 @@ async function shipmentFixture(
       return route.fulfill({
         json: {
           issuer,
-          clientId: 'erp4us-workspace',
+          clientId: 'nabs-workspace',
           executionPreview: fixture.executionPreview,
         },
       });
@@ -181,8 +181,8 @@ async function shipmentFixture(
       reads.push(pathname);
       const headers = request.headers();
       expect(headers.authorization).toBe('Bearer synthetic-dispatch-reader');
-      expect(headers['x-erp4us-tenant']).toBe(selectedScope.tenant_id);
-      expect(headers['x-erp4us-organization']).toBe(
+      expect(headers['x-nabs-tenant']).toBe(selectedScope.tenant_id);
+      expect(headers['x-nabs-organization']).toBe(
         selectedScope.organization_id,
       );
       expect(search).toBe('');
