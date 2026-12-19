@@ -42,6 +42,8 @@ export interface TimelineAttachment {
   readonly mediaType: string;
   /** Same-origin API path; read with the reader's own token. */
   readonly href?: string;
+  /** A Documents document: its current version downloads through a grant. */
+  readonly documentId?: string;
 }
 
 export interface TimelineEntry {
@@ -80,6 +82,12 @@ export interface StageReason extends OwnerText {
   readonly record?: RecordRef;
 }
 
+/** What to do next, as the owner derived it (a hint; nothing is done). */
+export interface NextStep extends OwnerText {
+  /** The record the step is about, when there is one. */
+  readonly record?: RecordRef;
+}
+
 export interface RecordStage {
   readonly record: RecordRef;
   readonly title: string;
@@ -91,6 +99,7 @@ export interface RecordStage {
   readonly assignee?: { readonly id?: string; readonly name?: string };
   readonly progress?: { readonly done: number; readonly total: number };
   readonly file: string;
+  readonly nextStep?: NextStep;
 }
 
 export interface Board {
@@ -204,6 +213,9 @@ function decodeEntry(value: unknown): TimelineEntry | null {
           name: item['name'],
           mediaType: item['media_type'],
           ...(apiPath(item['href']) ? { href: item['href'] } : {}),
+          ...(uuid(item['document_id'])
+            ? { documentId: item['document_id'].toLowerCase() }
+            : {}),
         }
       : null,
   );
@@ -292,6 +304,12 @@ export function decodeRecordStage(value: unknown): RecordStage | null {
   if (value['due'] !== undefined && !isoDate(value['due'])) return null;
   const subtitle = optional(value['subtitle'], 300);
   const assignee = person(value['assignee']);
+  // A next step that does not read is left out; the card still shows.
+  const next = decodeOwnerText(value['next_step']);
+  const about =
+    next && object(value['next_step'])
+      ? decodeRecordRef(value['next_step']['record'])
+      : null;
   return {
     record,
     title: value['title'],
@@ -313,6 +331,9 @@ export function decodeRecordStage(value: unknown): RecordStage | null {
         }
       : {}),
     file: value['file'],
+    ...(next
+      ? { nextStep: { ...next, ...(about ? { record: about } : {}) } }
+      : {}),
   };
 }
 

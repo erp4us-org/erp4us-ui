@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
+import { recordTitle, recordVariant } from '../src/record-texts';
+import { setWorkspaceLanguage } from './support/workspace-preferences';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
 // The generic board and record file with the customer order adapter
@@ -53,6 +56,17 @@ const blocked = {
   due: '2027-01-05',
   progress: { done: 8, total: 12 },
   file: `/v1/sales/orders/${orderId}/file`,
+  next_step: {
+    key: 'sales-order.next.expedite-purchase-order',
+    params: {
+      purchase_order: 'PO-00000007',
+      supplier: 'Synthetic Parts',
+      supply_date: '2027-01-10',
+      due_date: '2027-01-05',
+    },
+    text: 'Ask Synthetic Parts to deliver PO-00000007 by 2027-01-05 instead of 2027-01-10, or agree a later delivery date with the customer',
+    record: purchase,
+  },
 };
 const fine = {
   record: { kind: 'sales-order', id: otherId, number: 'SO-00000013' },
@@ -233,8 +247,9 @@ test('fixture: the order board shows the owner columns and opens the order file'
     'Some parts could not be read (documents)',
   );
   await expect(main).toContainText(
-    'Purchase order PO-00000007 arrives on 01/10/2027 – after the delivery date 01/05/2027',
+    'Purchase order PO-00000007 arrives on 01/10/2027, after the delivery date 01/05/2027.',
   );
+  await expect(main).toContainText('1 part is neither in stock nor ordered.');
   await expect(
     main.getByRole('link', { name: 'PO-00000007' }).first(),
   ).toBeVisible();
@@ -245,7 +260,252 @@ test('fixture: the order board shows the owner columns and opens the order file'
   await main.getByRole('tab', { name: /Documents/ }).click();
   await expect(main.getByRole('tabpanel')).toContainText('SO-00000012.pdf');
 
+  // Colours are read once transitions (a tab switch) have finished.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map(({ finished }) => finished)),
+  );
   const audit = await new AxeBuilder({ page }).include('main').analyze();
   expect(audit.violations).toEqual([]);
+  expect(unexpected).toEqual([]);
+});
+
+const documentId = '4f5a6b7c-8d9e-4f0a-9b1c-2d3e4f5a6b7c';
+const receiptId = '3e4f5a6b-7c8d-4e9f-8a0b-1c2d3e4f5a6b';
+const grantId = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d';
+const signedPdf = Buffer.from('%PDF-1.4\n% synthetic signed order\n%%EOF\n');
+const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+const linkedFile = {
+  ...file,
+  entries: [
+    {
+      id: `goods-receipt:${receiptId}:received`,
+      at: '2026-12-16T14:05:00Z',
+      record: { kind: 'goods-receipt', id: receiptId },
+      source: 'user',
+      actor: {
+        id: '7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d',
+        name: 'Sam Example',
+      },
+      title: {
+        key: 'goods-receipt.received',
+        params: {
+          purchase_order: 'PO-00000007',
+          lines: '4 x BRG-6204',
+          complete: 'false',
+          reserved: '4',
+        },
+        text: 'Goods received for PO-00000007: 4 x BRG-6204 (partly)',
+      },
+      refs: [purchase, { kind: 'sales-order', id: orderId }],
+      attachments: [],
+      severity: 'info',
+    },
+    {
+      id: `document:${documentId}:linked`,
+      at: '2026-12-15T09:00:00Z',
+      record: { kind: 'document', id: documentId },
+      source: 'document',
+      actor: { id: '3f6c1a2b-7d8e-4f90-a1b2-c3d4e5f6a7b8' },
+      title: {
+        key: 'document.linked',
+        params: {
+          title: 'Signed order',
+          file_name: 'signed-order.pdf',
+          version: '1',
+        },
+        text: 'Document added: Signed order',
+      },
+      refs: [order],
+      attachments: [
+        {
+          name: 'signed-order.pdf',
+          media_type: 'application/pdf',
+          document_id: documentId,
+        },
+      ],
+      severity: 'info',
+    },
+  ],
+  incomplete: [],
+};
+const signedDocument = {
+  document_id: documentId,
+  title: 'Signed order',
+  description: null,
+  category: null,
+  revision: 1,
+  current: {
+    version: 1,
+    file_name: 'signed-order.pdf',
+    media_type: 'application/pdf',
+    size_bytes: signedPdf.length,
+  },
+  references: [
+    { kind: 'sales-order', id: orderId, linked_at: '2026-12-15T09:00:00Z' },
+  ],
+  created_at: '2026-12-15T09:00:00Z',
+  updated_at: '2026-12-15T09:00:00Z',
+};
+
+test('texts: reasons and next steps read in whole sentences, singular and plural', () => {
+  const missing = (parts: string) => ({
+    key: 'sales-order.reason.missing-parts',
+    params: { parts },
+    text: `${parts} parts are neither in stock nor ordered`,
+  });
+  expect(recordTitle('de', missing('1'))).toBe(
+    '1 Teil ist weder am Lager noch bestellt.',
+  );
+  expect(recordTitle('de', missing('3'))).toBe(
+    '3 Teile sind weder am Lager noch bestellt.',
+  );
+  expect(
+    recordTitle('de', {
+      key: 'sales-order.reason.late',
+      params: { due_date: '2027-01-05' },
+      text: 'Delivery date 2027-01-05 has passed',
+    }),
+  ).toBe('Der Liefertermin 05.01. ist überschritten.');
+  expect(recordTitle('en', missing('1'))).toBe(
+    '1 part is neither in stock nor ordered.',
+  );
+  // A count that does not read falls back to the owner's text.
+  expect(recordTitle('en', missing('some'))).toBe(
+    'some parts are neither in stock nor ordered',
+  );
+  const part = (more: string) => ({
+    key: 'sales-order.next.order-part',
+    params: { sku: 'BRG-6204', missing: '4', more_parts: more },
+    text: 'Order 4 x BRG-6204',
+  });
+  expect(recordTitle('de', part('0'))).toBe(
+    '4 × BRG-6204 bestellen: weder reserviert noch bestellt. Bestellung aus dem Bestellvorschlag anlegen.',
+  );
+  expect(recordTitle('de', part('1'))).toMatch(/ 1 weiteres Teil fehlt\.$/);
+  expect(recordTitle('en', part('2'))).toMatch(/ 2 more parts are missing\.$/);
+  // Without a supplier name the step still reads.
+  expect(
+    recordTitle('de', {
+      key: 'sales-order.next.chase-purchase-order',
+      params: {
+        purchase_order: 'PO-00000007',
+        supplier: '',
+        supply_date: '2027-01-10',
+      },
+      text: 'Ask when PO-00000007 arrives',
+    }),
+  ).toBe(
+    'Bei dem Lieferanten nachfragen, wann PO-00000007 kommt; sie war am 10.01. fällig.',
+  );
+  const receipt = {
+    key: 'goods-receipt.received',
+    params: {
+      purchase_order: 'PO-00000007',
+      lines: '4 x BRG-6204',
+      complete: 'true',
+    },
+    text: 'Goods received for PO-00000007: 4 x BRG-6204',
+  };
+  expect(recordTitle('de', receipt)).toBe('Wareneingang zu PO-00000007');
+  expect(recordVariant('de', receipt, 'detail')).toBe('4 x BRG-6204');
+  expect(
+    recordTitle('de', {
+      ...receipt,
+      params: { ...receipt.params, complete: 'false' },
+    }),
+  ).toBe('Wareneingang zu PO-00000007 (Teillieferung)');
+});
+
+test('fixture: the order file shows the next step, goods receipts and linked documents', async ({
+  page,
+  baseURL,
+}) => {
+  const requests: string[] = [];
+  const unexpected = await openFixtureWorkspace(
+    page,
+    baseURL,
+    ['sales.order.read', 'documents.document.read', 'documents.version.read'],
+    (route, url) => {
+      const key = `${route.request().method()} ${url.pathname}`;
+      requests.push(key);
+      const root = '/v1/documents';
+      if (key === `GET /v1/sales/stage/sales-order/${orderId}`)
+        return route.fulfill({
+          json: { stages, item: blocked, incomplete: [] },
+        });
+      if (key === `GET /v1/sales/orders/${orderId}/file`)
+        return route.fulfill({ json: linkedFile });
+      if (key === 'GET /v1/sales/order-directory')
+        return route.fulfill({ json: { items: [], next_after: null } });
+      if (key === `GET ${root}/${documentId}`)
+        return route.fulfill({ json: signedDocument });
+      if (key === `GET ${root}/${documentId}/versions/1`)
+        return route.fulfill({
+          json: {
+            ...signedDocument.current,
+            document_id: documentId,
+            sha256: sha(signedPdf),
+            released_at: '2026-12-15T09:00:00Z',
+            released_by: '3f6c1a2b-7d8e-4f90-a1b2-c3d4e5f6a7b8',
+          },
+        });
+      if (key === `POST ${root}/${documentId}/versions/1/download-grants`)
+        return route.fulfill({
+          status: 201,
+          json: {
+            grant: 'b'.repeat(64),
+            expires_at: '2026-12-16T10:00:00Z',
+            redeem_path: `${root}/downloads/${grantId}`,
+          },
+        });
+      if (key === `POST ${root}/downloads/${grantId}`)
+        return route.fulfill({
+          body: signedPdf,
+          headers: { 'X-Document-Sha256': sha(signedPdf) },
+        });
+      return undefined;
+    },
+  );
+  await setWorkspaceLanguage(page, 'de');
+  await visit(page, `/sales/orders/${orderId}/file`);
+  const main = page.getByRole('main');
+  const hint = main.locator('section.hint');
+  await expect(hint).toContainText('1 Teil ist weder am Lager noch bestellt.');
+  // Sales' next step replaces the fixed one and links to its record.
+  await expect(hint).toContainText(
+    'Bei Synthetic Parts Lieferung von PO-00000007 bis 05.01. statt 10.01. anfragen oder mit dem Kunden einen späteren Liefertermin vereinbaren.',
+  );
+  await expect(hint).not.toContainText('Frühere Lieferung');
+  await expect(
+    hint.getByRole('link', { name: 'Bestellung PO-00000007' }),
+  ).toBeVisible();
+
+  const timeline = main.getByRole('tabpanel');
+  await expect(timeline).toContainText(
+    'Wareneingang zu PO-00000007 (Teillieferung)',
+  );
+  await expect(timeline).toContainText('4 x BRG-6204, davon 4 reserviert');
+  await expect(timeline).toContainText('Dokument hinzugefügt: Signed order');
+
+  // Colours are read once transitions (a tab switch) have finished.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map(({ finished }) => finished)),
+  );
+  const audit = await new AxeBuilder({ page }).include('main').analyze();
+  expect(audit.violations).toEqual([]);
+
+  const download = page.waitForEvent('download');
+  await timeline.getByRole('button', { name: /signed-order\.pdf/ }).click();
+  expect((await download).suggestedFilename()).toBe('signed-order.pdf');
+  expect(requests).toContain(
+    `POST /v1/documents/${documentId}/versions/1/download-grants`,
+  );
+  await main.getByRole('tab', { name: /Dokumente/ }).click();
+  await expect(
+    main
+      .getByRole('tabpanel')
+      .getByRole('button', { name: 'signed-order.pdf' }),
+  ).toBeVisible();
+
   expect(unexpected).toEqual([]);
 });

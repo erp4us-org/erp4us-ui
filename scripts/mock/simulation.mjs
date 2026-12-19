@@ -407,6 +407,17 @@ function initialScenario(mode) {
     plate.revision = endPlateHistory[0].article_revision;
     history.set(plate.id, endPlateHistory);
   }
+  const tasks = createTaskScenario({
+    shared: mode === 'shared-area',
+    me: { id: session.actor_id, name: session.display_name },
+    colleagues: [
+      { id: '2f9d4c6a-8b1e-4d3f-a5c7-9e0b1d2f3a4c', name: 'Jonas Weber' },
+      { id: '8c3e1f5b-6d2a-4b9e-8f7c-1a2b3c4d5e6f', name: 'Mira Okafor' },
+    ],
+  });
+  const orderBoard = createOrderBoardScenario((record) =>
+    tasks.assignee(record),
+  );
   const documents = newDocumentsScenario(
     `${tenant}/${organization}`,
     session.actor_id,
@@ -418,6 +429,7 @@ function initialScenario(mode) {
       supplierCode: purchaseOrder.order.supplier.code,
     },
     session.display_name,
+    orderBoard.documents,
   );
   const articleVersions = createArticleVersionScenario(
     articles,
@@ -442,14 +454,6 @@ function initialScenario(mode) {
   const motor = articles.find((item) => item.sku === 'NM-MOTOR-48');
   const motorVersion =
     mode === 'article-versions' ? articleVersions.ordered(motor.id) : null;
-  const tasks = createTaskScenario({
-    shared: mode === 'shared-area',
-    me: { id: session.actor_id, name: session.display_name },
-    colleagues: [
-      { id: '2f9d4c6a-8b1e-4d3f-a5c7-9e0b1d2f3a4c', name: 'Jonas Weber' },
-      { id: '8c3e1f5b-6d2a-4b9e-8f7c-1a2b3c4d5e6f', name: 'Mira Okafor' },
-    ],
-  });
   return {
     mode,
     catalog,
@@ -524,7 +528,7 @@ function initialScenario(mode) {
       session.display_name,
     ),
     tasks,
-    orderBoard: createOrderBoardScenario((record) => tasks.assignee(record)),
+    orderBoard,
     quotations: createQuotationScenario(
       session.actor_id,
       customer,
@@ -1191,6 +1195,9 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
                     activeScenario.invoices.entry.order.id,
                     activeScenario.serialShipping.entry.order.id,
                     activeScenario.fulfilledOrder.entry.order.id,
+                    ...activeScenario.orderBoard.entries.map(
+                      ({ order }) => order.id,
+                    ),
                   ],
             read: ['sales.order.read'],
             attach: ['sales.order.read', 'sales.order.draft.create'],

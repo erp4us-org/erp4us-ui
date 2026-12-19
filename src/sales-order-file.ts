@@ -14,6 +14,12 @@ import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { ActionIcon } from './action-icon';
 import { ArticleApi, isArticleId, salesOrderRead } from './article-api';
+import {
+  documentGrants,
+  readDocument,
+  readDocumentVersion,
+} from './documents-api';
+import { documentFailure, DocumentsContext } from './documents-context';
 import { mailRecordLabel } from './mail-work-links';
 import type { Message } from './messages';
 import { openPdfBlob, readOwnerPdf } from './owner-pdf';
@@ -31,6 +37,7 @@ import {
   type FileFact,
   type FileHint,
   type FileLink,
+  type FileNextStep,
   type FileTab,
 } from './record-file';
 import {
@@ -104,6 +111,7 @@ type Part<T> = 'busy' | 'denied' | 'missing' | 'conflict' | 'failed' | T;
         [facts]="facts()"
         [factsTitle]="t()('salesOrderFileFacts')"
         [hints]="hints()"
+        [next]="next()"
         [tabs]="tabs()"
         (attachment)="open($event)"
       >
@@ -173,6 +181,7 @@ type Part<T> = 'busy' | 'denied' | 'missing' | 'conflict' | 'failed' | T;
 })
 export class SalesOrderFile {
   private readonly api = inject(ArticleApi);
+  private readonly documents = inject(DocumentsContext);
   private readonly preferences = inject(Preferences);
   protected readonly t = this.preferences.t;
   protected readonly format = inject(Values).format;
@@ -436,6 +445,25 @@ export class SalesOrderFile {
         };
       });
   });
+  /** Sales' next step; without it the hint card keeps the reasons' steps. */
+  protected readonly next = computed((): FileNextStep | undefined => {
+    const step = this.item()?.nextStep;
+    if (!step) return undefined;
+    const about = step.record;
+    const link = about ? salesRecordRoute(this.scopeQuery())(about) : null;
+    return {
+      text: recordTitle(this.locale(), step),
+      ...(about && link
+        ? {
+            label: mailRecordLabel(this.t(), {
+              kind: about.kind,
+              number: about.number ?? null,
+            }),
+            ...link,
+          }
+        : {}),
+    };
+  });
   protected readonly tabs = computed((): FileTab[] => {
     const template = this.linesTemplate();
     const order = this.saved();
@@ -455,10 +483,17 @@ export class SalesOrderFile {
     this.attempt.update((value) => value + 1);
   }
 
-  /** Files open through their owner with the reader's own token. */
+  /**
+   * Files open through their owner with the reader's own token; a linked
+   * document is saved from its current version through a download grant.
+   */
   protected open(file: TimelineAttachment) {
-    if (!file.href) return;
     this.pdfProblem.set(null);
+    if (file.documentId) {
+      void this.download(file.documentId);
+      return;
+    }
+    if (!file.href) return;
     void readOwnerPdf(
       file.href,
       this.api.requestHeaders(),
@@ -467,5 +502,27 @@ export class SalesOrderFile {
       if (result.kind === 'ready') openPdfBlob(result.pdf);
       else this.pdfProblem.set('recordAttachmentFailed');
     });
+  }
+
+  private async download(documentId: string) {
+    if (!this.documents.can(documentGrants.read, documentGrants.download)) {
+      this.pdfProblem.set('documentsDenied');
+      return;
+    }
+    const signal = AbortSignal.timeout(60000);
+    const headers = this.documents.headers();
+    const document = await readDocument(documentId, headers, signal);
+    const version = document.ok
+      ? await readDocumentVersion(
+          documentId,
+          document.value.current.version,
+          headers,
+          signal,
+        )
+      : document;
+    const failure = version.ok
+      ? await this.documents.save(version.value, signal)
+      : documentFailure(version.status);
+    if (failure) this.pdfProblem.set(failure);
   }
 }

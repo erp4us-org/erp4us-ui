@@ -3,8 +3,9 @@ import { syntheticPdf } from './quotations.mjs';
 // The order flow board and order files (erp4us#821, erp4us-ui#520) for a
 // company with its own production: twelve customer orders across the
 // stages Sales reports, two at risk and one blocked, with merged timelines
-// from Sales, Procurement and mail. Dates follow today. Names, addresses
-// and numbers are synthetic.
+// from Sales, Procurement, Inventory (goods receipts) and Documents (mail and
+// linked documents), and the next step Sales suggests (erp4us#835). Dates
+// follow today. Names, addresses and numbers are synthetic.
 const id = (number) =>
   `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
 const eur = (amount) => ({ amount, currency: 'EUR' });
@@ -246,6 +247,11 @@ export function createOrderBoardScenario(assignee = () => undefined) {
       record: motorOrder,
     },
   ];
+  blocked.item.next_step = {
+    key: 'sales-order.next.order-part',
+    params: { sku: 'NM-ES-12', missing: '2', more_parts: '0' },
+    text: 'Order 2 x NM-ES-12: nobody reserved or ordered it yet; create the purchase order from the purchase proposal',
+  };
   const atRisk = byNumber('SO-00000144');
   const valveOrder = ref('order-purchase-order', id(52404), 'PO-00000073');
   atRisk.item.severity = 'at_risk';
@@ -262,6 +268,17 @@ export function createOrderBoardScenario(assignee = () => undefined) {
       record: valveOrder,
     },
   ];
+  atRisk.item.next_step = {
+    key: 'sales-order.next.expedite-purchase-order',
+    params: {
+      purchase_order: valveOrder.number,
+      supplier: 'Vellmar Pneumatik',
+      supply_date: date(10),
+      due_date: date(8),
+    },
+    text: `Ask Vellmar Pneumatik to deliver ${valveOrder.number} by ${date(8)} instead of ${date(10)}, or agree a later delivery date with the customer`,
+    record: valveOrder,
+  };
   const late = byNumber('SO-00000147');
   late.item.severity = 'at_risk';
   late.item.reasons = [
@@ -272,6 +289,25 @@ export function createOrderBoardScenario(assignee = () => undefined) {
       text: `Delivery date ${date(-1)} has passed`,
     },
   ];
+  late.item.next_step = {
+    key: 'sales-order.next.agree-date',
+    params: { due_date: date(-1) },
+    text: `Agree a new delivery date with the customer; ${date(-1)} has passed`,
+  };
+  // The stage's own step where nothing is pressing, as Sales derives it.
+  const stageSteps = {
+    received: ['confirm', 'Confirm the order'],
+    shipment: ['ship', 'Ship the order: every part is there'],
+  };
+  for (const { item } of orders) {
+    const step = stageSteps[item.stage];
+    if (step && !item.next_step)
+      item.next_step = {
+        key: `sales-order.next.${step[0]}`,
+        params: {},
+        text: step[1],
+      };
+  }
 
   const mail = (n) => id(52500 + n);
   const files = new Map();
@@ -356,7 +392,50 @@ export function createOrderBoardScenario(assignee = () => undefined) {
   const poMail = ref('mail', mail(91));
   const confirmationMail = ref('mail', mail(92));
   const customerMail = 'einkauf@muehlgrund.example';
+  const receipt = ref('goods-receipt', id(52405));
+  const signed = ref('document', id(52406));
+  const specification = ref('document', id(52407));
+  const documentEntry = (document, fact, at, key, params, text, actor) =>
+    entry(document, fact, at, 'document', key, params, text, {
+      actor,
+      refs: [blocked.record],
+      attachments: [
+        {
+          name: params.file_name,
+          media_type: 'application/pdf',
+          document_id: document.id,
+        },
+      ],
+    });
   file.entries = [
+    entry(
+      receipt,
+      'received',
+      day(0, '11:20'),
+      'user',
+      'goods-receipt.received',
+      {
+        purchase_order: sensorOrder.number,
+        lines: '4 x NM-SENSOR-PX',
+        complete: 'true',
+        reserved: '4',
+      },
+      `Goods received for ${sensorOrder.number}: 4 x NM-SENSOR-PX`,
+      { actor: people.ravi, refs: [sensorOrder, blocked.record] },
+    ),
+    documentEntry(
+      specification,
+      'version:2',
+      day(-1, '15:45'),
+      'document.revised',
+      {
+        title: 'Technische Spezifikation LA-800',
+        file_name: 'spezifikation-la-800-v2.pdf',
+        version: '2',
+      },
+      'Document revised: Technische Spezifikation LA-800 (version 2)',
+      people.jonas,
+    ),
     entry(
       motorOrder,
       'confirmed',
@@ -509,6 +588,32 @@ export function createOrderBoardScenario(assignee = () => undefined) {
       `Order created from quotation ${quotation.number}`,
       { actor: people.jonas, refs: [quotation] },
     ),
+    documentEntry(
+      signed,
+      'linked',
+      day(-3, '09:30'),
+      'document.linked',
+      {
+        title: 'Unterschriebene Bestellung',
+        file_name: 'bestellung-4471-unterschrieben.pdf',
+        version: '1',
+      },
+      'Document added: Unterschriebene Bestellung',
+      { id: people.jonas.id },
+    ),
+    documentEntry(
+      specification,
+      'linked',
+      day(-3, '09:32'),
+      'document.linked',
+      {
+        title: 'Technische Spezifikation LA-800',
+        file_name: 'spezifikation-la-800-v2.pdf',
+        version: '2',
+      },
+      'Document added: Technische Spezifikation LA-800',
+      { id: people.jonas.id },
+    ),
     entry(
       ref('mail', mail(93)),
       'received',
@@ -580,6 +685,55 @@ export function createOrderBoardScenario(assignee = () => undefined) {
       state: 'confirmed',
       timeline: `/v1/procurement/timeline/order-purchase-order/${sensorOrder.id}`,
     },
+    {
+      record: receipt,
+      timeline: `/v1/inventory/timeline/goods-receipt/${receipt.id}`,
+    },
+  ];
+  // The documents behind the document entries, served by the Documents mock.
+  const pdfFile = (name, title, at, by) => [
+    name,
+    syntheticPdf([`${title} (synthetic)`, blocked.number]),
+    at,
+    by,
+  ];
+  const linkedDocuments = [
+    {
+      id: signed.id,
+      title: 'Unterschriebene Bestellung',
+      category: 'correspondence',
+      mediaType: 'application/pdf',
+      refs: [{ kind: 'sales-order', id: blocked.order.id }],
+      versions: [
+        pdfFile(
+          'bestellung-4471-unterschrieben.pdf',
+          'Unterschriebene Bestellung',
+          day(-3, '09:30'),
+          people.jonas,
+        ),
+      ],
+    },
+    {
+      id: specification.id,
+      title: 'Technische Spezifikation LA-800',
+      category: 'data-sheet',
+      mediaType: 'application/pdf',
+      refs: [{ kind: 'sales-order', id: blocked.order.id }],
+      versions: [
+        pdfFile(
+          'spezifikation-la-800-v1.pdf',
+          'Technische Spezifikation LA-800, Version 1',
+          day(-3, '09:32'),
+          people.jonas,
+        ),
+        pdfFile(
+          'spezifikation-la-800-v2.pdf',
+          'Technische Spezifikation LA-800, Version 2',
+          day(-1, '15:45'),
+          people.jonas,
+        ),
+      ],
+    },
   ];
   const valveFile = files.get(atRisk.order.id);
   valveFile.entries.unshift(
@@ -639,7 +793,8 @@ export function createOrderBoardScenario(assignee = () => undefined) {
   for (const { entries } of files.values())
     for (const { attachments, title } of entries)
       for (const attachment of attachments)
-        pdfs.set(attachment.href, [attachment.name, title.text]);
+        if (attachment.href)
+          pdfs.set(attachment.href, [attachment.name, title.text]);
 
   const board = (query) => {
     const dueTo = query.get('due_to');
@@ -677,6 +832,8 @@ export function createOrderBoardScenario(assignee = () => undefined) {
       order_number: number,
       order,
     })),
+    /** Documents linked to the orders, for the Documents owner. */
+    documents: linkedDocuments,
     handle(path, query) {
       if (path === '/v1/sales/board/sales-order')
         return { status: 200, json: board(query) };

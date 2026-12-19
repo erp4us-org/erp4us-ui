@@ -45,6 +45,15 @@ export interface FileHint {
   readonly next?: string;
 }
 
+/** The owner's next step, with the record it is about where that opens. */
+export interface FileNextStep {
+  readonly text: string;
+  /** The record's number or kind. */
+  readonly label?: string;
+  readonly route?: readonly string[];
+  readonly queryParams?: Params;
+}
+
 export interface FileTab {
   readonly id: string;
   readonly label: string;
@@ -166,11 +175,17 @@ const initials = (name: string) =>
       >
         <div hlmTabs tab="timeline" class="gap-4">
           <div hlmTabsList variant="line" class="w-full justify-start border-b">
-            <button hlmTabsTrigger="timeline" class="flex-none px-3">
+            <button
+              hlmTabsTrigger="timeline"
+              class="flex-none px-3 text-muted-foreground"
+            >
               {{ t()('recordTimeline') }}
             </button>
             @for (tab of tabs(); track tab.id) {
-              <button [hlmTabsTrigger]="tab.id" class="flex-none gap-2 px-3">
+              <button
+                [hlmTabsTrigger]="tab.id"
+                class="flex-none gap-2 px-3 text-muted-foreground"
+              >
                 {{ tab.label }}
                 @if (tab.count !== undefined) {
                   <span hlmBadge variant="secondary" class="tabular-nums">{{
@@ -179,7 +194,10 @@ const initials = (name: string) =>
                 }
               </button>
             }
-            <button hlmTabsTrigger="documents" class="flex-none gap-2 px-3">
+            <button
+              hlmTabsTrigger="documents"
+              class="flex-none gap-2 px-3 text-muted-foreground"
+            >
               {{ t()('recordDocuments') }}
               <span hlmBadge variant="secondary" class="tabular-nums">{{
                 documents().length
@@ -210,7 +228,7 @@ const initials = (name: string) =>
               <ul class="m-0 grid list-none gap-2 p-0">
                 @for (file of documents(); track $index) {
                   <li class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    @if (file.href) {
+                    @if (file.href || file.documentId) {
                       <button
                         type="button"
                         class="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-medium text-primary underline-offset-4 hover:underline"
@@ -312,12 +330,38 @@ const initials = (name: string) =>
               <h3 class="mt-3 mb-1 text-sm font-semibold">
                 {{ t()('recordNextStep') }}
               </h3>
-              @for (step of nextSteps(); track $index) {
-                <p class="m-0">{{ step }}</p>
-              }
+              <ng-container *ngTemplateOutlet="steps" />
             }
           </section>
+        } @else if (next(); as step) {
+          <section
+            class="rounded-lg border bg-card p-4 text-card-foreground"
+            [attr.aria-labelledby]="ids + 'next'"
+          >
+            <h2 class="mt-0 mb-2 text-base font-semibold" [id]="ids + 'next'">
+              {{ t()('recordNextStep') }}
+            </h2>
+            <ng-container *ngTemplateOutlet="steps" />
+          </section>
         }
+        <ng-template #steps>
+          @if (next(); as step) {
+            <p class="m-0">{{ step.text }}</p>
+            @if (step.route) {
+              <a
+                class="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold"
+                [routerLink]="step.route"
+                [queryParams]="step.queryParams"
+                >{{ step.label }}
+                <svg lucideArrowUpRight class="size-4" aria-hidden="true"></svg
+              ></a>
+            }
+          } @else {
+            @for (step of nextSteps(); track $index) {
+              <p class="m-0">{{ step }}</p>
+            }
+          }
+        </ng-template>
         <ng-content select="[facts]" />
       </aside>
     </div>
@@ -392,6 +436,8 @@ export class RecordFile {
   readonly factsTitle = input<string>();
   /** Most severe first. */
   readonly hints = input<readonly FileHint[]>([]);
+  /** The owner's next step; without it the hints' own steps show. */
+  readonly next = input<FileNextStep>();
   /** The area's own tabs, between the timeline and the files. */
   readonly tabs = input<readonly FileTab[]>([]);
   readonly attachment = output<TimelineAttachment>();
@@ -404,13 +450,18 @@ export class RecordFile {
       item.attachments.map((file) => ({ ...file, entry: item.title })),
     ),
   );
-  protected readonly nextSteps = computed(() => [
-    ...new Set(
-      this.hints()
-        .map((hint) => hint.next)
-        .filter((next): next is string => !!next),
-    ),
-  ]);
+  protected readonly nextSteps = computed(() => {
+    const next = this.next();
+    return next
+      ? [next.text]
+      : [
+          ...new Set(
+            this.hints()
+              .map((hint) => hint.next)
+              .filter((step): step is string => !!step),
+          ),
+        ];
+  });
   protected readonly incompleteText = computed(() =>
     this.t()('recordIncomplete').replace(
       '{parts}',
