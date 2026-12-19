@@ -119,7 +119,7 @@ function isMoney(value: unknown): value is string {
   return typeof value === 'string' && /^(?:0|[1-9]\d{0,9})\.\d{2}$/.test(value);
 }
 
-/** EUR money as Sales reports it: two-decimal text before erp4us#648, a
+/** EUR money as Sales reports it: two-decimal text before core#648, a
  * `{amount, currency}` value since. */
 export function salesMoney(value: unknown): string | null {
   const amount = (text: unknown): text is string =>
@@ -182,14 +182,14 @@ const exactPrice = (value: unknown): value is string =>
 
 /** A Sales line's quantity and unit price in either wire shape: `unit` +
  * `pieces` + EUR text (Sales 2.x), or exact `quantity`, `unit_price` and
- * `net` values (erp4us#648). Whole EA from 1 through 1000. The price is per
+ * `net` values (core#648). Whole EA from 1 through 1000. The price is per
  * `price_per` EA: 1 unless Master Data or the actor priced the article per a
- * larger basis, e.g. EUR 23.78 per 100 EA (erp4us#673). A Master Data
+ * larger basis, e.g. EUR 23.78 per 100 EA (core#673). A Master Data
  * service is sold in hours (H) with up to two decimals, priced per hour
- * (erp4us#684). */
+ * (core#684). */
 export function salesLineValues(
   line: Record<string, unknown>,
-  // Order lines converted from a quotation hold up to ten digits (erp4us#657).
+  // Order lines converted from a quotation hold up to ten digits (core#657).
   wide = false,
 ): {
   pieces: string;
@@ -252,7 +252,7 @@ const isInstant = (value: unknown): value is string =>
 export const maxSalesOrderLines = 50;
 
 /** One order line. Lines converted from a quotation may hold more than
- * 1000 EA and carry a line discount (erp4us#657). */
+ * 1000 EA and carry a line discount (core#657). */
 function decodeLine(line: unknown, many: boolean) {
   if (
     !isObject(line) ||
@@ -298,7 +298,7 @@ export type SalesLine = NonNullable<ReturnType<typeof decodeLine>>;
 
 // Decode the displayed subset of the owner's snapshot. Do not retain the
 // customer profile or turn an unknown state into a draft. Sales reports
-// `lines` since erp4us#657 and earlier versions one `line`; `line` stays set
+// `lines` since core#657 and earlier versions one `line`; `line` stays set
 // only for an order with exactly one line, so single-line work (allocation,
 // reservation, execution) never acts on one line of several.
 function decodeOrder(value: unknown, orderNumber?: string | null) {
@@ -407,15 +407,15 @@ function decodeOrder(value: unknown, orderNumber?: string | null) {
   };
 }
 
-/** One cancelled open rest (erp4us#710): when, by whom, why and each
+/** One cancelled open rest (core#710): when, by whom, why and each
  * line's quantity before and after. A line reduced to nothing it shipped
  * leaves the order; Sales keeps its SKU and name as they were at the
- * reduction (erp4us#724), absent on older reductions. */
+ * reduction (core#724), absent on older reductions. */
 export interface OrderReduction {
   reason: string;
   reducedAt: string;
   reducedBy: string;
-  /** The name Sales recorded with the step (erp4us#699), if any. */
+  /** The name Sales recorded with the step (core#699), if any. */
   reducedByName: string | null;
   lines: {
     lineId: string;
@@ -633,7 +633,7 @@ export async function saveSalesDraft(
     shipment_terms?: 'ship-complete';
   },
 ): Promise<SalesOrder> {
-  // Exact quantity on the wire (erp4us#648): whole EA as a Quantity value.
+  // Exact quantity on the wire (core#648): whole EA as a Quantity value.
   const { pieces, ...rest } = command;
   const response = await salesResponse(ordersPath, headers, signal, {
     ...rest,

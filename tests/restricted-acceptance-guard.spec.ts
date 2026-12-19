@@ -49,12 +49,12 @@ test('binds the signed-manifest bytes and rejects mixed, missing or extra roles'
       ...Object.entries(publishedManifests).map(([service, digest]) => ({
         service,
         digest: `sha256:${digest}`,
-        repository: `ghcr.io/erp4us-org/${
+        repository: `ghcr.io/notbs-org/${
           service === 'preview-identity'
             ? 'preview-keycloak'
             : service === 'workspace-ui'
               ? service
-              : `erp4us-runtime-${service}`
+              : `runtime-${service}`
         }`,
       })),
       ...['mongo', 'nats'].map((service) => ({

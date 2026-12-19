@@ -60,6 +60,6 @@ acknowledgment after a real commit, and replay with the same run ID.
 The proof is for whole-EA free stock in one bin. An unexplained output
 shortfall is neither a physical debit nor a disposition. Exact mass,
 residue, costing and genealogy remain in
-[erp4us#441](https://github.com/erp4us-org/erp4us/issues/441) and subsequent
+[core#441](https://github.com/notbs-org/core/issues/441) and subsequent
 owner work. The changed flow has not been qualified on a joined static
 HTTPS/OIDC installation.

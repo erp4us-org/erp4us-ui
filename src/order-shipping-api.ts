@@ -2,11 +2,11 @@ import { actorName } from './actor-name';
 import { readBoundedJson } from './bounded-json';
 import { readOwnerPdf } from './owner-pdf';
 
-// Shipping a confirmed Sales order from its reservations (erp4us#641,
+// Shipping a confirmed Sales order from its reservations (core#641,
 // Inventory 1.x / Sales 4.1.0): Inventory reports what can ship and records
 // the shipment; Sales shows shipped and open quantities and prints the
 // delivery note once it learned the shipment. A serial-numbered article ships
-// with one serial number per unit (erp4us#687).
+// with one serial number per unit (core#687).
 export const orderShippingGrants = {
   read: 'inventory.reservation.read',
   ship: 'inventory.shipment.write',
@@ -184,7 +184,7 @@ function decodeShipmentWith(
     id: value['shipment_id'],
     note: value['delivery_note_number'],
     shippedAt: value['shipped_at'],
-    // Who shipped, as Inventory recorded it (erp4us#699); Sales' copy of a
+    // Who shipped, as Inventory recorded it (core#699); Sales' copy of a
     // shipment and older shipments have no actor.
     by: inventory && isId(value['shipped_by']) ? value['shipped_by'] : null,
     byName: inventory ? actorName(value['shipped_by_name']) : null,
@@ -248,7 +248,7 @@ function decodeService(value: unknown): ServiceLine | null {
 }
 
 /** Sales' shipped and open quantities of a confirmed or cancelled order:
- * `lines` are the goods lines, `services` the service lines (erp4us#684).
+ * `lines` are the goods lines, `services` the service lines (core#684).
  * `undefined` on the wire is "no fulfillment"; anything malformed fails the
  * whole order read. */
 export function decodeFulfillment(value: unknown, lineIds: string[]) {

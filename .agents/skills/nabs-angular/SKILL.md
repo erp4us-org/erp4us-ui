@@ -3,7 +3,7 @@ name: nabs-angular
 description: Implement or review Angular, TypeScript, templates, styling, translations and accessible Solution-First UI.
 ---
 
-Required reading: [frontend](https://github.com/erp4us-org/erp4us/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/docs/engineering/frontend.md) and [UI patterns](../../../README.md).
+Required reading: [frontend](https://github.com/notbs-org/core/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/docs/engineering/frontend.md) and [UI patterns](../../../README.md).
 
 1. Start with the actor's decision and owner operation. Before building UI, follow [Spartan first](../../../docs/design/README.md#spartan-first): check the [catalog](https://spartan.ng/components/), local Helm components and shared NABS compositions. Migrate touched equivalents incrementally and reuse translation keys.
 2. Preserve verified scope, handle denied/error/stale results and use stable accessible labels and tokens.

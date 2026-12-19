@@ -12,7 +12,7 @@ import {
 } from '../scripts/mock/supplier-invoices.mjs';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
-// Mail as work in the process steps (erp4us#820): the "new by mail" block
+// Mail as work in the process steps (core#820): the "new by mail" block
 // of a list, the conversation at a record, Today and the inbox filter.
 // Runs on the stock mock scenarios. Synthetic data only.
 const query = `tenant=${scope.tenant_id}&organization=${scope.organization_id}`;

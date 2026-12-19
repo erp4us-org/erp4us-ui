@@ -4,7 +4,7 @@ import { Preferences } from './preferences';
 import type { CheaperBreak } from './price-breaks';
 import { Values } from './values';
 
-// Notes on a document line (erp4us#803): which quantity break a catalog
+// Notes on a document line (core#803): which quantity break a catalog
 // price came from, a price entered for the line, and on a purchase line the
 // owner's hint that a higher break costs less overall. The owner priced the
 // line; these only explain it.

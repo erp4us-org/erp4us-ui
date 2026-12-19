@@ -1,4 +1,4 @@
-// Master Data imports (erp4us#682) in the NovaMotion simulation: a CSV of
+// Master Data imports (core#682) in the NovaMotion simulation: a CSV of
 // partners or Articles is checked against the scenario's records and applied
 // on request. XLSX is not read here. Synthetic only.
 import { randomUUID } from 'node:crypto';
@@ -61,7 +61,7 @@ export function createImportScenario(actor, records) {
         cells[kind === 'partners' ? 'code' : 'sku'] ?? ''
       ).toUpperCase();
       const errors = [];
-      // The owners' own wording (erp4us#682).
+      // The owners' own wording (core#682).
       if (!/^[A-Z0-9-]{1,32}$/.test(key))
         errors.push(
           kind === 'partners'

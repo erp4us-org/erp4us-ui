@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
-// Supplier invoice verification (erp4us#813) and inbound mail (erp4us#812).
+// Supplier invoice verification (core#813) and inbound mail (core#812).
 // Check, approve or dispute, mark paid: nothing is posted. Synthetic data.
 const query = `tenant=${scope.tenant_id}&organization=${scope.organization_id}`;
 const id = (n: number) =>

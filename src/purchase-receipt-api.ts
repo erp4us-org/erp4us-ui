@@ -247,7 +247,7 @@ export async function receiptIntentAbsent(
       .some((value) => value.trim().toLowerCase() === 'no-store')
   )
     return false;
-  // Before erp4us#646 the owner answered with an empty body; since then
+  // Before core#646 the owner answered with an empty body; since then
   // every error carries an RFC 9457 problem with the same status.
   const reader = response.body?.getReader();
   if (!reader) return true;

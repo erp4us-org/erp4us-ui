@@ -1,5 +1,5 @@
 // Mail as work in the process steps, replies in the thread and the
-// company's mailboxes with purposes (erp4us#820).
+// company's mailboxes with purposes (core#820).
 export const mailWorkEn = {
   mwSection: 'Mail',
   mwSectionEmpty: 'No mail about this record yet.',

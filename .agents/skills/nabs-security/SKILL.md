@@ -3,7 +3,7 @@ name: nabs-security
 description: Perform defensive review or implement authentication, permissions, tenant isolation and other NABS security controls.
 ---
 
-Required reading: [verification](https://github.com/erp4us-org/erp4us/blob/main/docs/engineering/verification.md), [security policy](../../../SECURITY.md), [threat model](https://github.com/erp4us-org/erp4us/blob/main/docs/architecture/threat-model.md).
+Required reading: [verification](https://github.com/notbs-org/core/blob/main/docs/engineering/verification.md), [security policy](../../../SECURITY.md), [threat model](https://github.com/notbs-org/core/blob/main/docs/architecture/threat-model.md).
 
 1. Trace trusted identity, grants, inputs and data from ingress to each owning service and store.
 2. Review default denial, least privilege and error/log redaction. Add synthetic tests for wrong permission, tenant, organization and applicable stale context.

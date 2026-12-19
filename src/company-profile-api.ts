@@ -6,7 +6,7 @@ import {
   type OwnerWrite,
 } from './owner-client';
 
-// Client for the Master Data company profile (erp4us#692): the letterhead
+// Client for the Master Data company profile (core#692): the letterhead
 // that quotations, order confirmations and delivery notes print.
 export const companyProfileRoute = '/administration/company';
 export const companyProfileRead = 'master-data.company-profile.read';

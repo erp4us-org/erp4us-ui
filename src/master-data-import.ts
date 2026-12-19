@@ -160,7 +160,7 @@ const cardClass =
   'min-w-0 rounded-lg border bg-card p-4 text-card-foreground [overflow-wrap:anywhere] @container';
 const headingClass = 'mt-0 mb-3 text-base font-semibold';
 
-// Master Data → Import (erp4us-ui#402) and Stock → Import (erp4us-ui#408):
+// Master Data → Import (ui#402) and Stock → Import (ui#408):
 // upload a spreadsheet, review the owner's dry run row by row, then import
 // or book it. The import is kept in the URL so a reload or a link from the
 // assistant opens the same check.

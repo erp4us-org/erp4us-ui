@@ -36,7 +36,7 @@ const endpoint = (port: number, tls: MailSecurity) =>
     password: new FormControl('', { nonNullable: true }),
   });
 
-// Add or edit one mailbox (erp4us#820): IMAP and SMTP, the inbox and trash
+// Add or edit one mailbox (core#820): IMAP and SMTP, the inbox and trash
 // folders and the purposes. Passwords are write-only: empty keeps the
 // stored one. Documents logs in to both servers before it saves.
 @Component({

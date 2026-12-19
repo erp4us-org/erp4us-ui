@@ -1,4 +1,4 @@
-// Customer invoices and incoming payments (erp4us#768).
+// Customer invoices and incoming payments (core#768).
 export const salesInvoiceEn = {
   salesInvoiceList: 'Invoices',
   salesInvoiceGuide: 'Invoices',

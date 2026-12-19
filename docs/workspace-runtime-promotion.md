@@ -1,22 +1,22 @@
 # Promote the qualified Workspace development image
 
-For an installation, see [updates and recovery](https://erp4us-org.github.io/docs/updates-and-backups/).
+For an installation, see [updates and recovery](https://notbs.org/docs/updates-and-backups/).
 The [image workflow](../.github/workflows/publish-workspace-ui.yml) publishes
 the main build by digest. Platform selects the installed version in
-[images.lock](https://github.com/erp4us-org/erp4us-platform/blob/main/images.lock).
+[images.lock](https://github.com/notbs-org/platform/blob/main/images.lock).
 Use `erpctl status` to check the running release and service differences.
 The [promotion workflow](../.github/workflows/promote-workspace-runtime.yml)
 is a separate operation. A passing PR does not authorize promotion.
 
 ## Maintainer scope
 
-[UI #81](https://github.com/erp4us-org/erp4us-ui/issues/81) covers the
-`workspace-ui` role at `ghcr.io/erp4us-org/workspace-ui` under the
-[maintainer's development publication approval](https://github.com/erp4us-org/erp4us-platform/issues/68#issuecomment-7472453418).
+[UI #81](https://github.com/notbs-org/ui/issues/81) covers the
+`workspace-ui` role at `ghcr.io/notbs-org/workspace-ui` under the
+[maintainer's development publication approval](https://github.com/notbs-org/platform/issues/68#issuecomment-7472453418).
 Coordinate the matching backend source with
-[erp4us#301](https://github.com/erp4us-org/erp4us/issues/301) and intake with
-[Platform #68](https://github.com/erp4us-org/erp4us-platform/issues/68) /
-[#81](https://github.com/erp4us-org/erp4us-platform/issues/81). This handoff is
+[core#301](https://github.com/notbs-org/core/issues/301) and intake with
+[Platform #68](https://github.com/notbs-org/platform/issues/68) /
+[#81](https://github.com/notbs-org/platform/issues/81). This handoff is
 for one role. The optional Registry image and the exact full product set
 require separate qualification.
 
@@ -71,10 +71,10 @@ Maintainer dispatch examples, using the reviewed local `selection.json`:
 
 ```sh
 review=$(cat selection.json)
-gh workflow run promote-workspace-runtime.yml -R erp4us-org/erp4us-ui --ref main \
+gh workflow run promote-workspace-runtime.yml -R notbs-org/ui --ref main \
   -f review="$review" -f publish=false
 # After a successful, reviewed dry run, set handoff to its sha256:… summary value.
-gh workflow run promote-workspace-runtime.yml -R erp4us-org/erp4us-ui --ref main \
+gh workflow run promote-workspace-runtime.yml -R notbs-org/ui --ref main \
   -f review="$review" -f publish=true -f approved_handoff="$handoff"
 ```
 
@@ -97,9 +97,9 @@ set while a new attempt is qualified. Platform owns pull-only clean-host
 qualification of the compatible product set. This workflow does not create an
 official release, Git tag, signed release provenance or deployment.
 
-For the [Backend #478](https://github.com/erp4us-org/erp4us/pull/478) and
-[Platform #68](https://github.com/erp4us-org/erp4us-platform/issues/68) /
-[#81](https://github.com/erp4us-org/erp4us-platform/issues/81) handoff,
+For the [Backend #478](https://github.com/notbs-org/core/pull/478) and
+[Platform #68](https://github.com/notbs-org/platform/issues/68) /
+[#81](https://github.com/notbs-org/platform/issues/81) handoff,
 pair the existing Workspace `publication.json` and its `preflight.json` with
 the independent Backend publication receipt for `compatibility_backend.commit`.
 The Workspace receipt qualifies its own exact image; UI CI builds Backend
@@ -111,19 +111,19 @@ selected immutable set through the intended pull and runtime paths.
 
 | GitHub Actions sample (UTC timestamps) | First build start after run creation | Workspace OCI export step / build job | Runtime verification job | Run creation to packaged candidate |
 | --- | ---: | ---: | ---: | ---: |
-| [Alpha.3 compatibility `48654562009/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/attempts/1) | 2 s | 39 s / 58 s | 4:22 | 16:16 |
-| [Development compatibility `48736328394/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48736328394/attempts/1) | 3 s | 29 s / 51 s | 4:09 | 16:54 |
+| [Alpha.3 compatibility `48654562009/1`](https://github.com/notbs-org/ui/actions/runs/48654562009/attempts/1) | 2 s | 39 s / 58 s | 4:22 | 16:16 |
+| [Development compatibility `48736328394/1`](https://github.com/notbs-org/ui/actions/runs/48736328394/attempts/1) | 3 s | 29 s / 51 s | 4:09 | 16:54 |
 
 These are elapsed job times, including setup and upload where applicable.
-For the development sample, [UI CI](https://github.com/erp4us-org/erp4us-ui/actions/runs/48736328359/attempts/1)
+For the development sample, [UI CI](https://github.com/notbs-org/ui/actions/runs/48736328359/attempts/1)
 finished its gate in 15:45 from run creation; the compatibility candidate was
-available 16:57 after [merge](https://github.com/erp4us-org/erp4us-ui/pull/220).
-The Alpha.3 [selection PR #209](https://github.com/erp4us-org/erp4us-ui/pull/209)
+available 16:57 after [merge](https://github.com/notbs-org/ui/pull/220).
+The Alpha.3 [selection PR #209](https://github.com/notbs-org/ui/pull/209)
 added a second pair of source checks (16:48 compatibility and 20:45 UI CI
 from run creation to completion). The eventual
-[publication receipt](https://github.com/erp4us-org/erp4us-ui/actions/runs/48715345116/artifacts/16490012296)
+[publication receipt](https://github.com/notbs-org/ui/actions/runs/48715345116/artifacts/16490012296)
 was created 7:26:09 after candidate packaging finished. The successful
-[promotion retry](https://github.com/erp4us-org/erp4us-ui/actions/runs/48715345116/attempts/2)
+[promotion retry](https://github.com/notbs-org/ui/actions/runs/48715345116/attempts/2)
 lasted 53 s from attempt start to completion (13 s preflight, 13 s between
 jobs, 22 s publish). The GitHub timestamps do not split the time outside
 that attempt into operator, approval and queue time. The selection PR and
@@ -138,33 +138,33 @@ for reference. Use **Review and dispatch** above for new selections.
 ## Alpha.3 Workspace intake — UI #208
 
 Alpha.3 pairs Workspace `f4d96a54b381d2876a61596b48c191b614f020cd`
-([UI #207](https://github.com/erp4us-org/erp4us-ui/pull/207)) with Backend
+([UI #207](https://github.com/notbs-org/ui/pull/207)) with Backend
 `4112be9042d7c22f4c669965d150d5b07f636cfd`. The UI compatibility lanes build
 from that Backend source. Platform uses the immutable owner
-images in [Backend publication receipt `16457760726`](https://github.com/erp4us-org/erp4us/actions/runs/48648688387/artifacts/16457760726)
-from [publication `48648688387/1`](https://github.com/erp4us-org/erp4us/actions/runs/48648688387/attempts/1).
+images in [Backend publication receipt `16457760726`](https://github.com/notbs-org/core/actions/runs/48648688387/artifacts/16457760726)
+from [publication `48648688387/1`](https://github.com/notbs-org/core/actions/runs/48648688387/attempts/1).
 The receipt ZIP SHA-256 is
 `c518aa9f390874ebe0baefe3bd7da12407abcd8fc819a4d3d61703d067cd556b`
 (expires 2027-01-09 21:14:35 UTC).
 
 Both canonical `main` push attempts passed for that Workspace revision:
-[UI CI `48654562055/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562055/attempts/1)
-and [Pinned backend compatibility `48654562009/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/attempts/1).
+[UI CI `48654562055/1`](https://github.com/notbs-org/ui/actions/runs/48654562055/attempts/1)
+and [Pinned backend compatibility `48654562009/1`](https://github.com/notbs-org/ui/actions/runs/48654562009/attempts/1).
 The compatibility attempt passed the
-[two HTTPS/OIDC profiles on the exact static runtime](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/job/149544011816),
+[two HTTPS/OIDC profiles on the exact static runtime](https://github.com/notbs-org/ui/actions/runs/48654562009/job/149544011816),
 including the south profile's classification reads and foreign-organization
-denial. Its [compatibility gate](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/job/149549017978)
-qualified that attempt before [`main-runtime-candidate`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/job/149549121779)
+denial. Its [compatibility gate](https://github.com/notbs-org/ui/actions/runs/48654562009/job/149549017978)
+qualified that attempt before [`main-runtime-candidate`](https://github.com/notbs-org/ui/actions/runs/48654562009/job/149549121779)
 packaged the original runtime and scan.
 
 | Artifact from compatibility attempt 1 | ZIP SHA-256 | Expires (UTC) |
 | --- | --- | --- |
-| [Candidate `16460326980`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/artifacts/16460326980) | `f358bf29b64e3e1daabb9037a1a24f0b5dc0ca904b54978cbac2b6a37e386a3e` | 2026-12-17 21:59:44 |
-| [Original runtime `16458669089`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/artifacts/16458669089) | `8c88b6b3caeb8744ef8880fb209542910c91a817e928503184912e503ea5bb78` | 2026-12-12 21:44:23 |
-| [Original scan `16460750826`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48654562009/artifacts/16460750826) | `53a927e5ea22bdb8afa05bdf2ea476a9f1de23f0d09567491986d78f4ee41ba1` | 2026-12-17 21:48:48 |
+| [Candidate `16460326980`](https://github.com/notbs-org/ui/actions/runs/48654562009/artifacts/16460326980) | `f358bf29b64e3e1daabb9037a1a24f0b5dc0ca904b54978cbac2b6a37e386a3e` | 2026-12-17 21:59:44 |
+| [Original runtime `16458669089`](https://github.com/notbs-org/ui/actions/runs/48654562009/artifacts/16458669089) | `8c88b6b3caeb8744ef8880fb209542910c91a817e928503184912e503ea5bb78` | 2026-12-12 21:44:23 |
+| [Original scan `16460750826`](https://github.com/notbs-org/ui/actions/runs/48654562009/artifacts/16460750826) | `53a927e5ea22bdb8afa05bdf2ea476a9f1de23f0d09567491986d78f4ee41ba1` | 2026-12-17 21:48:48 |
 
 Expected immutable Linux amd64 reference after publication and digest readback:
-`ghcr.io/erp4us-org/workspace-ui@sha256:8e68c9dc6962d3c4f8323eab2ad831d4233400f66e299f1a11ffd1a90a1e6d9b`.
+`ghcr.io/notbs-org/workspace-ui@sha256:8e68c9dc6962d3c4f8323eab2ad831d4233400f66e299f1a11ffd1a90a1e6d9b`.
 The config is
 `sha256:5550bde8ff4397277633e5cc0cab58efbd28183f28b2303ab462ba43985bf778`
 and the expected development tag is
@@ -183,7 +183,7 @@ promotion workflow on `main` with `publish=false`. Confirm that `main` still
 contains the reviewed selection before each dispatch.
 
 ```sh
-gh workflow run promote-workspace-runtime.yml -R erp4us-org/erp4us-ui --ref main -f publish=false
+gh workflow run promote-workspace-runtime.yml -R notbs-org/ui --ref main -f publish=false
 ```
 
 In the resulting `workspace-promotion-dry-run-<attempt>` artifact, check that
@@ -197,8 +197,8 @@ successful read-only preflight, fresh inputs, and the package/pull access
 described above. On 2026-12-10 GitHub reported a `main`-only branch policy
 and a required reviewer for `workspace-runtime-promotion`; confirm both
 before publication. For
-[Platform #169](https://github.com/erp4us-org/erp4us-platform/issues/169) and
-[#167](https://github.com/erp4us-org/erp4us-platform/issues/167), hand off the
+[Platform #169](https://github.com/notbs-org/platform/issues/169) and
+[#167](https://github.com/notbs-org/platform/issues/167), hand off the
 successful UI publication run/attempt, evidence ZIP ID and SHA-256, immutable
 Linux amd64 manifest reference, config digest, and both source pins with the
 matching Backend receipt. Platform then verifies its approved pull path and
@@ -207,20 +207,20 @@ not qualify for this pairing.
 
 ## Selected HTTPS Workspace candidate for alpha.2 — UI #117
 
-The [historical review input](https://github.com/erp4us-org/erp4us-ui/blob/f4d96a54b381d2876a61596b48c191b614f020cd/runtime/promotion-review.json) selected UI
-`d5d37e950403055b2d63431635e326dffb65e537` ([#116](https://github.com/erp4us-org/erp4us-ui/pull/116))
+The [historical review input](https://github.com/notbs-org/ui/blob/f4d96a54b381d2876a61596b48c191b614f020cd/runtime/promotion-review.json) selected UI
+`d5d37e950403055b2d63431635e326dffb65e537` ([#116](https://github.com/notbs-org/ui/pull/116))
 with unchanged Backend `ca5dd67427c47979666f21918966fcad0c78661d`. Both canonical
-`main` push attempts passed: [UI CI `48035950402/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950402/attempts/1)
-and [Pinned backend compatibility `48035950444/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950444/attempts/1).
+`main` push attempts passed: [UI CI `48035950402/1`](https://github.com/notbs-org/ui/actions/runs/48035950402/attempts/1)
+and [Pinned backend compatibility `48035950444/1`](https://github.com/notbs-org/ui/actions/runs/48035950444/attempts/1).
 The compatibility attempt passed `backend-compatibility-gate`, including the
-[two HTTPS profiles on the exact static runtime](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950444/job/147377865682),
+[two HTTPS profiles on the exact static runtime](https://github.com/notbs-org/ui/actions/runs/48035950444/job/147377865682),
 then packaged the tested runtime and scan in `main-runtime-candidate`.
 
 | Artifact from compatibility attempt 1 | ZIP SHA-256 | Expires (UTC) |
 | --- | --- | --- |
-| [Candidate `16158290523`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950444/artifacts/16158290523) | `263a33e24e0c5f7d34f1c658ffb48d4bf441541c7c27f3c35d50f3dc487382b1` | 2026-12-15 10:23:38 |
-| [Original runtime `16156466681`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950444/artifacts/16156466681) | `d1a05a451fd900d3ec884362be69aabe84e0f0578fb58281eea1d697c56f4870` | 2026-12-10 10:05:41 |
-| [Original scan `16157211445`](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950444/artifacts/16157211445) | `8d515948cff74596c95236741e8cc4dd3c3c611e2bde52973a35549cd1850a78` | 2026-12-15 10:08:55 |
+| [Candidate `16158290523`](https://github.com/notbs-org/ui/actions/runs/48035950444/artifacts/16158290523) | `263a33e24e0c5f7d34f1c658ffb48d4bf441541c7c27f3c35d50f3dc487382b1` | 2026-12-15 10:23:38 |
+| [Original runtime `16156466681`](https://github.com/notbs-org/ui/actions/runs/48035950444/artifacts/16156466681) | `d1a05a451fd900d3ec884362be69aabe84e0f0578fb58281eea1d697c56f4870` | 2026-12-10 10:05:41 |
+| [Original scan `16157211445`](https://github.com/notbs-org/ui/actions/runs/48035950444/artifacts/16157211445) | `8d515948cff74596c95236741e8cc4dd3c3c611e2bde52973a35549cd1850a78` | 2026-12-15 10:08:55 |
 
 Local preflight with the pinned Backend verifier checked the exact attempts
 and source pins, hashed all three downloaded ZIPs, and matched the candidate
@@ -228,7 +228,7 @@ contents byte-for-byte against the original runtime and scan. The local
 `regctl` OCI copy and readback checked the manifest, config and every layer.
 
 Expected immutable reference after protected publication and readback:
-`ghcr.io/erp4us-org/workspace-ui@sha256:dffecd8a04861b14b69de08dd6b9dd36934d8e6207b35c206bc99b89b308abae`.
+`ghcr.io/notbs-org/workspace-ui@sha256:dffecd8a04861b14b69de08dd6b9dd36934d8e6207b35c206bc99b89b308abae`.
 The Linux amd64 config is
 `sha256:f08441b0a1d918907c58727d9bfbafc4868db9eb5d8bd6b23983f338f3b5befc`
 and the expected development tag is
@@ -236,11 +236,11 @@ and the expected development tag is
 Keep the [previously published selection](#demonstrator-promotion-handoff--ui-91)
 until reviewed publication and compatible Platform intake.
 
-The digest-bound [Trivy scan](https://github.com/erp4us-org/erp4us-ui/actions/runs/48035950444/job/147373236123)
+The digest-bound [Trivy scan](https://github.com/notbs-org/ui/actions/runs/48035950444/job/147373236123)
 reported zero HIGH/CRITICAL findings for the Alpine 3.24.2 Workspace image
 at qualification time. Its severity filter excludes lower severities. The
 [low `minimatch` advisory](https://github.com/advisories/GHSA-3924-r96c-gp9w)
-recorded in [#116](https://github.com/erp4us-org/erp4us-ui/pull/116) concerns
+recorded in [#116](https://github.com/notbs-org/ui/pull/116) concerns
 the ESLint development dependency; it is separate from the runtime scan.
 The SPDX SBOM and unsigned BuildKit statement accompany the candidate.
 
@@ -248,7 +248,7 @@ After review, green PR gates and merge, confirm `main` contains this exact
 selection and run the existing read-only workflow:
 
 ```sh
-gh workflow run promote-workspace-runtime.yml -R erp4us-org/erp4us-ui --ref main -f publish=false
+gh workflow run promote-workspace-runtime.yml -R notbs-org/ui --ref main -f publish=false
 ```
 
 Check `preflight.json` and `dry-run.json` against the pins above. The first
@@ -260,15 +260,15 @@ environment. Before a separate publication dispatch, an authorized maintainer
 must restrict it to `main`, require maintainer approval for the publish job,
 and confirm package write access and Platform's approved pull path.
 
-For [Platform #105](https://github.com/erp4us-org/erp4us-platform/issues/105) /
-[#107](https://github.com/erp4us-org/erp4us-platform/pull/107), the candidate
+For [Platform #105](https://github.com/notbs-org/platform/issues/105) /
+[#107](https://github.com/notbs-org/platform/pull/107), the candidate
 uses the [HTTPS runtime contract](workspace-https-runtime.md), including the
 exact `workspaceOrigin`, `issuer` and `clientId`. Platform needs a publication
 receipt with digest readback before pinning this image. Clean-host install,
 exact product-set risk review, and the decision to expose a public demo remain
-separate under the [engineering and release stages](https://github.com/erp4us-org/erp4us/blob/7e7a9087fa5e802eca00b56fb8901b32452b312d/docs/engineering/release-stages.md).
+separate under the [engineering and release stages](https://github.com/notbs-org/core/blob/7e7a9087fa5e802eca00b56fb8901b32452b312d/docs/engineering/release-stages.md).
 
-Reuse the exact Workspace CI and digest-bound evidence selected in [UI #118](https://github.com/erp4us-org/erp4us-ui/pull/118)
+Reuse the exact Workspace CI and digest-bound evidence selected in [UI #118](https://github.com/notbs-org/ui/pull/118)
 where revisions, inputs, platform, tested scope, trust context and freshness
 match. Use the unchanged qualified image by digest. If only the vulnerability
 assessment is stale, refresh it against that digest. The hosted two-profile
@@ -278,11 +278,11 @@ intended Alpha access path, along with evidence for any changed scope.
 
 ## Demonstrator promotion handoff — UI #91
 
-The [previous review input](https://github.com/erp4us-org/erp4us-ui/blob/d5d37e950403055b2d63431635e326dffb65e537/runtime/promotion-review.json) selected
+The [previous review input](https://github.com/notbs-org/ui/blob/d5d37e950403055b2d63431635e326dffb65e537/runtime/promotion-review.json) selected
 merged UI `06f97616fc6333ec05444855abc4345b6cb1e088` with Backend
 `ca5dd67427c47979666f21918966fcad0c78661d`. Both canonical `main` push
-runs passed: [UI CI `47877206456/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877206456/attempts/1)
-and [Pinned backend compatibility `47877205226/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877205226/attempts/1).
+runs passed: [UI CI `47877206456/1`](https://github.com/notbs-org/ui/actions/runs/47877206456/attempts/1)
+and [Pinned backend compatibility `47877205226/1`](https://github.com/notbs-org/ui/actions/runs/47877205226/attempts/1).
 Local preflight verified all required jobs in those attempts, both source
 pins, the ZIP digests, and the candidate contents against the original
 runtime and scan bytes. The local OCI transfer verified the Linux amd64
@@ -291,35 +291,35 @@ provenance are bound to that image.
 
 | Artifact from compatibility attempt 1 | ZIP SHA-256 | Expires (UTC) |
 | --- | --- | --- |
-| [Candidate `16087910818`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877205226/artifacts/16087910818) | `33ec41565a5f2a60c06d371dd83d04c6f5307f32f68a9c4d34a305af9743c91c` | 2026-12-14 17:33:39 |
-| [Original runtime `16084713077`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877205226/artifacts/16084713077) | `82d7c57f72cc45f282269a32aef8d64e903d22bb99388f88008615ea30dc4b77` | 2026-12-09 17:19:36 |
-| [Original scan `16086801139`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47877205226/artifacts/16086801139) | `b4e6c1043336ff9b8154fcd30e6ea9d61b22b3c99bf41ba8ab542ddc84b582ae` | 2026-12-14 17:23:58 |
+| [Candidate `16087910818`](https://github.com/notbs-org/ui/actions/runs/47877205226/artifacts/16087910818) | `33ec41565a5f2a60c06d371dd83d04c6f5307f32f68a9c4d34a305af9743c91c` | 2026-12-14 17:33:39 |
+| [Original runtime `16084713077`](https://github.com/notbs-org/ui/actions/runs/47877205226/artifacts/16084713077) | `82d7c57f72cc45f282269a32aef8d64e903d22bb99388f88008615ea30dc4b77` | 2026-12-09 17:19:36 |
+| [Original scan `16086801139`](https://github.com/notbs-org/ui/actions/runs/47877205226/artifacts/16086801139) | `b4e6c1043336ff9b8154fcd30e6ea9d61b22b3c99bf41ba8ab542ddc84b582ae` | 2026-12-14 17:23:58 |
 
 Expected immutable reference after protected publication and readback:
-`ghcr.io/erp4us-org/workspace-ui@sha256:61f63953cd9ef1d33004abd5a1412c6142b9128f15bf3473b2e65eed12404b33`.
+`ghcr.io/notbs-org/workspace-ui@sha256:61f63953cd9ef1d33004abd5a1412c6142b9128f15bf3473b2e65eed12404b33`.
 The image config digest is
 `sha256:a183e89385885a953068f0d94ca2850490f60b910a6fa8546555001a177f6767`.
-[Publication `47893645198/1`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47893645198/attempts/1)
-subsequently produced [receipt `16094225425`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47893645198/artifacts/16094225425)
+[Publication `47893645198/1`](https://github.com/notbs-org/ui/actions/runs/47893645198/attempts/1)
+subsequently produced [receipt `16094225425`](https://github.com/notbs-org/ui/actions/runs/47893645198/artifacts/16094225425)
 with ZIP SHA-256 `18b871b78410fe1e033f33643ae24aa55579c79b66cc23adec2de0dce860a4eb`.
 
 For the new Backend pin `ca5dd67427c47979666f21918966fcad0c78661d`, the
-[canonical owner attempt `47836778240/1`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/attempts/1)
+[canonical owner attempt `47836778240/1`](https://github.com/notbs-org/core/actions/runs/47836778240/attempts/1)
 passed all seven amd64 builders, Compose, real OIDC and `quality-gate`, and
-produced [Backend candidate `16068847094`](https://github.com/erp4us-org/erp4us/actions/runs/47836778240/artifacts/16068847094).
-The Backend owner selected that producer source in [#319](https://github.com/erp4us-org/erp4us/pull/319).
+produced [Backend candidate `16068847094`](https://github.com/notbs-org/core/actions/runs/47836778240/artifacts/16068847094).
+The Backend owner selected that producer source in [#319](https://github.com/notbs-org/core/pull/319).
 Backend `main` at `6a1a59a105f3f82c7fc4be5c2ae461866eac77fd` also passed
-[canonical CI `47866233088/1`](https://github.com/erp4us-org/erp4us/actions/runs/47866233088/attempts/1),
+[canonical CI `47866233088/1`](https://github.com/notbs-org/core/actions/runs/47866233088/attempts/1),
 including `quality-gate` and `backend-runtime-candidate`. The owner reviewed and
 published the `ca5dd674` producer artifacts, so that source remains the UI pin.
-[Publication `47866696370/1`](https://github.com/erp4us-org/erp4us/actions/runs/47866696370/attempts/1)
+[Publication `47866696370/1`](https://github.com/notbs-org/core/actions/runs/47866696370/attempts/1)
 ran from the merged promotion configuration at `6a1a59a105f3f82c7fc4be5c2ae461866eac77fd`.
-Its [receipt `16081301031`](https://github.com/erp4us-org/erp4us/actions/runs/47866696370/artifacts/16081301031)
+Its [receipt `16081301031`](https://github.com/notbs-org/core/actions/runs/47866696370/artifacts/16081301031)
 (ZIP SHA-256 `3c7ee7f000c2161eb08c07a87a4cb1945e32bb017dd2c8671843753f0c9e8a2c`)
 records immutable registry readback for the seven standard images and optional
 Registry. The receipt ZIP checksum, source run and attempt, artifact IDs, and
 eight readback manifest digests were checked against the
-[owner's reviewed selection](https://github.com/erp4us-org/erp4us/blob/6a1a59a105f3f82c7fc4be5c2ae461866eac77fd/docs/development/promotion-301/README.md).
+[owner's reviewed selection](https://github.com/notbs-org/core/blob/6a1a59a105f3f82c7fc4be5c2ae461866eac77fd/docs/development/promotion-301/README.md).
 The UI compatibility build uses `ca5dd674` source; Platform uses the immutable
 references in that receipt for pull-only intake.
 
@@ -337,7 +337,7 @@ the workflow reads the IDs and digests from the checked-in JSON. Run the
 read-only preflight:
 
 ```sh
-gh workflow run promote-workspace-runtime.yml -R erp4us-org/erp4us-ui --ref main -f publish=false
+gh workflow run promote-workspace-runtime.yml -R notbs-org/ui --ref main -f publish=false
 ```
 
 Wait for success and check `dry-run.json` and `preflight.json` against the
@@ -346,7 +346,7 @@ the environment approval controls are in place and all original ZIPs are
 still available, request publication:
 
 ```sh
-gh workflow run promote-workspace-runtime.yml -R erp4us-org/erp4us-ui --ref main -f publish=true
+gh workflow run promote-workspace-runtime.yml -R notbs-org/ui --ref main -f publish=true
 ```
 
 The development tag is
@@ -357,14 +357,14 @@ artifacts from a complete canonical attempt. Do not mix attempts.
 
 Deliver the UI publication receipt (run/attempt, evidence artifact ID and
 ZIP SHA-256) alongside Backend receipt `16081301031` to
-[Platform #81](https://github.com/erp4us-org/erp4us-platform/issues/81).
+[Platform #81](https://github.com/notbs-org/platform/issues/81).
 On 2026-12-07 a credential-free `regctl manifest get --format raw-body`
 retrieved the earlier published Workspace and pinned Preview Keycloak
 manifests, and the response bytes hashed to their requested digests. This
 supersedes the earlier anonymous Workspace manifest denial for that
-reference. [Platform's partial intake](https://github.com/erp4us-org/erp4us-platform/issues/81#issuecomment-7490525301)
+reference. [Platform's partial intake](https://github.com/notbs-org/platform/issues/81#issuecomment-7490525301)
 also verified anonymous manifest/config lookup for the seven Backend roles
-and Keycloak. The [Keycloak owner separately verified a full anonymous pull](https://github.com/erp4us-org/erp4us/issues/303#issuecomment-7476118317)
+and Keycloak. The [Keycloak owner separately verified a full anonymous pull](https://github.com/notbs-org/core/issues/303#issuecomment-7476118317)
 of the same pinned digest. Once the new Workspace receipt exists, Platform
 must verify that the approved disposable operator host can pull its exact
 digest and the rest of the selected images. Use anonymous access where
@@ -372,11 +372,11 @@ available or an explicitly approved pull-only path; a producer write token
 does not establish consumer access.
 
 Platform still needs digest-bound Keycloak SBOM and raw scan and passing,
-reviewed amd64 store inputs ([Platform #90](https://github.com/erp4us-org/erp4us-platform/issues/90)):
+reviewed amd64 store inputs ([Platform #90](https://github.com/notbs-org/platform/issues/90)):
 the tested NATS variants failed the advisory gate; the MongoDB UBI slim
 alternatives still need producer, bootstrap and dump/restore evidence. Keep
 the previous reviewed compatible pair or the source fallback until
-clean-host intake qualifies. The [UI #89 review](https://github.com/erp4us-org/erp4us-ui/pull/90)
+clean-host intake qualifies. The [UI #89 review](https://github.com/notbs-org/ui/pull/90)
 selected UI `de7778c5` for Backend `21b1b57d`; it does not qualify as a
 substitute for the candidate in this handoff.
 
@@ -384,17 +384,17 @@ substitute for the candidate in this handoff.
 
 On 2026-12-07 at 06:29 UTC and again at 06:34 UTC, GHCR denied an anonymous
 pull of the exact published Linux amd64 Workspace image. The Platform intake
-([#81](https://github.com/erp4us-org/erp4us-platform/issues/81) /
-[#68](https://github.com/erp4us-org/erp4us-platform/issues/68)) recorded that
+([#81](https://github.com/notbs-org/platform/issues/81) /
+[#68](https://github.com/notbs-org/platform/issues/68)) recorded that
 denial. The [later manifest check](#maintainer-dispatch-and-platform-intake)
 obtained anonymous manifest access for this digest; a full pull still needs
 verification.
 
 | Evidence | Verified identity |
 | --- | --- |
-| Producer workflow | [Run `47762110229`, attempt 1](https://github.com/erp4us-org/erp4us-ui/actions/runs/47762110229/attempts/1) on `main` at `6b5d5b53494f10e9122af8f69e6ce962cb2ba21d`; preflight and publish both succeeded |
-| Publication receipt | [Artifact `16035016719`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47762110229/artifacts/16035016719); ZIP SHA-256 `87f3d1bfdfa1a16e9d7439066d0a2f14e51a36df4c92783c5493e5751272cbed`; expires 2027-03-07 06:13:39 UTC |
-| Immutable reference | `ghcr.io/erp4us-org/workspace-ui@sha256:f5fe531f0f86d236ccc2ecda95638d108a77450878db9699ed939f887e477196` |
+| Producer workflow | [Run `47762110229`, attempt 1](https://github.com/notbs-org/ui/actions/runs/47762110229/attempts/1) on `main` at `6b5d5b53494f10e9122af8f69e6ce962cb2ba21d`; preflight and publish both succeeded |
+| Publication receipt | [Artifact `16035016719`](https://github.com/notbs-org/ui/actions/runs/47762110229/artifacts/16035016719); ZIP SHA-256 `87f3d1bfdfa1a16e9d7439066d0a2f14e51a36df4c92783c5493e5751272cbed`; expires 2027-03-07 06:13:39 UTC |
+| Immutable reference | `ghcr.io/notbs-org/workspace-ui@sha256:f5fe531f0f86d236ccc2ecda95638d108a77450878db9699ed939f887e477196` |
 | Image config | `sha256:804433054f192e6f9b4f946faf0d890c81234c7d3d3e34e5e4d739aa8632cf7b` |
 | Source pins | UI `46f9655255306191cf1989b3cedf2d636c6c326b`; compatibility backend `21b1b57d5a4d6fa2bff66930161309b688ffc884` |
 
@@ -406,7 +406,7 @@ bundled preflight, reviewed input and runtime/scan identity files. The bundled
 evidence checksums matched the preflight, and the SBOM and unsigned provenance
 both named the same amd64 manifest as their subject. The ZIP does not contain
 the OCI archive. For a byte-level comparison, the original
-[runtime artifact `16031464812`](https://github.com/erp4us-org/erp4us-ui/actions/runs/47755760779/artifacts/16031464812)
+[runtime artifact `16031464812`](https://github.com/notbs-org/ui/actions/runs/47755760779/artifacts/16031464812)
 matched the ZIP and archive digests recorded in preflight. The existing
 `scripts/quality/workspace_oci.py` verifier checked the manifest, config and
 every layer in that archive. The config identified `linux/amd64`. This
@@ -423,9 +423,9 @@ no credential helper, and no existing OCI auth file.
 
 | Probe (`ref` is the immutable reference above) | Result | First / repeat elapsed |
 | --- | --- | --- |
-| `docker pull --platform linux/amd64 "$ref"` | Exit 1: `Error response from daemon: Get "https://ghcr.io/v2/erp4us-org/workspace-ui/manifests/sha256:f5fe531f0f86d236ccc2ecda95638d108a77450878db9699ed939f887e477196": unauthorized` | 395 / 3,409 ms |
-| Credential-free `GET` of that manifest URL with curl 8.14.1 (`curl -q` skips user configuration) | HTTP/2 401, Bearer challenge for `repository:erp4us-org/workspace-ui:pull` | 147 / 462 ms |
-| Credential-free `GET https://ghcr.io/token?service=ghcr.io&scope=repository%3Aerp4us-org%2Fworkspace-ui%3Apull` with curl 8.14.1 | HTTP/2 401; no anonymous pull token issued | 154 / 431 ms |
+| `docker pull --platform linux/amd64 "$ref"` | Exit 1: `Error response from daemon: Get "https://ghcr.io/v2/notbs-org/workspace-ui/manifests/sha256:f5fe531f0f86d236ccc2ecda95638d108a77450878db9699ed939f887e477196": unauthorized` | 395 / 3,409 ms |
+| Credential-free `GET` of that manifest URL with curl 8.14.1 (`curl -q` skips user configuration) | HTTP/2 401, Bearer challenge for `repository:notbs-org/workspace-ui:pull` | 147 / 462 ms |
+| Credential-free `GET https://ghcr.io/token?service=ghcr.io&scope=repository%3Anotbs-org%2Fworkspace-ui%3Apull` with curl 8.14.1 | HTTP/2 401; no anonymous pull token issued | 154 / 431 ms |
 
 Both HTTP responses contained
 `{"errors":[{"code":"UNAUTHORIZED","message":"authentication required"}]}`.

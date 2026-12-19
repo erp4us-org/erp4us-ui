@@ -6,7 +6,7 @@ set -euo pipefail
 : "${COMPOSE_PROJECT_NAME:?select the disposable Compose project}"
 : "${NABS_UI_RUNTIME_IMAGE:?load and select the tested UI image}"
 : "${NABS_IDENTITY_IMAGE:?verify and pull the qualified identity artifact}"
-[[ "$NABS_IDENTITY_IMAGE" =~ ^ghcr\.io/erp4us-org/preview-keycloak@sha256:[0-9a-f]{64}$ ]]
+[[ "$NABS_IDENTITY_IMAGE" =~ ^ghcr\.io/notbs-org/preview-keycloak@sha256:[0-9a-f]{64}$ ]]
 test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$NABS_IDENTITY_IMAGE")" = linux/amd64
 identity_image_id=$(docker image inspect --format '{{.Id}}' "$NABS_IDENTITY_IMAGE")
 ui=$(cd -- "$(dirname -- "$0")/../.." && pwd)

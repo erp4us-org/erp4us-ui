@@ -724,7 +724,7 @@ export async function simulateAdministration(
         : {}),
     });
   }
-  // The whole installation to the newer release (erp4us#736).
+  // The whole installation to the newer release (core#736).
   if (post && path === '/v1/admin/release-updates:preview') {
     if (state.mode === 'host-agent-missing')
       return respond(503, { state: 'not_started', reason: 'host_unavailable' });

@@ -1,6 +1,6 @@
 # Assembly-path browser evidence
 
-Refs [#44](https://github.com/erp4us-org/erp4us-ui/issues/44).
+Refs [#44](https://github.com/notbs-org/ui/issues/44).
 
 | Viewport and theme | Before | After |
 | --- | --- | --- |

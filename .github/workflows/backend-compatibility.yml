@@ -41,7 +41,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: ${{ env.BACKEND_SHA }}
           path: backend
           persist-credentials: false
@@ -104,7 +104,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: ${{ env.BACKEND_SHA }}
           path: backend
           persist-credentials: false
@@ -191,11 +191,11 @@ jobs:
           SERVICE: ${{ matrix.service }}
         run: |
           set -euo pipefail
-          repository="ghcr.io/erp4us-org/erp4us-runtime-$SERVICE"
+          repository="ghcr.io/notbs-org/runtime-$SERVICE"
           digest="sha256:$(skopeo inspect --raw "docker://$repository:$BACKEND_SHA" | sha256sum | cut -d ' ' -f1)"
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          gh attestation verify "oci://$repository@$digest" --repo erp4us-org/erp4us \
-            --signer-workflow erp4us-org/erp4us/.github/workflows/publish-runtime-images.yml \
+          gh attestation verify "oci://$repository@$digest" --repo notbs-org/core \
+            --signer-workflow notbs-org/core/.github/workflows/publish-runtime-images.yml \
             --source-ref refs/heads/main --source-digest "$BACKEND_SHA" \
             --cert-oidc-issuer https://token.actions.githubusercontent.com \
             --predicate-type https://slsa.dev/provenance/v1 --deny-self-hosted-runners
@@ -227,7 +227,7 @@ jobs:
       - name: Checkout pinned public backend
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: ${{ env.BACKEND_SHA }}
           path: backend
           persist-credentials: false
@@ -257,7 +257,7 @@ jobs:
               exit 1
             fi
             reference=$(cut -d '=' -f2- "$lock")
-            [[ "$reference" =~ ^ghcr\.io/erp4us-org/erp4us-runtime-$service@sha256:[0-9a-f]{64}$ ]]
+            [[ "$reference" =~ ^ghcr\.io/notbs-org/runtime-$service@sha256:[0-9a-f]{64}$ ]]
             docker pull --platform linux/amd64 "$reference"
             test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$reference")" = linux/amd64
             test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$reference")" = "$BACKEND_SHA"
@@ -267,7 +267,7 @@ jobs:
         if: matrix.lane == 'real-oidc'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: ${{ env.IDENTITY_OWNER_SHA }}
           path: identity-owner
           persist-credentials: false
@@ -290,8 +290,8 @@ jobs:
           grep -Fxq 'qualified=true' <<< "$selection"
           identity_image=$(jq -er .image infrastructure/preview-identity-image.json)
           identity_source=$(jq -er .source infrastructure/preview-identity-image.json)
-          gh attestation verify "oci://$identity_image" --repo erp4us-org/erp4us \
-            --signer-workflow erp4us-org/erp4us/.github/workflows/publish-preview-identity.yml \
+          gh attestation verify "oci://$identity_image" --repo notbs-org/core \
+            --signer-workflow notbs-org/core/.github/workflows/publish-preview-identity.yml \
             --source-ref refs/heads/main --source-digest "$identity_source" \
             --cert-oidc-issuer https://token.actions.githubusercontent.com \
             --predicate-type https://slsa.dev/provenance/v1 --deny-self-hosted-runners
@@ -347,7 +347,7 @@ jobs:
         if: matrix.lane == 'real-oidc' && matrix.ui == 'static-runtime'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: 2f374404ce21b405cd0099e9145c2f76b3d0694e
           path: workspace-registry
           persist-credentials: false
@@ -376,7 +376,7 @@ jobs:
           docker_config=$(mktemp -d "$TMPDIR/https-docker-config.XXXXXX")
           trap 'rm -rf -- "$docker_config"' EXIT
           export DOCKER_CONFIG="$docker_config"
-          docker pull --platform linux/amd64 ghcr.io/erp4us-org/erp4us-runtime-master-data@sha256:d533165c40f88f1f3e23825c2f2ee4a535c73e0457174105c83d5f0b8e489fb0
+          docker pull --platform linux/amd64 ghcr.io/notbs-org/runtime-master-data@sha256:d533165c40f88f1f3e23825c2f2ee4a535c73e0457174105c83d5f0b8e489fb0
           docker pull --platform linux/amd64 mcr.microsoft.com/playwright@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
           bash scripts/rehearsal/https-runtime.sh ..
       - name: Upload HTTPS Workspace assistant and AI & Models screenshots
@@ -434,7 +434,7 @@ jobs:
           printf 'qualified-attempt=%s/%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
 
   main-runtime-candidate:
-    if: github.repository == 'erp4us-org/erp4us-ui' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'notbs-org/ui' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     needs: [backend-compatibility-gate, runtime-image, runtime-verification]
     runs-on: ubuntu-24.04
     timeout-minutes: 5

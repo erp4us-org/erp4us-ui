@@ -14,7 +14,7 @@ import {
   formatMoney,
 } from './values';
 
-// A typed result the assistant read with an owner's tool (erp4us#725):
+// A typed result the assistant read with an owner's tool (core#725):
 // columns with a type, rows keyed by column, and how many matched in all.
 type ColumnType = 'text' | 'number' | 'money' | 'quantity' | 'date' | 'id';
 export type AnswerColumn = { key: string; label: string; type: ColumnType };

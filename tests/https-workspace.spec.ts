@@ -315,7 +315,7 @@ test('real HTTPS: sign in, register and find an article, sign out, switch accoun
   // With the ID token as hint Keycloak skips its confirmation page.
   expect(logoutQuery.get('id_token_hint')).toBeTruthy();
   // Signed out, the access page forwards straight to the provider's login
-  // form (erp4us-ui 122dc4d).
+  // form (ui 122dc4d).
   await expect(page).toHaveURL(
     new RegExp(`^${issuer}/protocol/openid-connect/auth\\?`),
   );

@@ -1,7 +1,7 @@
 # Optional sign-in theme
 
 These settings describe the [theme in this repository](../../keycloak-theme/README.md).
-For the installed defaults see [Platform](https://github.com/erp4us-org/erp4us-platform/tree/main/infrastructure/keycloak).
+For the installed defaults see [Platform](https://github.com/notbs-org/platform/tree/main/infrastructure/keycloak).
 
 ## Files
 

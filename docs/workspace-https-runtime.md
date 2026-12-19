@@ -1,6 +1,6 @@
 # Workspace HTTPS runtime configuration
 
-Use the [Platform installation guide](https://erp4us-org.github.io/docs/install/).
+Use the [Platform installation guide](https://notbs.org/docs/install/).
 Platform selects the public Workspace origin and Keycloak realm issuer.
 Only public sign-in settings belong in `demo-oidc.json`.
 The optional `workspaceAssistant`, `workspaceNotifications`, `workspaceAttention`
@@ -39,7 +39,7 @@ Omitting `workspaceOrigin` retains the two explicit loopback development pairs: 
 
 ### Assistant and AI & Models ingress
 
-For [Platform #211](https://github.com/erp4us-org/erp4us-platform/issues/211), set `"workspaceAssistant": true` only in the reviewed isolated HTTPS profile, with the compatible Registry loaded and private. The [Registry v1.1 contract at `2f374404`](https://github.com/erp4us-org/erp4us/blob/2f374404ce21b405cd0099e9145c2f76b3d0694e/contracts/openapi/registry-workspace-models-v1.yaml) extends the status and connection-test operations with optional [editable assistant routing](https://github.com/erp4us-org/erp4us/blob/2f374404ce21b405cd0099e9145c2f76b3d0694e/docs/development/workspace-intent-pilot.md#editable-assistant-routing). Provider endpoints, profiles, credentials and the ledger remain host-managed. The public file contains no provider URLs or authorizations.
+For [Platform #211](https://github.com/notbs-org/platform/issues/211), set `"workspaceAssistant": true` only in the reviewed isolated HTTPS profile, with the compatible Registry loaded and private. The [Registry v1.1 contract at `2f374404`](https://github.com/notbs-org/core/blob/2f374404ce21b405cd0099e9145c2f76b3d0694e/contracts/openapi/registry-workspace-models-v1.yaml) extends the status and connection-test operations with optional [editable assistant routing](https://github.com/notbs-org/core/blob/2f374404ce21b405cd0099e9145c2f76b3d0694e/docs/development/workspace-intent-pilot.md#editable-assistant-routing). Provider endpoints, profiles, credentials and the ledger remain host-managed. The public file contains no provider URLs or authorizations.
 
 | Exact same-origin method and path | Ingress action |
 | --- | --- |
@@ -57,7 +57,7 @@ Remove `workspaceAssistant` and the goals ingress wiring to roll back chat; clas
 
 Use the required hosted HTTPS profiles when they cover the selected inputs and scope. To reproduce a failure or fill a gap those profiles leave open, run the local HTTPS proof on a disposable Linux amd64 daemon with pinned Node, dependencies from `npm ci`, Python 3, OpenSSL, NSS `certutil`, Docker Compose, a private `TMPDIR` and a disposable project. Supply an exact checkout of Backend `ca5dd67427c47979666f21918966fcad0c78661d`. Load the selected Workspace image and anonymously pull the immutable Master Data and Playwright references in [`compose.https-smoke.yaml`](../runtime/compose.https-smoke.yaml) and the MongoDB reference in the pinned Backend `compose.yaml`.
 
-Both hosted OIDC lanes and the HTTPS profiles use the identity selection from [Backend #508](https://github.com/erp4us-org/erp4us/pull/508), independently of the business-service pin. For local reproduction, use the [workflow's identity verification](../.github/workflows/backend-compatibility.yml) at its exact `IDENTITY_OWNER_SHA`: confirm the owner selector reports `qualified=true`, verify provenance, and pull the Linux amd64 digest. Export that digest reference as `NABS_IDENTITY_IMAGE`. The HTTPS script checks that each profile runs those same local image bytes.
+Both hosted OIDC lanes and the HTTPS profiles use the identity selection from [Backend #508](https://github.com/notbs-org/core/pull/508), independently of the business-service pin. For local reproduction, use the [workflow's identity verification](../.github/workflows/backend-compatibility.yml) at its exact `IDENTITY_OWNER_SHA`: confirm the owner selector reports `qualified=true`, verify provenance, and pull the Linux amd64 digest. Export that digest reference as `NABS_IDENTITY_IMAGE`. The HTTPS script checks that each profile runs those same local image bytes.
 
 ```sh
 NABS_UI_RUNTIME_IMAGE=nabs-ui-runtime:local \

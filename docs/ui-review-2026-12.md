@@ -3,8 +3,8 @@
 A walk through every main page in the mock sandbox (`npm run start:mock`,
 normal scenario, 1440 px, English), compared with the
 [design guide](design/README.md), the integrated Workspace
-([erp4us#191](https://github.com/erp4us-org/erp4us/issues/191)) and the process
-and task navigators ([erp4us#512](https://github.com/erp4us-org/erp4us/issues/512)).
+([core#191](https://github.com/notbs-org/core/issues/191)) and the process
+and task navigators ([core#512](https://github.com/notbs-org/core/issues/512)).
 It records what to rework; [the roadmap](roadmap.md) orders the work.
 
 ## Cross-cutting findings

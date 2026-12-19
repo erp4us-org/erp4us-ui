@@ -12,7 +12,7 @@ import {
   type LineUnit,
 } from './sales-api';
 
-// Sales quotations (sales-v1.yaml, erp4us#541). Sales owns numbering,
+// Sales quotations (sales-v1.yaml, core#541). Sales owns numbering,
 // validity, expiry and every lifecycle transition; the browser only sends
 // the actor's explicit command with the revision it reviewed.
 export const salesQuotationsRoute = '/sales/quotations';
@@ -42,16 +42,16 @@ export type QuotationLine = {
   id: string | null;
   sku: string;
   // Absent (null) for a Master Data article sold without a Manufacturing
-  // product revision (Sales 4.1, erp4us#671).
+  // product revision (Sales 4.1, core#671).
   product_revision: string | null;
   offeredVersion: string | null;
   name: string;
-  // Hours (H) for a Master Data service (erp4us#684), else whole EA.
+  // Hours (H) for a Master Data service (core#684), else whole EA.
   unit: LineUnit;
   pieces: string;
   // EUR per `price_per` EA as Sales reports it; may carry more than two
   // decimals. The basis is 1 EA unless the article is priced per more,
-  // e.g. EUR 23.78 per 100 EA (erp4us#673).
+  // e.g. EUR 23.78 per 100 EA (core#673).
   unit_price: string;
   price_per: string;
   discount_percent: string | null;
@@ -218,7 +218,7 @@ function decodeCustomer(customer: unknown) {
     : null;
 }
 
-// Sales 3.0 (erp4us#637): several lines with money objects, an optional
+// Sales 3.0 (core#637): several lines with money objects, an optional
 // discount per line and per document, and the owner's subtotal and total.
 function decodeLine(line: unknown): QuotationLine | null {
   if (
@@ -604,7 +604,7 @@ export async function convertQuotation(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<QuotationConversion> {
-  // 422: a delivery date in the past, or (before erp4us#657) several lines
+  // 422: a delivery date in the past, or (before core#657) several lines
   // or a discount that a single-line order could not hold.
   const write = await ownerWrite(
     `${quotationsPath}/${quotation.id}/conversion`,
@@ -659,8 +659,8 @@ export function quotationExpiringSoon(quotation: Quotation, now = Date.now()) {
 }
 
 /** A Master Data article Sales can quote as it is, without a product
- * revision: Sales prices it from its EUR sales price per N EA (erp4us#671,
- * erp4us#673). */
+ * revision: Sales prices it from its EUR sales price per N EA (core#671,
+ * core#673). */
 export type SellableArticle = {
   sku: string;
   name: string;

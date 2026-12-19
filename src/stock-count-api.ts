@@ -16,7 +16,7 @@ import {
   type WarehouseResult,
 } from './warehouse-api';
 
-// Inventory physical stock counts (erp4us#574).
+// Inventory physical stock counts (core#574).
 export const stockCountGrants = {
   read: 'inventory.warehouse-stock.count.read',
   record: 'inventory.warehouse-stock.count.record',

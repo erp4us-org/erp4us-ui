@@ -57,7 +57,7 @@ export function canIssueInvoices(permissions: readonly string[]) {
 }
 
 // Issue a partial or final invoice from whole delivery notes of a shipped
-// order (erp4us#768). Sales prices the delivered quantities, refuses notes
+// order (core#768). Sales prices the delivered quantities, refuses notes
 // already billed and decides whether the invoice is final; the page sends
 // the person's confirmed choice once and opens the issued invoice.
 @Component({

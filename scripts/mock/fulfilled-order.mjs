@@ -1,7 +1,7 @@
 import { articles, customer } from './novamotion.mjs';
 import { syntheticPdf } from './quotations.mjs';
 
-// A single-line order that shipped in full (erp4us-ui#515): Sales reports
+// A single-line order that shipped in full (ui#515): Sales reports
 // 2 ordered, 2 shipped, 0 open, while Inventory has lowered the line's
 // requested quantity with the shipment to 0. Synthetic only.
 const id = (number) =>

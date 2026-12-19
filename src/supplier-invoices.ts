@@ -51,7 +51,7 @@ export const supplierInvoiceViewLabels = {
   overdue: 'siViewOverdue',
 } as const satisfies Record<SupplierInvoiceView, Message>;
 
-// Received supplier invoices (erp4us#813) with their check status. A status
+// Received supplier invoices (core#813) with their check status. A status
 // filter, the overdue flag and the central search narrow the list; Upload
 // receives an e-invoice file.
 @Component({

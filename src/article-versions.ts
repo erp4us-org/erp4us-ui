@@ -54,7 +54,7 @@ function nextLabels(current: string | null) {
   return { yes: `v${line}.${order + 1}`, no: `v${line + 1}.0` };
 }
 
-// The versions of one article (erp4us#753): the list with state, reason,
+// The versions of one article (core#753): the list with state, reason,
 // release and drawing, a draft for the next version and its release with the
 // one question. After a release, the open purchase orders still on an older
 // version are listed here so the buyer can tell the suppliers.

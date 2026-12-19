@@ -9,7 +9,7 @@ import {
   supplierConfirmationWrite,
 } from './supplier-confirmation-api';
 
-// Commands the assistant prepared for confirmation (erp4us#643,
+// Commands the assistant prepared for confirmation (core#643,
 // contracts/openapi/registry-workspace-proposals-v1.yaml). Nothing is written
 // before the person confirms; the owner checks its own permission then.
 export type ProposalCommand =
@@ -231,9 +231,9 @@ function line(value: unknown): ProposalLine | null {
   add('sku', text(value['sku'], 64));
   add('name', text(value['name']));
   add('quantity', quantity(value['quantity'] ?? value['ordered']));
-  // A cancelled rest: each line keeps what shipped (erp4us#710).
+  // A cancelled rest: each line keeps what shipped (core#710).
   add('keeps', quantity(value['shipped']));
-  // A proposed delivery date per line (erp4us#715).
+  // A proposed delivery date per line (core#715).
   if ('delivery_date' in value)
     add(
       'deliveryDate',

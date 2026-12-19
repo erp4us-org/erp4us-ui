@@ -55,7 +55,7 @@ import { Values } from './values';
 
 const priorities: MailPriority[] = ['high', 'normal', 'low'];
 
-// The "Mail" section of a record (erp4us#820): the conversation in both
+// The "Mail" section of a record (core#820): the conversation in both
 // directions as collapsible threads, received mail on the left and our
 // answers on the right (spartan Message and Bubble), each body as plain
 // text, attachments as downloads, and how the mail was matched to the

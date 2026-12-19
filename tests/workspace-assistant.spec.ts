@@ -98,7 +98,7 @@ test('fixture: receipt guidance cites only the installed handbook without sendin
   page,
 }) => {
   const version = '2026.12.16.36';
-  const site = 'https://erp4us-org.github.io';
+  const site = 'https://notbs.org';
   const path = `/docs/${version}/goods-receipt/#open-quantity`;
   const heading = 'Check an outstanding delivery';
   await page.route('**/release.json', (route) =>
@@ -522,7 +522,7 @@ test('fixture: an empty search says so once, in the language the app sends', asy
 test('fixture: a model answer from the typed article search is shown', async ({
   page,
 }) => {
-  // The step shape of erp4us tests/integration/workspace_intent.py (#819).
+  // The step shape of core tests/integration/workspace_intent.py (#819).
   await intercept(page, (route) =>
     route.fulfill({
       json: {

@@ -8,7 +8,7 @@ import {
 } from './invoice-exports.mjs';
 
 // Synthetic customer invoices and incoming payments (sales-v1.yaml,
-// erp4us#768): one open, one partly paid, one overdue and one paid invoice,
+// core#768): one open, one partly paid, one overdue and one paid invoice,
 // and SO-00000007, shipped in two deliveries, of which DN-00000021 is billed
 // and DN-00000022 is ready for its final invoice. Sales owns the figures;
 // this scenario mirrors its rules (whole delivery notes, VAT per rate,
@@ -347,7 +347,7 @@ export function createInvoiceScenario(customer, actor, actorName) {
   };
   const ok = (json) => ({ status: 200, json });
   const fail = (status, code) => ({ status, json: { code } });
-  // Receivables as Sales answers them (sales-v1 4.15.0, erp4us#805).
+  // Receivables as Sales answers them (sales-v1 4.15.0, core#805).
   const openItem = (invoice) => {
     const row = item(invoice);
     return {

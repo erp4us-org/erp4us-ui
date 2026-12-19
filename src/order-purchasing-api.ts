@@ -8,10 +8,10 @@ import {
 } from './owner-client';
 import type { Message } from './messages';
 
-// Purchasing for a confirmed Sales order (erp4us#660, procurement 1.14.0):
+// Purchasing for a confirmed Sales order (core#660, procurement 1.14.0):
 // what is missing, the proposal per preferred supplier, drafts, and the
 // order purchase orders with issue and cancellation. Purchase orders for
-// stock (erp4us#717/#720/#721) have no Sales order; their text lines name
+// stock (core#717/#720/#721) have no Sales order; their text lines name
 // no article.
 export const orderPurchasingGrants = {
   read: 'procurement.purchase-order.read',
@@ -208,9 +208,9 @@ function decodeLine(value: unknown, code: string, textAllowed = false) {
   const price = unitPrice(value['unit_price'], code);
   const net = money(value['net'], code);
   const lead = value['lead_time_days'];
-  // The supplier's own article number, a snapshot on the line (erp4us#722).
+  // The supplier's own article number, a snapshot on the line (core#722).
   const supplierNumber = value['supplier_article_number'];
-  // The ordered article version (erp4us#753); older lines have none.
+  // The ordered article version (core#753); older lines have none.
   const version = decodeLineVersion(value['article_version']);
   return key &&
     version !== false &&
@@ -233,7 +233,7 @@ function decodeLine(value: unknown, code: string, textAllowed = false) {
         leadTimeDays: lead as number,
         supplierArticleNumber: (supplierNumber as string | undefined) ?? null,
         version: version as LineVersion | null,
-        // The purchase quantity break that priced the line (erp4us#803).
+        // The purchase quantity break that priced the line (core#803).
         priceBreakFrom: priceBreakFrom(value['price_break_from'], 'EA'),
         cheaperBreak: decodeCheaperBreak(value['cheaper_break'], code),
       }
@@ -340,7 +340,7 @@ const orderStates = [
 ] as const;
 export type OrderPurchaseState = (typeof orderStates)[number];
 
-// Received so far per line (Procurement 1.15, erp4us#664); older owners
+// Received so far per line (Procurement 1.15, core#664); older owners
 // report no line IDs and no received quantities.
 function decodeReceivedLines(value: unknown, lines: PurchaseLine[]) {
   if (!Array.isArray(value)) return null;
@@ -471,7 +471,7 @@ export function decodeOrderPurchaseOrder(value: unknown) {
 }
 
 /** Who did a step (`<key>` and `<key>_name`), as Procurement recorded it
- * (erp4us#699); both absent on older steps. */
+ * (core#699); both absent on older steps. */
 function stepActor(value: Record<string, unknown>, key: string) {
   const id = value[key];
   return {
@@ -674,7 +674,7 @@ export function confirmOrderPurchaseOrder(
   );
 }
 
-// Goods receipt in Inventory for an issued order purchase order (erp4us#664).
+// Goods receipt in Inventory for an issued order purchase order (core#664).
 const receiptLine = (value: unknown) => {
   if (!object(value) || !isId(value['line_id'])) return null;
   const key = part(value);
@@ -757,7 +757,7 @@ function decodeReceipt(value: unknown, purchaseOrderId: string) {
   return {
     id: value['receipt_id'],
     recordedAt: value['recorded_at'],
-    // Who booked it (erp4us#748); absent on older receipts.
+    // Who booked it (core#748); absent on older receipts.
     ...stepActor(value, 'recorded_by'),
     lines: lines as NonNullable<(typeof lines)[number]>[],
     allocations: allocations as NonNullable<(typeof allocations)[number]>[],
@@ -848,7 +848,7 @@ export function receiveGoods(
   );
 }
 
-// Reorder to the minimum stock (erp4us#717/#720): the articles below their
+// Reorder to the minimum stock (core#717/#720): the articles below their
 // minimum and the proposed purchase orders for stock per preferred supplier.
 function decodeReorderArticle(value: unknown) {
   if (!object(value)) return null;

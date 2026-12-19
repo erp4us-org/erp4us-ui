@@ -1,4 +1,4 @@
-// Purchasing for a confirmed Sales order (erp4us#660, erp4us-ui#349).
+// Purchasing for a confirmed Sales order (core#660, ui#349).
 export const orderPurchasingEn = {
   orderPurchaseList: 'Purchase orders for Sales orders and stock',
   orderPurchaseListRetry: 'Read these purchase orders again',

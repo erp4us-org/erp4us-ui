@@ -1,7 +1,7 @@
 import { articles, customer } from './novamotion.mjs';
 import { syntheticPdf } from './quotations.mjs';
 
-// An order for two packaging stations, a serial-numbered machine (erp4us#687):
+// An order for two packaging stations, a serial-numbered machine (core#687):
 // Inventory asks for one serial number per unit, refuses a number that already
 // shipped, and Sales lists the numbers on the delivery note.
 const id = (number) =>

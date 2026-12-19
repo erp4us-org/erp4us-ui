@@ -112,7 +112,7 @@ jobs:
       - name: Checkout pinned public backend source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: ${{ env.BACKEND_SHA }}
           path: backend
           persist-credentials: false
@@ -400,7 +400,7 @@ jobs:
       - name: Checkout the exact planned quote discovery owners
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: be7646bf2b27754012d0ea10eeda7cff0ae8cc13
           path: backend
           persist-credentials: false
@@ -424,7 +424,7 @@ jobs:
       - name: Checkout the exact supplier quote owners
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: 5ccf7b9dd5d452053f2d5f6f2e94e1bd11783cf0
           path: backend
           persist-credentials: false
@@ -448,7 +448,7 @@ jobs:
       - name: Checkout the exact BOM authoring owners
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: 8890831f0a4a3b1782ae67bc2c815f46d878780c
           path: backend
           persist-credentials: false
@@ -482,7 +482,7 @@ jobs:
       - name: Checkout the pinned receipt timing owners
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: 6b364046920b13f52d7942573598829b6bd9b4dc
           path: backend
           persist-credentials: false
@@ -506,7 +506,7 @@ jobs:
       - name: Checkout the exact standalone stock run owners
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: erp4us-org/erp4us
+          repository: notbs-org/core
           ref: 96a72d3513296801d413fc08d0e83414b1d00db9
           path: backend
           persist-credentials: false

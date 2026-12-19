@@ -1,6 +1,6 @@
 import { crc32 } from 'node:zlib';
 
-// The export log for the tax advisor (erp4us#805) in the NovaMotion
+// The export log for the tax advisor (core#805) in the NovaMotion
 // simulation, shared by Sales and Procurement: logged runs, the overlap
 // check and the generated files (a booking-batch CSV and a ZIP with it and
 // the invoice documents). Synthetic only; nothing is booked.

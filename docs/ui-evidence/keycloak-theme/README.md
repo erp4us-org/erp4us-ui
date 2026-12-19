@@ -7,7 +7,7 @@ users; no real realm, account or credential was used. Design references:
 
 ## Setup
 
-- Image `ghcr.io/erp4us-org/preview-keycloak@sha256:0c3228b94be8606029b13584b1ac0c1d860b2fc6118ffb7eea6bafb601430370`
+- Image `ghcr.io/notbs-org/preview-keycloak@sha256:0c3228b94be8606029b13584b1ac0c1d860b2fc6118ffb7eea6bafb601430370`
   (Keycloak 26.8.2, source `e514445f9dcdabc5bdcf67cab56c1e49655de067`, the
   same version as Platform's pin), `start-dev` on `127.0.0.1:18080`,
   768 MiB memory limit, `--cap-drop ALL`, theme and example child theme

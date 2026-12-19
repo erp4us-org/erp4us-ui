@@ -27,7 +27,7 @@ export type OrderCommandResult =
         'denied' | 'missing' | 'stale' | 'refused' | 'invalid' | 'unavailable';
     };
 
-/** Change or cancel a draft or confirmed Sales order (erp4us#657). The
+/** Change or cancel a draft or confirmed Sales order (core#657). The
  * caller keeps the command ID for the same reviewed revision and body, so a
  * retry after a lost response returns the saved result instead of a second
  * command. The answer only counts when it is the same order one revision on. */
@@ -119,7 +119,7 @@ export function cancelSalesOrder(
   );
 }
 
-/** Cancel the open rest of a partly shipped order (erp4us#710). Without
+/** Cancel the open rest of a partly shipped order (core#710). Without
  * `lines` every line shrinks to what was delivered; otherwise only the named
  * lines shrink to their new quantity. The order stays confirmed. */
 export function cancelOrderRemainder(
@@ -157,7 +157,7 @@ export type ServiceDoneResult =
   | { kind: 'saved'; order: SalesOrder }
   | { kind: 'denied' | 'missing' | 'refused' | 'unavailable' };
 
-/** Mark a service line of a confirmed order done (erp4us#684). No body and
+/** Mark a service line of a confirmed order done (core#684). No body and
  * no revision: marking a done line again returns the order as it is. */
 export async function markServiceDone(
   orderId: string,

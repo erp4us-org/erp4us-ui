@@ -36,7 +36,7 @@ type Log =
   | { kind: 'loading' }
   | { kind: 'ready'; runs: ExportRun[]; failed: Direction[]; denied: boolean };
 
-// The export for the tax advisor (erp4us#805): the logged runs of Sales and
+// The export for the tax advisor (core#805): the logged runs of Sales and
 // Procurement in one list, newest first, each with its files; a new export
 // is created in the dialog. Only people with an export permission see it.
 @Component({

@@ -1,13 +1,13 @@
 # Workspace Article search evidence
 
-Refs [#48](https://github.com/erp4us-org/erp4us-ui/issues/48).
+Refs [#48](https://github.com/notbs-org/ui/issues/48).
 
 The [#31 visual audit](../../ui-audit-31.md) and its
-[original screenshot artifact](https://github.com/erp4us-org/erp4us-ui/actions/runs/47557668315/artifacts/15948432876)
+[original screenshot artifact](https://github.com/notbs-org/ui/actions/runs/47557668315/artifacts/15948432876)
 show the Article match below a second search form and the interpreted filter
 in `search-from-global-prompt.png`. At 390 × 844, the match is below the
 first screen in the full-page capture. The refreshed baseline uses main
-after [#47](https://github.com/erp4us-org/erp4us-ui/pull/47), whose shortage
+after [#47](https://github.com/notbs-org/ui/pull/47), whose shortage
 page likewise gives the answer priority over the input and detailed evidence.
 
 | Viewport and theme | Before | After |

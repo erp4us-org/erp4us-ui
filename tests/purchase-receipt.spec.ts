@@ -179,7 +179,7 @@ async function fixture(page: Page) {
         : route.fulfill({ status: 404, headers: noStore }),
     getIntent: (route: Route, actor: Actor): Promise<void> => {
       const slot = slots.get(actor);
-      // Owners since erp4us#646 answer every error with a problem body.
+      // Owners since core#646 answer every error with a problem body.
       return slot
         ? route.fulfill({ headers: noStore, json: slot.view })
         : route.fulfill(notFoundProblem);

@@ -101,7 +101,7 @@ const eurPerEach = (amount) => ({
   currency: 'EUR',
   per: { value: '1', unit: 'EA' },
 });
-// Quantity breaks (erp4us#803): from the break quantity on, its price applies.
+// Quantity breaks (core#803): from the break quantity on, its price applies.
 const breaks = (...steps) =>
   steps.map(([from, amount]) => ({
     from: { value: String(from), unit: 'EA' },
@@ -149,7 +149,7 @@ const commercialFacts = {
   'NM-PACKER': {
     kind: 'machine',
     sales_price: eurPerEach('48900'),
-    // Each packaging station ships with its own serial number (erp4us#687).
+    // Each packaging station ships with its own serial number (core#687).
     serial_numbered: true,
     updated_at: '2026-12-01T09:00:00Z',
   },
@@ -162,7 +162,7 @@ export const articles = [
   ['NM-PACKER', 'Packaging station'],
   ['NM-DRIVE', 'Drive module'],
   ['NM-FERRULE', 'Cable ferrule'],
-  // A three-level bill of materials (erp4us-ui#385): the gearbox sits in the
+  // A three-level bill of materials (ui#385): the gearbox sits in the
   // drive module, which sits in the packaging station.
   ['NM-GEARBOX', 'Planetary gearbox 1:10'],
   ['NM-SHAFT', 'Output shaft 20 mm'],
@@ -182,7 +182,7 @@ export const articles = [
     lifecycle: index === 2 ? 'phase_out' : 'active',
     preferred: index === 1,
   },
-  // Commercial facts (erp4us#647) for a bought-in motor and a machine.
+  // Commercial facts (core#647) for a bought-in motor and a machine.
   ...(commercialFacts[sku] ? { commercial: commercialFacts[sku] } : {}),
 }));
 
@@ -258,7 +258,7 @@ export const salesOrder = {
   status: 'confirmed',
   revision: 2,
   currency: 'EUR',
-  // Exact values on the wire since erp4us#648.
+  // Exact values on the wire since core#648.
   total: { amount: '1490.00', currency: 'EUR' },
   line: {
     id: id(21),
@@ -275,7 +275,7 @@ export const salesOrder = {
   },
 };
 
-// Orders with several lines (erp4us#657) and a cancelled order, read-only in
+// Orders with several lines (core#657) and a cancelled order, read-only in
 // the simulation: directory, detail and the order confirmation PDF.
 const eur = (amount) => ({ amount, currency: 'EUR' });
 const orderLine = (number, article, pieces, price, net, discount, from) => ({
@@ -287,7 +287,7 @@ const orderLine = (number, article, pieces, price, net, discount, from) => ({
   unit_price: { ...eur(price), per: { value: '1', unit: 'EA' } },
   ...(discount ? { discount_percent: discount } : {}),
   net: eur(net),
-  // Priced from the article's quantity break (erp4us#803).
+  // Priced from the article's quantity break (core#803).
   ...(from ? { price_break_from: { value: from, unit: 'EA' } } : {}),
 });
 export const multiLineOrder = {

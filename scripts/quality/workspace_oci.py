@@ -14,8 +14,8 @@ from tempfile import TemporaryDirectory
 
 
 MANIFEST_TYPE = "application/vnd.oci.image.manifest.v1+json"
-DESTINATION = "ghcr.io/erp4us-org/workspace-ui"
-API = "repos/erp4us-org/erp4us-ui/actions"
+DESTINATION = "ghcr.io/notbs-org/workspace-ui"
+API = "repos/notbs-org/ui/actions"
 
 
 def promotion_tag(source):

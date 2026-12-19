@@ -4,7 +4,7 @@ import { isDirectoryId } from './sales-api';
 import { supplierInvoicesRoute } from './supplier-invoice-api';
 
 // Open items and the export for the tax advisor (sales-v1 4.15.0,
-// procurement-v1 1.23.0, erp4us#805). NABS keeps no ledger: Sales answers
+// procurement-v1 1.23.0, core#805). NABS keeps no ledger: Sales answers
 // receivables from customer invoices, Procurement payables from supplier
 // invoices, both in the same item shape. Each export run is logged by its
 // owner; the booking batch and the archive are generated from the run.

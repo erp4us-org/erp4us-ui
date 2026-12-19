@@ -1,6 +1,6 @@
 import { ownerRead, type OwnerCall, type OwnerRead } from './owner-client';
 
-// Generic record files and boards (erp4us#821, erp4us-ui#520). Every owner
+// Generic record files and boards (core#821, ui#520). Every owner
 // serves the timeline of its records (record-timeline-v1) and the stage of
 // its records (record-stage-v1) in the same shape, whatever the area:
 // customer orders first, later production orders, purchase orders,

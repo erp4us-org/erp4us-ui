@@ -56,7 +56,7 @@ export type DeliveryNoteMail = {
 
 // Sends an issued quotation, invoice, order confirmation, delivery note or
 // purchase order with its PDF to the partner's contact address
-// (erp4us#728/#734/#822). The person reviews the prefilled mail in a dialog
+// (core#728/#734/#822). The person reviews the prefilled mail in a dialog
 // and sends it explicitly; Documents sends from the company mailbox.
 @Component({
   selector: 'erp-record-mail',

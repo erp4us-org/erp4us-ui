@@ -1,4 +1,4 @@
-// The company mailbox and mail of printable records (erp4us#727/#728/#734).
+// The company mailbox and mail of printable records (core#727/#728/#734).
 export const mailEn = {
   mailSettings: 'Mail',
   mailSettingsIntro:

@@ -32,7 +32,7 @@ const newLine = () =>
   });
 const textPattern = /^\S(?:[^\x00-\x1f\x7f]*\S)?$/;
 
-// A purchase order for stock without a Sales order (erp4us#721): exactly
+// A purchase order for stock without a Sales order (core#721): exactly
 // the stated lines, drafted on an explicit command and issued separately.
 @Component({
   imports: [

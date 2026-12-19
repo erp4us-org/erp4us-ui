@@ -36,7 +36,7 @@ import { Feedback, StatusLabel } from './ui';
 
 const rank: Record<MailPriority, number> = { high: 0, normal: 1, low: 2 };
 
-// "New by mail" at the top of a process list (erp4us#820): received mail
+// "New by mail" at the top of a process list (core#820): received mail
 // whose purpose and record belong to this step, highest priority first.
 // Each entry links its record or offers Assign; Done and Delete act on it
 // here. Without new mail, or without the right to work on mail, the block

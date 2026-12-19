@@ -31,7 +31,7 @@ const OUTCOMES: Partial<Record<OperationOutcome, Message>> = {
 };
 
 // Administration → System: update the whole installation to the newer
-// release the host agent found (erp4us#736). Preview, explicit confirmation,
+// release the host agent found (core#736). Preview, explicit confirmation,
 // then the agent backs up, updates and checks health; on failure it returns
 // the installation itself. The history shows progress and the result.
 @Component({

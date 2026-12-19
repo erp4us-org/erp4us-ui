@@ -40,11 +40,11 @@ fulfillment journal list: use the scoped bookmark for later access to a
 specific posting.
 
 The simulator and browser fixtures demonstrate presentation and interaction.
-The [first pinned owner run's artifact](https://github.com/erp4us-org/erp4us-ui/actions/runs/49164509087/artifacts/16697817866)
+The [first pinned owner run's artifact](https://github.com/notbs-org/ui/actions/runs/49164509087/artifacts/16697817866)
 contains `catalog-partial-live-backorder.png`: real Sales and Inventory had
 recorded 6 EA dispatched, 4 EA backordered and the second line's intact hold.
 That run stopped at the receipt-bin test locator.
-The [draft PR](https://github.com/erp4us-org/erp4us-ui/pull/273) tracks the
+The [draft PR](https://github.com/notbs-org/ui/pull/273) tracks the
 full pinned Sales/Inventory/MongoDB browser proof and screenshots
 (`catalog-partial-live-*.png` in the `pinned-article` artifact), along with the
 remaining joined HTTPS/OIDC gap.

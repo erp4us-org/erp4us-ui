@@ -57,7 +57,7 @@ export const documentFormats: readonly DocumentFormat[] = [
     upload: true,
     preview: 'text',
   },
-  // Native mail is stored as evidence (Documents 1.2.0, Backend erp4us#622).
+  // Native mail is stored as evidence (Documents 1.2.0, Backend core#622).
   // Mail is never previewed: its content is untrusted and may be active.
   {
     mediaType: 'message/rfc822',
@@ -126,7 +126,7 @@ export const uploadAccept = documentFormats
 
 // Business records that can carry documents. `available` kinds have a
 // scoped owner read and attach decision in Documents 1.2.0 (Backend
-// erp4us#622); `route` names the Workspace page that reads the same record,
+// core#622); `route` names the Workspace page that reads the same record,
 // where one exists. `no-owner` records have no Documents reference kind yet.
 export type DocumentSubjectStatus = 'available' | 'no-owner';
 export interface DocumentSubjectType {

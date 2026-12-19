@@ -79,8 +79,8 @@ export function requirePublishedManifest(bytes: Buffer, reviewedSha: string) {
           ? 'preview-keycloak'
           : role === 'workspace-ui'
             ? role
-            : `erp4us-runtime-${role}`;
-      return [role, `ghcr.io/erp4us-org/${pkg}@sha256:${digest}`];
+            : `runtime-${role}`;
+      return [role, `ghcr.io/notbs-org/${pkg}@sha256:${digest}`];
     }),
   );
   expected.set('mongo', 'signed store');

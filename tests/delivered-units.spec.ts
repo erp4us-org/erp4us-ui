@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
-// Delivered units (erp4us#753): one shipped serial number with the version
+// Delivered units (core#753): one shipped serial number with the version
 // that shipped, the parts recorded at delivery and one retrofit. Synthetic.
 const id = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

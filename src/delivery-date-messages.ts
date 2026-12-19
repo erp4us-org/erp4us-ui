@@ -1,5 +1,5 @@
-// Proposed delivery dates for orders and quotations (erp4us#714/#715,
-// erp4us-ui#418).
+// Proposed delivery dates for orders and quotations (core#714/#715,
+// ui#418).
 export const deliveryDateEn = {
   deliveryPropose: 'Propose delivery date',
   deliveryAsk: 'When can we deliver?',

@@ -1,4 +1,4 @@
-// Article commercial facts (erp4us#647) and the supplier lookup they use.
+// Article commercial facts (core#647) and the supplier lookup they use.
 export const articleCommercialEn = {
   articleCommercial: 'Prices and supplier',
   articleCommercialIntro:

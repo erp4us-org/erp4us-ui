@@ -724,7 +724,7 @@ async function catalogFixture(
 ) {
   await page.route(`**${owner}/**`, (route) => {
     const url = new URL(route.request().url());
-    // Owners before erp4us#550 have no facet route.
+    // Owners before core#550 have no facet route.
     if (url.pathname === `${owner}${exact}/facets`)
       return facets
         ? facets(route, url.searchParams)

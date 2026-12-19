@@ -6,7 +6,7 @@ import {
   type OwnerWrite,
 } from './owner-client';
 
-// Article versions (erp4us#753, Master Data 0.13): every article starts at a
+// Article versions (core#753, Master Data 0.13): every article starts at a
 // released v1.0; a draft is released with one question, and the highest
 // released version is the current one. Files are stored Documents versions,
 // such as the drawing.

@@ -1,4 +1,4 @@
-// "Meine Aufgaben" (erp4us#826, registry-workspace-tasks-v1) in the
+// "Meine Aufgaben" (core#826, registry-workspace-tasks-v1) in the
 // NovaMotion simulation. Like Registry, items are derived on every read from
 // the simulated owners' lists (order board, new mail, supplier invoices);
 // nothing is stored per item. Doing the step in its owner closes the item.

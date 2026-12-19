@@ -1,4 +1,4 @@
-// The company mailbox (erp4us#727) in the NovaMotion simulation: status,
+// The company mailbox (core#727) in the NovaMotion simulation: status,
 // connection test, stored mail and sending a printable record. Nothing
 // leaves the machine. Synthetic only.
 import { createMailWork, mailWorkPermission } from './mail-work.mjs';
@@ -69,7 +69,7 @@ export function createMailScenario(today, documentVersion = () => null) {
     `${new Date(Date.parse(`${today}T00:00:00Z`) + days * 864e5)
       .toISOString()
       .slice(0, 10)}T${time}Z`;
-  // Received mail (erp4us#812): e-invoices, a skipped archive and a mail
+  // Received mail (core#812): e-invoices, a skipped archive and a mail
   // over the size limit. The text is the sender's, shown as plain text.
   const mail = [
     inbound(
@@ -167,7 +167,7 @@ export function createMailScenario(today, documentVersion = () => null) {
         text: 'Guten Tag,\n\nanbei unsere Rechnung KI-2026-0417.\n\nMit freundlichen Grüßen\nKessler Industriebedarf GmbH',
       },
     ),
-    // The customer's order for SO-00000009 (erp4us-ui#515), tied to the
+    // The customer's order for SO-00000009 (ui#515), tied to the
     // order by its number: part of the conversation at the order.
     inbound(
       7008,
@@ -284,7 +284,7 @@ export function createMailScenario(today, documentVersion = () => null) {
     mailbox.last_error = null;
     return { status: 200, json: settings };
   };
-  // Mailboxes with purposes, conversations and mail as work (erp4us#820).
+  // Mailboxes with purposes, conversations and mail as work (core#820).
   const mailWork = createMailWork(mail, today);
   return (method, path, query, body) => {
     const handled = mailWork(method, path, query, body);

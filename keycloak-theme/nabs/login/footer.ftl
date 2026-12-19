@@ -5,5 +5,5 @@
     <#if pageId == "login" || pageId == "login-username" || pageId == "login-password">
         <p class="erp-help">${msg("nabsSignInHelp")}</p>
     </#if>
-    <p class="erp-footer"><a href="https://erp4us-org.github.io/docs/" target="_blank" rel="noopener noreferrer">${msg("nabsDocumentation")}</a></p>
+    <p class="erp-footer"><a href="https://notbs.org/docs/" target="_blank" rel="noopener noreferrer">${msg("nabsDocumentation")}</a></p>
 </#macro>

@@ -2,11 +2,11 @@ import { decodeArticle, isArticleId, type Article } from './article-api';
 import { readBoundedJson } from './bounded-json';
 import { isDirectoryId } from './sales-api';
 
-// Article commercial facts (master-data-v1.yaml, erp4us#647): the Article
+// Article commercial facts (master-data-v1.yaml, core#647): the Article
 // kind, its sales and purchase unit prices and the preferred supplier with
 // lead time, and the minimum stock below which Procurement proposes to
-// reorder (erp4us#717), and whether each unit ships with a serial number
-// (erp4us#687), and quantity breaks of both prices (erp4us#803). Master Data
+// reorder (core#717), and whether each unit ships with a serial number
+// (core#687), and quantity breaks of both prices (core#803). Master Data
 // owns them; the browser shows them and sends the actor's complete
 // replacement with the revision it reviewed.
 export const articleCommercialWrite = 'master-data.article-commercial.write';
@@ -14,7 +14,7 @@ export const articleKinds = [
   'machine',
   'spare_part',
   'bought_in_part',
-  // Own work sold in hours, never bought or stocked (erp4us#684).
+  // Own work sold in hours, never bought or stocked (core#684).
   'service',
 ] as const;
 export type ArticleKind = (typeof articleKinds)[number];
@@ -42,7 +42,7 @@ export type ArticleCommercial = {
   preferredSupplier: {
     partnerId: string;
     leadTimeDays: number;
-    /** The supplier's own number for the article (erp4us#722). */
+    /** The supplier's own number for the article (core#722). */
     supplierArticleNumber: string | null;
   } | null;
   /** Whole pieces (EA); null when no minimum is kept. */

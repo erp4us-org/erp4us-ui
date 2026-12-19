@@ -3,7 +3,7 @@ name: nabs-testing
 description: Add or evaluate NABS unit, integration, contract, coverage, browser and recovery tests.
 ---
 
-Required reading: [verification and testing](https://github.com/erp4us-org/erp4us/blob/main/docs/engineering/verification.md), [check matrix](https://github.com/erp4us-org/erp4us/blob/main/docs/engineering/quality-gates.md).
+Required reading: [verification and testing](https://github.com/notbs-org/core/blob/main/docs/engineering/verification.md), [check matrix](https://github.com/notbs-org/core/blob/main/docs/engineering/quality-gates.md).
 
 1. Name what each assertion proves. Choose the lowest level that can establish it.
 2. Cover success and applicable denial, stale input, duplicate, outage and recovery. Use bounded assertions and isolated real dependencies at boundaries.

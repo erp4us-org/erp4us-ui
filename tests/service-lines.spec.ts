@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openFixtureWorkspace, scope } from './walkthrough/fixture';
 
-// Service lines sold in hours (erp4us#684): never reserved or shipped,
+// Service lines sold in hours (core#684): never reserved or shipped,
 // marked done in Sales. Synthetic data only.
 const money = (amount: string) => ({ amount, currency: 'EUR' });
 const ea = (value: string) => ({ value, unit: 'EA' });

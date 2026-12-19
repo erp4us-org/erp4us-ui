@@ -105,7 +105,7 @@ const multiLineOffer = {
       : { product_revision: 'A' }),
     name,
     quantity: { value: pieces, unit: 'EA' },
-    // Line 3 is priced per 100 EA (erp4us#673); Sales computes its net.
+    // Line 3 is priced per 100 EA (core#673); Sales computes its net.
     unit_price: {
       ...money(price!),
       per: {
@@ -116,7 +116,7 @@ const multiLineOffer = {
     ...(discount ? { discount_percent: discount } : {}),
     net: money(net!),
     // Line 2 reached a quantity break; line 3 has a price entered for it
-    // (erp4us#803).
+    // (core#803).
     ...(id === '51000000-0000-4000-8000-000000000012'
       ? { price_break_from: { value: '5', unit: 'EA' } }
       : {}),
@@ -719,7 +719,7 @@ test('Multi-line quotations show lines and totals and convert as a whole', async
   ).toEqual([]);
 
   await visit(page, `/sales/quotations/${multiLine.accepted}?${scope}`);
-  // Sales converts every line and discount since erp4us#657.
+  // Sales converts every line and discount since core#657.
   await expect(
     main.getByRole('button', { name: 'Create order draft' }),
   ).toBeVisible();
@@ -1030,7 +1030,7 @@ test('A Master Data article is quoted by SKU without a product revision', async 
 });
 
 // The unchanged standard sales role from the Registry access catalog: no
-// planning read, so no manufacturing product list (erp4us-ui#515).
+// planning read, so no manufacturing product list (ui#515).
 const salesRole = [
   'sales.quotation.read',
   'sales.quotation.draft.write',
@@ -1345,7 +1345,7 @@ test('The quotation shows its sales flow and owner-backed tasks without implying
   );
   await phase.click();
   await expect(phase).toHaveAttribute('aria-expanded', 'true');
-  // Sales records the actor's name with the step (erp4us#699); a step
+  // Sales records the actor's name with the step (core#699); a step
   // without one names only the current actor.
   await expect(tasks.getByRole('listitem').nth(2)).toContainText('by you');
   await expect(tasks.getByRole('listitem').nth(3)).toContainText(

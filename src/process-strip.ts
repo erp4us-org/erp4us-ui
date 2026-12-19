@@ -52,9 +52,9 @@ const stateText: Record<StageState, Message> = {
  * Horizontal bar = the coarse business flow (quotation, order, purchase,
  * receipt, shipment): where in the company's flow this record stands; a step
  * links to its related record when that link is known. The vertical
- * erp-task-navigator holds the work steps within the page (erp4us-ui#401).
+ * erp-task-navigator holds the work steps within the page (ui#401).
  *
- * Compact horizontal process navigator (erp4us#512): icon nodes on a thin
+ * Compact horizontal process navigator (core#512): icon nodes on a thin
  * line, the location label in full and the others as tooltips and accessible
  * names. The location (`current`) and the owner's recorded state are separate.
  */

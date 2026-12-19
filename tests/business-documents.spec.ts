@@ -879,7 +879,7 @@ test('fixture: a 404 problem without detail is an unreachable route, not a missi
       if (key === `GET ${root}`)
         return route.fulfill({ json: { items: [], next_cursor: null } });
       // Documents names a missing record; its error layer gives an unknown
-      // route the bare problem members only (erp4us#646).
+      // route the bare problem members only (core#646).
       if (key === `GET ${root}/${missing}`)
         return route.fulfill({
           status: 404,

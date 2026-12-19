@@ -441,7 +441,7 @@ test('fixture: a saved result opens the exact live status through history and si
         const body = route.request().postDataJSON();
         writes.push(body.id);
         bodies.push(body);
-        // Sales since erp4us#648 answers with exact values on the line.
+        // Sales since core#648 answers with exact values on the line.
         const { line, total, ...rest } = orders[0];
         saved = {
           ...rest,

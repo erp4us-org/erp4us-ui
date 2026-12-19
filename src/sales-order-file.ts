@@ -65,7 +65,7 @@ type SavedOrder = Extract<
 type Part<T> = 'busy' | 'denied' | 'missing' | 'conflict' | 'failed' | T;
 
 /**
- * Order file (Auftragsakte, erp4us#821): the generic record file filled
+ * Order file (Auftragsakte, core#821): the generic record file filled
  * from Sales' order file (the merged timeline of the order and its linked
  * records), the order's stage and the saved order for facts and lines.
  */

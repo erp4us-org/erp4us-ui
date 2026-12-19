@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { selectCompanyScope } from './support/workspace-preferences';
 
-// Stock corrections and stock imports (erp4us#683, erp4us-ui#408).
+// Stock corrections and stock imports (core#683, ui#408).
 // Synthetic data only.
 const tenant = 'd8a4c7e1-3b2f-4a6d-9e5c-1f0b2a3c4d5e';
 const organization = '6f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b';

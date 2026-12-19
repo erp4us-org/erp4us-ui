@@ -27,7 +27,7 @@ export const stockRunPermissions = [
   'master-data.article-unit-roles.read',
   'inventory.stock-run.read',
   'inventory.stock-run.post',
-  // Physical counts at the same bin (erp4us#574).
+  // Physical counts at the same bin (core#574).
   'inventory.warehouse-stock.count.read',
   'inventory.warehouse-stock.count.record',
   'inventory.warehouse-stock.count.reconcile',

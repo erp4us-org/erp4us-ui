@@ -1,6 +1,6 @@
 # Coding in nabs-ui
 
-Read the [central engineering workflow](https://github.com/erp4us-org/erp4us/blob/7e7a9087fa5e802eca00b56fb8901b32452b312d/AGENTS.md), [frontend standard](https://github.com/erp4us-org/erp4us/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/docs/engineering/frontend.md), [Angular skill](.agents/skills/nabs-angular/SKILL.md) and [UI patterns](README.md) before changes. Central requirements, architecture and RFCs remain in [erp4us](https://github.com/erp4us-org/erp4us); migration is tracked in [#190](https://github.com/erp4us-org/erp4us/issues/190).
+Read the [central engineering workflow](https://github.com/notbs-org/core/blob/7e7a9087fa5e802eca00b56fb8901b32452b312d/AGENTS.md), [frontend standard](https://github.com/notbs-org/core/blob/dcb9bb8963594d25c5d6794d4a40a416c2d07c89/docs/engineering/frontend.md), [Angular skill](.agents/skills/nabs-angular/SKILL.md) and [UI patterns](README.md) before changes. Central requirements, architecture and RFCs remain in [core](https://github.com/notbs-org/core); migration is tracked in [#190](https://github.com/notbs-org/core/issues/190).
 
 Use the [NABS design guide and page patterns](docs/design/README.md) for new and changed screens. Explain necessary deviations and link running screenshots for material visual changes in the PR.
 
@@ -24,7 +24,7 @@ Fixed UI rules:
 - One contextual primary action, outlined secondary actions and a three-dot disclosure for infrequent commands. Use the shared Lucide mapping in `src/action-icon.ts`. Keep translated labels; compact row actions may use just the symbol with a translated accessible name and tooltip.
 - Each message has one place by reach: record state inline (plus a warning mark on its vertical step), system-wide in one slim banner below the header, your own action as a toast, events elsewhere or later as notifications that link to the record.
 
-Follow the canonical [engineering and release stages](https://github.com/erp4us-org/erp4us/blob/7e7a9087fa5e802eca00b56fb8901b32452b312d/docs/engineering/release-stages.md). For each additional check, environment, approval or evidence requirement, record the concrete risk for the stage and decision and the smallest effective control in the existing PR or runbook. Reuse matching CI and digest-bound evidence when revisions, inputs, artifact digests/platforms, tested scope, trust context and freshness match. Keep production-only hardening off the Alpha critical path; required controls and unresolved risks for Alpha still block the affected decision.
+Follow the canonical [engineering and release stages](https://github.com/notbs-org/core/blob/7e7a9087fa5e802eca00b56fb8901b32452b312d/docs/engineering/release-stages.md). For each additional check, environment, approval or evidence requirement, record the concrete risk for the stage and decision and the smallest effective control in the existing PR or runbook. Reuse matching CI and digest-bound evidence when revisions, inputs, artifact digests/platforms, tested scope, trust context and freshness match. Keep production-only hardening off the Alpha critical path; required controls and unresolved risks for Alpha still block the affected decision.
 
 User-visible changes get one line `Changelog: <one plain sentence>` in the PR body; the platform's release notes collect these lines.
 
@@ -34,6 +34,6 @@ Use the local [engineering](.agents/skills/nabs-engineering/SKILL.md) and [code 
 
 ## Product principles
 
-[Manifest](https://github.com/erp4us-org/.github/blob/main/MANIFESTO.md) · [Vision](https://github.com/erp4us-org/.github/blob/main/VISION.md) · [English manifesto](https://github.com/erp4us-org/.github/blob/main/MANIFESTO.en.md) · [English vision](https://github.com/erp4us-org/.github/blob/main/VISION.en.md)
+[Manifest](https://github.com/notbs-org/.github/blob/main/MANIFESTO.md) · [Vision](https://github.com/notbs-org/.github/blob/main/VISION.md) · [English manifesto](https://github.com/notbs-org/.github/blob/main/MANIFESTO.en.md) · [English vision](https://github.com/notbs-org/.github/blob/main/VISION.en.md)
 
 Start with the decision on the order. Can someone see which part is missing, verify the source and open the next permitted action without retyping an order number? Keep the direct route usable without AI.

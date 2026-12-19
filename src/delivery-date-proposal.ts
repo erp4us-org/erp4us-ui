@@ -43,7 +43,7 @@ export type DeliveryQuestion =
     };
 
 /** The earliest delivery date per line and for the whole order, with the
- * reasons (erp4us#714). Asking reserves and orders nothing. For an order the
+ * reasons (core#714). Asking reserves and orders nothing. For an order the
  * person can take the date over with "Use this date"; the page saves it. */
 @Component({
   selector: 'erp-delivery-date-proposal',

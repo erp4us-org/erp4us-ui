@@ -18,7 +18,7 @@ function object(value: unknown): value is Record<string, unknown> {
 function decodeLine(raw: unknown) {
   if (!object(raw)) return null;
   const { id, sku, product_revision, name } = raw;
-  // Either `unit` + `pieces` or an exact `quantity` (erp4us#648).
+  // Either `unit` + `pieces` or an exact `quantity` (core#648).
   const values = salesLineValues(raw);
   const pieces = values?.pieces;
   const unit = values?.unit;

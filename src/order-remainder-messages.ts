@@ -1,4 +1,4 @@
-// Cancel the open rest of a partly shipped order (erp4us#710, erp4us-ui#414).
+// Cancel the open rest of a partly shipped order (core#710, ui#414).
 export const orderRemainderEn = {
   remainderCancel: 'Cancel the rest',
   remainderHelp:

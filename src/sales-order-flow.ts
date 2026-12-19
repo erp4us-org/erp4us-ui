@@ -18,8 +18,8 @@ import { recordTitle, recordVariant, type RecordLocale } from './record-texts';
 import type { BoardCardView } from './record-board';
 import { salesOrdersRoute } from './sales-api';
 
-// The customer order adapter of the generic board and file (erp4us#821,
-// erp4us-ui#520): where Sales serves them, how a stage looks and where a
+// The customer order adapter of the generic board and file (core#821,
+// ui#520): where Sales serves them, how a stage looks and where a
 // linked record opens. Stages and their order come from Sales.
 export const salesOrderBoardRoute = '/sales/order-board';
 export const salesOrderFileSegment = 'file';

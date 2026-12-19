@@ -11,7 +11,7 @@ export interface Registration {
 export interface Article extends Registration {
   id: string;
   revision: number;
-  /** The highest released version (erp4us#753); absent from older owners. */
+  /** The highest released version (core#753); absent from older owners. */
   currentVersion?: { id: string; label: string };
 }
 export type Result = { article: Article } | { error: Message };

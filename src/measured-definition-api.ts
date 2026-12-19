@@ -1,6 +1,6 @@
 import { readBoundedJson } from './bounded-json';
 
-// Measured material definitions (manufacturing v2, erp4us#605/#607). Reads
+// Measured material definitions (manufacturing v2, core#605/#607). Reads
 // and the read-only requirement preview only.
 export const measuredReadGrant = 'manufacturing.measured-run.read';
 export const measuredSku = /^[A-Z0-9-]{1,32}$/;

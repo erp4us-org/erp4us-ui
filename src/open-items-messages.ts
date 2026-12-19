@@ -1,4 +1,4 @@
-// Open items and the export for the tax advisor (erp4us#805). No ledger:
+// Open items and the export for the tax advisor (core#805). No ledger:
 // the amounts come from the invoices and the payments recorded on them.
 export const openItemsEn = {
   financeModule: 'Finance',

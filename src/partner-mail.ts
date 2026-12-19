@@ -16,7 +16,7 @@ import { Feedback } from './ui';
 import { Values } from './values';
 
 // The latest received and sent mail with a partner's contact address
-// (erp4us#727), read with the reader's own rights. Mail content is the
+// (core#727), read with the reader's own rights. Mail content is the
 // sender's data: only subject, addresses and state are shown.
 @Component({
   selector: 'erp-partner-mail',

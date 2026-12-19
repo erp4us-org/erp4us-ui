@@ -28,7 +28,7 @@ const dueDays: Record<Exclude<Due, 'all'>, number> = {
 /**
  * Order flow (Auftragsdurchlauf): every open customer order in its stage,
  * with the orders at risk or blocked and why. Read-only: a card opens the
- * order file; state changes stay actions on the order (erp4us-ui#520).
+ * order file; state changes stay actions on the order (ui#520).
  */
 @Component({
   selector: 'erp-sales-order-board',

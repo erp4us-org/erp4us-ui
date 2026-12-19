@@ -1,6 +1,6 @@
 # Global Article search
 
-Archive: synthetic recording at the [recorded revision](provenance.json). For current navigation see [Using NABS](https://erp4us-org.github.io/docs/using-erp4us/).
+Archive: synthetic recording at the [recorded revision](provenance.json). For current navigation see [Using NABS](https://notbs.org/docs/using-nabs/).
 
 1. Open Search ERP from the workspace header.
 2. Search for the exact article number NM-1000.

@@ -1,4 +1,4 @@
-// Company letterhead (erp4us#692) in the NovaMotion simulation: one profile
+// Company letterhead (core#692) in the NovaMotion simulation: one profile
 // per scope, PUT at the expected revision, logo taken from a Documents
 // version. Synthetic only.
 import { randomUUID } from 'node:crypto';

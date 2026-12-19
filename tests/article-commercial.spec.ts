@@ -5,7 +5,7 @@ import {
   setWorkspaceLanguage,
 } from './support/workspace-preferences';
 
-// Article commercial facts (master-data-v1.yaml, erp4us#647) with synthetic
+// Article commercial facts (master-data-v1.yaml, core#647) with synthetic
 // records: Master Data owns kind, prices and the preferred supplier.
 const tenant = 'ddcae139-c1e8-47d2-8b48-349cb6f30ce5';
 const organization = '3e793fb5-75a7-45f6-8f66-45a58fcec674';
@@ -168,7 +168,7 @@ test('Commercial facts show the owner prices and supplier and replace them at th
   await facts.getByLabel('Lead time in days').fill('21');
   await facts.getByLabel('Supplier article number (optional)').fill('ALT 88/2');
   await facts.getByLabel('Minimum stock in pieces (optional)').fill('25');
-  // Each unit ships with its own serial number (erp4us#687).
+  // Each unit ships with its own serial number (core#687).
   await facts.getByLabel('Serial numbers').check();
   await facts.getByRole('button', { name: 'Save prices and supplier' }).click();
   await expect(facts.getByText('Prices and supplier saved.')).toBeVisible();
