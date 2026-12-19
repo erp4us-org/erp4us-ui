@@ -231,9 +231,7 @@ test('a scoped business reader cannot read model status and can still search cla
       return route.fulfill({ status: 204 });
     expect(route.request().method()).toBe('GET');
     expect(new URL(route.request().url()).searchParams.get('sku')).toBe('NM-1');
-    expect(route.request().headers()['x-nabs-organization']).toBe(
-      organization,
-    );
+    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
     return route.fulfill({
       json: {
         id: '242a290f-4bbc-438e-aefe-e3697a8bcd16',

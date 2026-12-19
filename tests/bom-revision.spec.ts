@@ -73,9 +73,7 @@ async function fixtures(page: Page) {
     const sku = new URL(route.request().url()).searchParams.get('sku');
     const article = [kit, clip].find((item) => item.sku === sku);
     if (!article) return route.fulfill({ status: 404 });
-    expect(route.request().headers()['x-nabs-organization']).toBe(
-      organization,
-    );
+    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
     return route.fulfill({
       json: {
         ...article,

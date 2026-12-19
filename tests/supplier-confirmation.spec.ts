@@ -344,9 +344,7 @@ test('fixture: direct entry and paste review the same facts before an explicit a
   let writes = 0;
   await page.route(previewPath, (route) => {
     expect(route.request().method()).toBe('POST');
-    expect(route.request().headers()['x-nabs-organization']).toBe(
-      organization,
-    );
+    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
     previewInputs.push(route.request().postDataJSON().text);
     return route.fulfill({ json: reviewResponse(preview(), current) });
   });

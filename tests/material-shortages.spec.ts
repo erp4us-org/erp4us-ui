@@ -485,9 +485,7 @@ test('fixture: a workspace goal reads shared historical demand once, with keyboa
     methods.push(route.request().method());
     expect(new URL(route.request().url()).pathname).toBe(shortagePath);
     expect(route.request().headers()['x-nabs-tenant']).toBe(tenant);
-    expect(route.request().headers()['x-nabs-organization']).toBe(
-      organization,
-    );
+    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
     return route.fulfill({ json: { ...frozen, shortages: [shortage] } });
   });
   await signIn(page);
@@ -792,9 +790,7 @@ test('fixture: a workspace read preserves the frozen quantities beside current a
   await page.route(`**${allocationPath}`, async (route) => {
     expect(route.request().method()).toBe('GET');
     expect(route.request().headers()['x-nabs-tenant']).toBe(tenant);
-    expect(route.request().headers()['x-nabs-organization']).toBe(
-      organization,
-    );
+    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
     if (++reads === 2) await delayed;
     await route.fulfill({ json: observed });
   });

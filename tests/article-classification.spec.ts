@@ -775,9 +775,7 @@ test('fixture: Workspace finds M8 with an exact predicate, pages by article ID, 
   await page.route(`**/v1/articles/${matchingArticle.id}`, (route) => {
     expect(route.request().method()).toBe('GET');
     expect(route.request().headers()['x-nabs-tenant']).toBe(tenant);
-    expect(route.request().headers()['x-nabs-organization']).toBe(
-      organization,
-    );
+    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
     const { id, sku, name, revision } = matchingArticle;
     return route.fulfill({ json: { id, sku, name, revision } });
   });

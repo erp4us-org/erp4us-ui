@@ -58,9 +58,7 @@ test('distinguishes matches, denial and empty results', async ({ page }) => {
   let requests = 0;
   await page.route('**/v1/articles:find-by-sku**', async (route) => {
     expect(route.request().headers()['x-nabs-tenant']).toBe(tenant);
-    expect(route.request().headers()['x-nabs-organization']).toBe(
-      organization,
-    );
+    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
     if (route.request().method() === 'HEAD') {
       await route.fulfill({ status: status === 403 ? 403 : 204 });
       return;
@@ -437,9 +435,7 @@ test('Products search uses the exact name in the selected scope', async ({
     if (route.request().method() === 'HEAD')
       return route.fulfill({ status: 204 });
     expect(new URL(route.request().url()).searchParams.get('name')).toBe(name);
-    expect(route.request().headers()['x-nabs-organization']).toBe(
-      organization,
-    );
+    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
     return route.fulfill({
       json: { matches: [{ ...first, name }], hasMore: false },
     });

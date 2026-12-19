@@ -278,9 +278,7 @@ test('Purchase directory disambiguates receipt evidence, preserves scoped links,
   const reads: URLSearchParams[] = [];
   await page.route('**/v1/procurement/purchase-orders?*', (route) => {
     expect(route.request().method()).toBe('GET');
-    expect(route.request().headers()['x-nabs-organization']).toBe(
-      organization,
-    );
+    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
     reads.push(new URL(route.request().url()).searchParams);
     return route.fulfill({ json: { items: [order], next_cursor: null } });
   });

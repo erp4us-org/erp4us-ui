@@ -167,9 +167,7 @@ test('fixture: page by role and open the scoped profile by keyboard', async ({
   });
   await page.route(`**${ownerDetail}`, (route) => {
     expect(route.request().method()).toBe('GET');
-    expect(route.request().headers()['x-nabs-organization']).toBe(
-      organization,
-    );
+    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
     return route.fulfill({
       json: {
         ...last,
@@ -533,9 +531,7 @@ test('fixture: search beyond the browsed page, keep ranked results, and distingu
   await page.route(`**${ownerDetail}`, (route) => {
     expect(route.request().method()).toBe('GET');
     expect(route.request().headers()['x-nabs-tenant']).toBe(tenant);
-    expect(route.request().headers()['x-nabs-organization']).toBe(
-      organization,
-    );
+    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
     return route.fulfill({ json: last });
   });
   const queries: string[] = [];
@@ -678,9 +674,7 @@ test('fixture: a scoped German supplier goal cancels its pending search on compa
     release = resolve;
   });
   await page.route(searchRoute, async (route) => {
-    expect(route.request().headers()['x-nabs-organization']).toBe(
-      organization,
-    );
+    expect(route.request().headers()['x-nabs-organization']).toBe(organization);
     expect(route.request().postDataJSON()).toEqual({
       query: 'NM-SUP',
       role: 'supplier',
