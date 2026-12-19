@@ -47,6 +47,7 @@ import {
   kanbanPoint,
 } from './kanban.mjs';
 import { releaseBody, releasePath } from './releases.mjs';
+import { createTaskScenario } from './tasks.mjs';
 import {
   effectiveModelStatus,
   initialModelPolicy,
@@ -152,6 +153,10 @@ const modes = [
   // The unchanged standard sales role from the Registry access catalog
   // (erp4us-ui#515): quotations for catalog articles, no planning read.
   'sales-role',
+  // Tasks (erp4us#826) where sales and purchasing have a colleague each:
+  // take-over, "with colleagues" and absence. Every other scenario is a
+  // company where each area is worked alone.
+  'shared-area',
 ];
 const salesRolePermissions = [
   'sales.quotation.read',
@@ -437,6 +442,14 @@ function initialScenario(mode) {
   const motor = articles.find((item) => item.sku === 'NM-MOTOR-48');
   const motorVersion =
     mode === 'article-versions' ? articleVersions.ordered(motor.id) : null;
+  const tasks = createTaskScenario({
+    shared: mode === 'shared-area',
+    me: { id: session.actor_id, name: session.display_name },
+    colleagues: [
+      { id: '2f9d4c6a-8b1e-4d3f-a5c7-9e0b1d2f3a4c', name: 'Jonas Weber' },
+      { id: '8c3e1f5b-6d2a-4b9e-8f7c-1a2b3c4d5e6f', name: 'Mira Okafor' },
+    ],
+  });
   return {
     mode,
     catalog,
@@ -452,7 +465,7 @@ function initialScenario(mode) {
             ? unnamedCompany()
             : mode === 'sales-role'
               ? onlyPermissions(salesRolePermissions)
-              : mode === 'normal'
+              : mode === 'normal' || mode === 'shared-area'
                 ? withPermissions([classificationRead])
                 : session,
     mail: createMailScenario(
@@ -510,7 +523,8 @@ function initialScenario(mode) {
       session.actor_id,
       session.display_name,
     ),
-    orderBoard: createOrderBoardScenario(),
+    tasks,
+    orderBoard: createOrderBoardScenario((record) => tasks.assignee(record)),
     quotations: createQuotationScenario(
       session.actor_id,
       customer,
@@ -663,6 +677,13 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           ? scenario.session
           : { ...scenario.session, platform_permissions: platformPermissions },
       );
+    if (/^\/v1\/admin\/users\/[^/]+\/absence$/.test(path)) {
+      if (scenario.mode === 'denied') return reject(403, 'simulation_denied');
+      const result = scenario.tasks.handle(method, path, await json(request));
+      return result
+        ? send(response, result.status, result.json)
+        : unsupported();
+    }
     if (path.startsWith('/v1/admin/') || path === '/v2/admin/diagnostic-logs') {
       if (path.endsWith('/diagnostic-logs') && scenario.mode === 'denied')
         return reject(403, 'simulation_denied');
@@ -727,6 +748,53 @@ export function createSimulation(origin = 'http://127.0.0.1:4200') {
           'Content-Disposition': `inline; filename="${boardRead.name}.pdf"`,
         });
         return response.end(boardRead.pdf);
+      });
+    // Tasks, take-over and absence (erp4us#826), derived from the owners'
+    // lists the person may read.
+    if (
+      path.startsWith('/v1/workspace/tasks') ||
+      path === '/v1/workspace/absence' ||
+      path === '/v1/workspace/absences'
+    )
+      return scoped([], async () => {
+        const body = method === 'PUT' ? await json(request) : undefined;
+        const empty = activeMode === 'empty' || grant.tenant_id !== tenant;
+        const sources = () =>
+          empty
+            ? {}
+            : {
+                board: allowed('sales.order.read')
+                  ? activeScenario.orderBoard.handle(
+                      '/v1/sales/board/sales-order',
+                      new URLSearchParams(),
+                    ).json
+                  : null,
+                mails: allowed('documents.mail.process')
+                  ? activeScenario.mail(
+                      'GET',
+                      '/v1/documents/mail/work',
+                      new URLSearchParams({ state: 'new', limit: '50' }),
+                    )?.json
+                  : null,
+                invoices: allowed('procurement.supplier-invoice.read')
+                  ? activeScenario.supplierInvoices.handle(
+                      'GET',
+                      '/v1/procurement/supplier-invoices',
+                      new URLSearchParams(),
+                    ).json
+                  : null,
+              };
+        const result = activeScenario.tasks.handle(
+          method,
+          path,
+          body,
+          sources,
+          {
+            id: activeScenario.session.actor_id,
+          },
+        );
+        if (!result) return unsupported();
+        return send(response, result.status, result.json);
       });
     if (get && path === '/v1/workspace/attention-today')
       return scoped(['procurement.purchase-order.read'], () => {

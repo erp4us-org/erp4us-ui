@@ -53,6 +53,7 @@ import { supplyDe, supplyEn } from './supply-messages';
 import { measuredDe, measuredEn } from './measured-definition-messages';
 import { salesOrderDe, salesOrderEn } from './sales-order-messages';
 import { recordFileDe, recordFileEn } from './record-file-messages';
+import { workspaceTasksDe, workspaceTasksEn } from './workspace-tasks-messages';
 import { salesInvoiceDe, salesInvoiceEn } from './sales-invoice-messages';
 import { openItemsDe, openItemsEn } from './open-items-messages';
 import {
@@ -117,6 +118,7 @@ const en = {
   ...measuredEn,
   ...salesOrderEn,
   ...recordFileEn,
+  ...workspaceTasksEn,
   ...salesInvoiceEn,
   ...supplierInvoiceEn,
   ...openItemsEn,
@@ -1508,10 +1510,7 @@ const en = {
   openProducts: 'Open articles',
   productIntro:
     'Browse articles here, or use Workspace search above to find an article no. or name.',
-  tasks: 'My tasks',
-  tasksUnavailable: 'Tasks are unavailable.',
   favorites: 'Favorites',
-  favoritesUnavailable: 'Saved favorites are unavailable.',
   productGuide: 'Article guide',
   scopeMeaning:
     'The company and organization selected in the header set the scope for these records. If a saved link asks for a different scope, select the named company and organization if you have access.',
@@ -1638,6 +1637,7 @@ const de: typeof en = {
   ...measuredDe,
   ...salesOrderDe,
   ...recordFileDe,
+  ...workspaceTasksDe,
   ...salesInvoiceDe,
   ...supplierInvoiceDe,
   ...openItemsDe,
@@ -3103,10 +3103,7 @@ const de: typeof en = {
   openProducts: 'Artikel öffnen',
   productIntro:
     'Durchstöbere hier die Artikel oder suche oben im Arbeitsbereich nach Artikelnummer oder Bezeichnung.',
-  tasks: 'Meine Aufgaben',
-  tasksUnavailable: 'Aufgaben sind nicht verfügbar.',
   favorites: 'Favoriten',
-  favoritesUnavailable: 'Gespeicherte Favoriten sind nicht verfügbar.',
   productGuide: 'Artikelhilfe',
   scopeMeaning:
     'Das in der Kopfzeile ausgewählte Unternehmen und die Organisation bestimmen den Bereich für diese Datensätze. Verlangt ein gespeicherter Link einen anderen Bereich, wähle das genannte Unternehmen und die Organisation aus, sofern du darauf Zugriff hast.',

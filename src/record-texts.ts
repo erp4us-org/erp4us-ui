@@ -79,6 +79,24 @@ const en: Record<string, string> = {
     'Invoice {invoice} was due on {due_date}',
   'sales-order.reason.invoice-overdue#short': 'Invoice overdue',
   'sales-order.reason.invoice-overdue#next': 'Send a payment reminder.',
+  // Open steps of the task list (work-item-v1, Registry workspace tasks)
+  'task.mail-new': 'New mail: {subject}',
+  'task.quotation-issue': 'Finish and send the quotation for {customer}',
+  'task.quotation-convert':
+    'Quotation {quotation} was accepted: create the order',
+  'task.sales-order-confirm': 'Confirm the order of {customer}',
+  'task.sales-order-blocked': 'Order {order} for {customer} is blocked',
+  'task.sales-order-at-risk': 'Order {order} for {customer} is at risk',
+  'task.purchase-order-unconfirmed':
+    'Purchase order {purchase_order} is not confirmed by {supplier}',
+  'task.purchase-order-overdue':
+    'Purchase order {purchase_order} from {supplier} is overdue',
+  'task.goods-receipt-expected':
+    'Goods expected for purchase order {purchase_order} from {supplier}',
+  'task.supplier-invoice-check': 'Check invoice {invoice} from {supplier}',
+  'task.supplier-invoice-overdue':
+    'Invoice {invoice} from {supplier} is due for payment',
+  'task.sales-invoice-overdue': 'Invoice {invoice} to {customer} is overdue',
   // Owner state words on linked records
   'state.draft': 'Draft',
   'state.issued': 'Sent',
@@ -160,6 +178,24 @@ const de: Record<string, string> = {
     'Rechnung {invoice} war am {due_date} fällig',
   'sales-order.reason.invoice-overdue#short': 'Rechnung überfällig',
   'sales-order.reason.invoice-overdue#next': 'Zahlungserinnerung senden.',
+  'task.mail-new': 'Neue Mail: {subject}',
+  'task.quotation-issue': 'Angebot für {customer} fertigstellen und senden',
+  'task.quotation-convert':
+    'Angebot {quotation} wurde angenommen: Auftrag anlegen',
+  'task.sales-order-confirm': 'Auftrag von {customer} bestätigen',
+  'task.sales-order-blocked': 'Auftrag {order} für {customer} ist blockiert',
+  'task.sales-order-at-risk': 'Auftrag {order} für {customer} ist gefährdet',
+  'task.purchase-order-unconfirmed':
+    'Bestellung {purchase_order} ist von {supplier} nicht bestätigt',
+  'task.purchase-order-overdue':
+    'Bestellung {purchase_order} bei {supplier} ist überfällig',
+  'task.goods-receipt-expected':
+    'Ware erwartet: Bestellung {purchase_order} von {supplier}',
+  'task.supplier-invoice-check': 'Rechnung {invoice} von {supplier} prüfen',
+  'task.supplier-invoice-overdue':
+    'Rechnung {invoice} von {supplier} ist zur Zahlung fällig',
+  'task.sales-invoice-overdue':
+    'Rechnung {invoice} an {customer} ist überfällig',
   'state.draft': 'Entwurf',
   'state.issued': 'Versendet',
   'state.confirmed': 'Bestätigt',
