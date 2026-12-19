@@ -35,8 +35,8 @@ export class WorkspaceNotifications {
       return { kind: 'disabled' } as const;
     if (!this.api.signedIn()) return { kind: 'unknown' } as const;
     const grant = this.api.grant();
-    if (!grant || !this.api.canExplainMaterialShortages())
-      return { kind: 'denied' } as const;
+    // Every company member has an inbox; the owner filters what each may see.
+    if (!grant) return { kind: 'denied' } as const;
     return {
       kind: 'allowed',
       grant,

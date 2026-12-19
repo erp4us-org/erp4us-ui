@@ -117,6 +117,7 @@ test('fixture: opens frozen evidence and changes only the signed-in actor’s no
       if (pathname === inbox) {
         expect(request.method()).toBe('GET');
         expect(searchParams.get('limit')).toBe('25');
+        expect(searchParams.get('include')).toBe('all');
         return route.fulfill({
           json: { items: [{ ...notification, state }], nextCursor: null },
         });
@@ -350,9 +351,13 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
   await page.route(notificationRoutes, async (route) => {
     const headers = route.request().headers();
     const { pathname, search } = new URL(route.request().url());
-    expect(headers['x-erp4us-organization']).toBe(organization);
-    if (headers['x-erp4us-tenant'] === other)
+    // Every member may ask; the owner denies scopes outside its company.
+    if (
+      headers['x-erp4us-tenant'] === other ||
+      headers['x-erp4us-organization'] === other
+    )
       return route.fulfill({ status: 403 });
+    expect(headers['x-erp4us-organization']).toBe(organization);
     expect(headers['x-erp4us-tenant']).toBe(tenant);
     if (pathname.endsWith('/count')) countRequests++;
     if (hold) {
@@ -401,8 +406,8 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
   ).toBeVisible();
   await expect(badge(page)).toHaveText('Notifications unavailable');
 
-  const listPath = `${inbox}?limit=25`;
-  const countPath = `${inbox}/count`;
+  const listPath = `${inbox}?limit=25&include=all`;
+  const countPath = `${inbox}/count?include=all`;
   // A held Playwright route can delay requestfailed. Fetch signals expose
   // cancellation immediately and distinguish it from the request timeout.
   const signals = await page.evaluateHandle(
@@ -457,4 +462,148 @@ test('fixture: distinguishes unknown, disabled, denied, unavailable and empty an
   await page.getByLabel('Company and organization').selectOption('2');
   await expect(badge(page)).toHaveText('Notifications access denied');
   expect(countRequests).toBe(before);
+});
+
+test('fixture: shows derived record notifications in German with their links and falls back for unknown codes', async ({
+  page,
+}) => {
+  await session(page);
+  const salesOrder = 'a3a9ad5c-2a4f-4c55-9f7d-0c1f6b7d3e11';
+  const mail = 'b6c1d0e4-77e2-4d0b-8a3f-2e9c4f1a5d22';
+  const exportRun = 'c9d2e1f0-1b3a-4c5d-9e8f-7a6b5c4d3e33';
+  const derived = (
+    id: string,
+    code: string,
+    severity: string,
+    occurredAt: string,
+    title: object,
+    record: object,
+    detail?: object,
+  ) => ({
+    id,
+    code,
+    category: 'task',
+    severity,
+    occurredAt,
+    title,
+    ...(detail ? { detail } : {}),
+    record,
+    state: 'unread',
+  });
+  await page.route(notificationRoutes, (route) => {
+    const { pathname, searchParams } = new URL(route.request().url());
+    expect(searchParams.get('include')).toBe('all');
+    if (pathname.endsWith('/count'))
+      return route.fulfill({ json: { total: 5, unread: 5, truncated: false } });
+    return route.fulfill({
+      json: {
+        items: [
+          derived(
+            'd1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e501',
+            'sales-order.blocked',
+            'warning',
+            '2026-12-11T12:00:00Z',
+            {
+              key: 'notification.sales-order.blocked',
+              params: { order: 'SO-00000042', customer: 'Synthetic Machines' },
+              text: 'Order SO-00000042 of Synthetic Machines is blocked',
+            },
+            { kind: 'sales-order', id: salesOrder, number: 'SO-00000042' },
+            {
+              key: 'sales-order.reason.late',
+              params: { due_date: '2026-12-10' },
+              text: 'The delivery date 2026-12-10 has passed.',
+            },
+          ),
+          derived(
+            'd1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e502',
+            'mail.high-priority',
+            'warning',
+            '2026-12-11T11:00:00Z',
+            {
+              key: 'notification.mail.high-priority',
+              params: { from: 'buyer@example.com', subject: 'Urgent change' },
+              text: 'High-priority mail from buyer@example.com: Urgent change',
+            },
+            { kind: 'mail', id: mail },
+          ),
+          derived(
+            'd1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e503',
+            'task.taken-over',
+            'info',
+            '2026-12-11T10:00:00Z',
+            {
+              key: 'notification.task.taken-over',
+              params: { person: 'Kim Example' },
+              text: 'Kim Example took over a task of your area',
+            },
+            { kind: 'sales-order', id: salesOrder },
+            {
+              key: 'task.sales-order-confirm',
+              params: { customer: 'Synthetic Machines' },
+              text: 'Confirm the order of Synthetic Machines',
+            },
+          ),
+          derived(
+            'd1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e504',
+            'export.finished',
+            'info',
+            '2026-12-11T09:00:00Z',
+            {
+              key: 'notification.export.finished',
+              params: { from: '2026-11-01', to: '2026-11-30', invoices: '1' },
+              text: 'The export of 1 invoices from 2026-11-01 to 2026-11-30 is ready',
+            },
+            { kind: 'sales-invoice-export', id: exportRun },
+          ),
+          derived(
+            'd1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e505',
+            'future.kind',
+            'notice',
+            '2026-12-11T08:00:00Z',
+            {
+              key: 'notification.future.kind',
+              params: {},
+              text: 'Something new',
+            },
+            { kind: 'future-record', id: exportRun },
+          ),
+        ],
+        nextCursor: null,
+      },
+    });
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connectStockReader(page, token, undefined, {
+    workspaceNotifications: true,
+  });
+  await setWorkspaceLanguage(page, 'de');
+  await expect(badge(page)).toHaveText('5 ungelesen');
+  await toggle(page).press('Enter');
+  const scope = `tenant=${tenant}&organization=${organization}`;
+  const todo = drawer(page).getByRole('region', { name: 'Zu erledigen · 2' });
+  await expect(
+    todo.getByRole('link', {
+      name: /^Auftrag SO-00000042 von Synthetic Machines ist blockiert Der Liefertermin 10\.12\. ist überschritten\./,
+    }),
+  ).toHaveAttribute('href', `/sales/orders/${salesOrder}/file?${scope}`);
+  await expect(
+    todo.getByRole('link', { name: /^Dringende Mail von buyer@example\.com/ }),
+  ).toHaveAttribute('href', `/documents/mail/${mail}?${scope}`);
+  const info = drawer(page).getByRole('region', { name: 'Info · 3' });
+  await expect(
+    info.getByRole('link', {
+      name: /^Kim Example hat eine Aufgabe Ihres Bereichs übernommen Auftrag von Synthetic Machines bestätigen/,
+    }),
+  ).toBeVisible();
+  await expect(
+    info.getByRole('link', {
+      name: /^Der Export von 1 Rechnung vom 01\.11\. bis 30\.11\. ist fertig/,
+    }),
+  ).toHaveAttribute('href', `/finance/tax-advisor-export?${scope}`);
+  // A code this UI does not know shows the owner's text, without a link.
+  await expect(info).toContainText('Something new');
+  await expect(info.getByRole('link', { name: /^Something new/ })).toHaveCount(
+    0,
+  );
 });

@@ -130,6 +130,16 @@ const en: Record<string, string> = {
   'task.supplier-invoice-overdue':
     'Invoice {invoice} from {supplier} is due for payment',
   'task.sales-invoice-overdue': 'Invoice {invoice} to {customer} is overdue',
+  // Notifications derived from the open work (Registry inbox, include=all)
+  'notification.task.taken-over': '{person} took over a task of your area',
+  'notification.task.back-to-area':
+    '{person} is absent: the task is open in your area again',
+  'notification.sales-order.blocked': 'Order {order} of {customer} is blocked',
+  'notification.sales-order.at-risk': 'Order {order} of {customer} is at risk',
+  'notification.mail.high-priority':
+    'High-priority mail from {from}: {subject}',
+  'notification.export.finished':
+    'The export of {invoices|# invoice|# invoices} from {from} to {to} is ready',
   // Owner state words on linked records
   'state.draft': 'Draft',
   'state.issued': 'Sent',
@@ -255,6 +265,18 @@ const de: Record<string, string> = {
     'Rechnung {invoice} von {supplier} ist zur Zahlung fällig',
   'task.sales-invoice-overdue':
     'Rechnung {invoice} an {customer} ist überfällig',
+  // Benachrichtigungen aus der offenen Arbeit (Registry-Posteingang, include=all)
+  'notification.task.taken-over':
+    '{person} hat eine Aufgabe Ihres Bereichs übernommen',
+  'notification.task.back-to-area':
+    '{person} ist abwesend: Die Aufgabe ist wieder in Ihrem Bereich offen',
+  'notification.sales-order.blocked':
+    'Auftrag {order} von {customer} ist blockiert',
+  'notification.sales-order.at-risk':
+    'Auftrag {order} von {customer} ist gefährdet',
+  'notification.mail.high-priority': 'Dringende Mail von {from}: {subject}',
+  'notification.export.finished':
+    'Der Export von {invoices|# Rechnung|# Rechnungen} vom {from} bis {to} ist fertig',
   'state.draft': 'Entwurf',
   'state.issued': 'Versendet',
   'state.confirmed': 'Bestätigt',

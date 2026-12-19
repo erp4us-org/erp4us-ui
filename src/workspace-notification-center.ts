@@ -23,6 +23,9 @@ import { Preferences } from './preferences';
 import { recordScopeQuery } from './record-links';
 import { SeverityIcon, type Severity } from './severity';
 import { Feedback } from './ui';
+import { taxAdvisorExportRoute } from './open-items-api';
+import { recordTitle } from './record-texts';
+import { taskLink } from './workspace-tasks-api';
 import {
   advanceNotificationState,
   readNotificationPage,
@@ -44,7 +47,13 @@ type Entry = {
   unread: boolean;
   done: boolean;
   owner?: WorkspaceNotification;
+  link?: Link | null;
   session?: SessionNotice;
+};
+
+type Link = {
+  route: string[];
+  queryParams: Record<string, string> | undefined;
 };
 
 type Group = { key: 'todo' | 'info' | 'done'; title: Message; items: Entry[] };
@@ -135,12 +144,12 @@ type Action = {
                     <span class="item-icon">
                       <erp-severity-icon [severity]="entry.severity" />
                     </span>
-                    @if (entry.owner; as item) {
+                    @if (entry.link; as link) {
                       <a
                         class="item-text"
                         [id]="'notification-' + entry.key"
-                        [routerLink]="evidenceLink(item)"
-                        [queryParams]="scopeQuery()"
+                        [routerLink]="link.route"
+                        [queryParams]="link.queryParams"
                         (click)="follow($event)"
                       >
                         <bdi>{{ entry.title }}</bdi>
@@ -535,21 +544,33 @@ export class WorkspaceNotificationCenter {
   protected readonly groups = computed((): Group[] => {
     const t = this.t();
     const value = this.loaded().value;
+    const locale = this.preferences.locale();
     const owner: Entry[] =
       value?.kind === 'page'
         ? value.items.map((item) => ({
             key: item.id,
             severity: item.severity,
-            title: t('notificationsShortage'),
-            detail: t(
-              item.uncoveredMaterials === 1
-                ? 'notificationsOneMaterial'
-                : 'notificationsManyMaterials',
-            ).replace('{count}', this.number().format(item.uncoveredMaterials)),
+            ...(item.kind === 'shortage'
+              ? {
+                  title: t('notificationsShortage'),
+                  detail: t(
+                    item.uncoveredMaterials === 1
+                      ? 'notificationsOneMaterial'
+                      : 'notificationsManyMaterials',
+                  ).replace(
+                    '{count}',
+                    this.number().format(item.uncoveredMaterials),
+                  ),
+                }
+              : {
+                  title: recordTitle(locale, item.title),
+                  detail: item.detail ? recordTitle(locale, item.detail) : '',
+                }),
             occurredAt: item.occurredAt,
             unread: item.state === 'unread',
             done: item.state === 'acknowledged',
             owner: item,
+            link: this.link(item),
           }))
         : [];
     const session: Entry[] = this.notifications.session().map((item) => ({
@@ -798,9 +819,20 @@ export class WorkspaceNotificationCenter {
     );
   }
 
-  protected evidenceLink(item: WorkspaceNotification) {
-    const { order, line, plan } = item.evidence;
-    return [materialShortagesRoute, order, line, plan];
+  /** Shortages open their frozen evidence, orders their file, mail its
+   * conversation, exports the export page. */
+  private link(item: WorkspaceNotification): Link | null {
+    const queryParams = this.scopeQuery();
+    if (item.kind === 'shortage') {
+      const { order, line, plan } = item.evidence;
+      return {
+        route: [materialShortagesRoute, order, line, plan],
+        queryParams,
+      };
+    }
+    if (item.record.kind.endsWith('invoice-export'))
+      return { route: [taxAdvisorExportRoute], queryParams };
+    return taskLink(item.record, queryParams);
   }
 
   protected follow(event: MouseEvent) {
