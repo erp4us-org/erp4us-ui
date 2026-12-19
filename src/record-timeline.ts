@@ -240,7 +240,7 @@ interface Day {
                   <ul class="m-0 mt-1.5 flex list-none flex-wrap gap-2 p-0">
                     @for (file of item.attachments; track $index) {
                       <li>
-                        @if (file.href) {
+                        @if (file.href || file.documentId) {
                           <button
                             type="button"
                             hlmBadge

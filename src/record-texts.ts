@@ -3,9 +3,13 @@ import type { OwnerText } from './record-file-api';
 // Translations of the owners' timeline, stage and reason keys
 // (record-timeline-v1, record-stage-v1). `{name}` takes the entry's
 // parameter. Variants: `#detail` is the line under an entry's title,
-// `#short` a reason's badge on a card, `#next` the suggested next step.
-// An unknown key shows the owner's English text; a missing parameter
-// drops the variant (or falls back to the owner's text for a title).
+// `#short` a reason's badge on a card, `#next` the step a reason suggests
+// when the owner sends no next step of its own. A parameter may choose the
+// wording, with `#` for its value: `{n|one|other}` and `{n|zero|one|other}`
+// by count, `{name?shown|else}` when it is set (not empty, 0 or false) and
+// `{name!shown}` when it is not. An unknown key shows the owner's English
+// text; a missing parameter drops the variant (or falls back to the
+// owner's text for a title).
 // Adding an area means adding its keys here, not new components.
 const en: Record<string, string> = {
   // Customer orders (Sales)
@@ -40,6 +44,14 @@ const en: Record<string, string> = {
     '{supplier} · {expected_date} → {delivery_date}',
   'order-purchase-order.cancelled': 'Purchase order cancelled',
   'order-purchase-order.cancelled#detail': '{reason}',
+  // Goods receipts (Inventory)
+  'goods-receipt.received':
+    'Goods received{purchase_order? for #}{complete!, partial delivery}',
+  'goods-receipt.received#detail': '{lines}{reserved?, # of them reserved}',
+  // Documents linked to the record (Documents)
+  'document.linked': 'Document added: {title}',
+  'document.revised': 'Document revised: {title}',
+  'document.revised#detail': 'Version {version}',
   // Mail (Documents)
   'mail.received': 'Mail received: {subject}',
   'mail.received#detail': 'From {from}',
@@ -57,28 +69,49 @@ const en: Record<string, string> = {
   'sales-order.stage.payment': 'Payment',
   'sales-order.stage.done': 'Done',
   'sales-order.reason.missing-parts':
-    'Parts neither in stock nor ordered: {parts}.',
+    '{parts|# part is|# parts are} neither in stock nor ordered.',
   'sales-order.reason.missing-parts#short': 'Parts missing',
   'sales-order.reason.missing-parts#next':
     'Order the missing parts from the order, or reserve stock.',
   'sales-order.reason.supply-after-due':
-    'Purchase order {purchase_order} arrives on {supply_date} – after the delivery date {due_date}',
+    'Purchase order {purchase_order} arrives on {supply_date}, after the delivery date {due_date}.',
   'sales-order.reason.supply-after-due#short': 'Supply delay',
   'sales-order.reason.supply-after-due#next':
     'Ask the supplier for an earlier delivery or agree a new date with the customer.',
   'sales-order.reason.purchase-overdue':
-    'Purchase order {purchase_order} is overdue since {supply_date}',
+    'Purchase order {purchase_order} has been overdue since {supply_date}.',
   'sales-order.reason.purchase-overdue#short': 'Purchase overdue',
   'sales-order.reason.purchase-overdue#next':
     'Ask the supplier when the goods will arrive.',
-  'sales-order.reason.late': 'The delivery date {due_date} has passed',
+  'sales-order.reason.late': 'The delivery date {due_date} has passed.',
   'sales-order.reason.late#short': 'Overdue',
   'sales-order.reason.late#next':
     'Agree a new delivery date with the customer.',
   'sales-order.reason.invoice-overdue':
-    'Invoice {invoice} was due on {due_date}',
+    'Invoice {invoice} was due on {due_date}.',
   'sales-order.reason.invoice-overdue#short': 'Invoice overdue',
   'sales-order.reason.invoice-overdue#next': 'Send a payment reminder.',
+  // The next step Sales suggests for an order (record-stage-v1 next_step)
+  'sales-order.next.confirm': 'Confirm the order.',
+  'sales-order.next.order-part':
+    'Order {missing} × {sku}: it is neither reserved nor ordered. Create the purchase order from the purchase proposal.{more_parts|| # more part is missing.| # more parts are missing.}',
+  'sales-order.next.issue-purchase-order':
+    'Send the drafted purchase order{supplier? to #}.',
+  'sales-order.next.expedite-purchase-order':
+    'Ask {supplier?#|the supplier} to deliver {purchase_order} by {due_date} instead of {supply_date}, or agree a later delivery date with the customer.',
+  'sales-order.next.chase-purchase-order':
+    'Ask {supplier?#|the supplier} when {purchase_order} will arrive; it was due on {supply_date}.',
+  'sales-order.next.ship-late':
+    'Ship the order now: the delivery date {due_date} has passed.',
+  'sales-order.next.agree-date':
+    'Agree a new delivery date with the customer: {due_date} has passed.',
+  'sales-order.next.remind-invoice':
+    'Remind the customer of invoice {invoice}, due on {due_date}.',
+  'sales-order.next.await-goods':
+    'Wait for {purchase_order}{supplier? from #}, expected on {supply_date}.',
+  'sales-order.next.ship': 'Ship the order: all parts are there.',
+  'sales-order.next.invoice': 'Invoice the shipped goods.',
+  'sales-order.next.await-payment': "Wait for the customer's payment.",
   // Open steps of the task list (work-item-v1, Registry workspace tasks)
   'task.mail-new': 'New mail: {subject}',
   'task.quotation-issue': 'Finish and send the quotation for {customer}',
@@ -141,6 +174,12 @@ const de: Record<string, string> = {
     '{supplier} · {expected_date} → {delivery_date}',
   'order-purchase-order.cancelled': 'Bestellung storniert',
   'order-purchase-order.cancelled#detail': '{reason}',
+  'goods-receipt.received':
+    'Wareneingang{purchase_order? zu #}{complete! (Teillieferung)}',
+  'goods-receipt.received#detail': '{lines}{reserved?, davon # reserviert}',
+  'document.linked': 'Dokument hinzugefügt: {title}',
+  'document.revised': 'Dokument überarbeitet: {title}',
+  'document.revised#detail': 'Version {version}',
   'mail.received': 'Mail erhalten: {subject}',
   'mail.received#detail': 'Von {from}',
   'mail.sent': 'Mail gesendet: {subject}',
@@ -156,28 +195,48 @@ const de: Record<string, string> = {
   'sales-order.stage.payment': 'Zahlung',
   'sales-order.stage.done': 'Abgeschlossen',
   'sales-order.reason.missing-parts':
-    'Teile weder am Lager noch bestellt: {parts}.',
+    '{parts|# Teil ist|# Teile sind} weder am Lager noch bestellt.',
   'sales-order.reason.missing-parts#short': 'Teile fehlen',
   'sales-order.reason.missing-parts#next':
     'Fehlende Teile aus dem Auftrag bestellen oder Bestand reservieren.',
   'sales-order.reason.supply-after-due':
-    'Bestellung {purchase_order} kommt am {supply_date} – nach dem Liefertermin {due_date}',
+    'Bestellung {purchase_order} kommt erst am {supply_date}, nach dem Liefertermin {due_date}.',
   'sales-order.reason.supply-after-due#short': 'Lieferverzug',
   'sales-order.reason.supply-after-due#next':
     'Frühere Lieferung mit dem Lieferanten klären oder neuen Termin mit dem Kunden abstimmen.',
   'sales-order.reason.purchase-overdue':
-    'Bestellung {purchase_order} ist seit {supply_date} überfällig',
+    'Bestellung {purchase_order} ist seit {supply_date} überfällig.',
   'sales-order.reason.purchase-overdue#short': 'Bestellung überfällig',
   'sales-order.reason.purchase-overdue#next':
     'Beim Lieferanten nachfragen, wann die Ware kommt.',
-  'sales-order.reason.late': 'Der Liefertermin {due_date} ist überschritten',
+  'sales-order.reason.late': 'Der Liefertermin {due_date} ist überschritten.',
   'sales-order.reason.late#short': 'Termin überschritten',
   'sales-order.reason.late#next':
     'Neuen Liefertermin mit dem Kunden abstimmen.',
   'sales-order.reason.invoice-overdue':
-    'Rechnung {invoice} war am {due_date} fällig',
+    'Rechnung {invoice} war am {due_date} fällig.',
   'sales-order.reason.invoice-overdue#short': 'Rechnung überfällig',
   'sales-order.reason.invoice-overdue#next': 'Zahlungserinnerung senden.',
+  'sales-order.next.confirm': 'Auftrag bestätigen.',
+  'sales-order.next.order-part':
+    '{missing} × {sku} bestellen: weder reserviert noch bestellt. Bestellung aus dem Bestellvorschlag anlegen.{more_parts|| # weiteres Teil fehlt.| # weitere Teile fehlen.}',
+  'sales-order.next.issue-purchase-order':
+    'Bestellentwurf {supplier?an # }senden.',
+  'sales-order.next.expedite-purchase-order':
+    'Bei {supplier?#|dem Lieferanten} Lieferung von {purchase_order} bis {due_date} statt {supply_date} anfragen oder mit dem Kunden einen späteren Liefertermin vereinbaren.',
+  'sales-order.next.chase-purchase-order':
+    'Bei {supplier?#|dem Lieferanten} nachfragen, wann {purchase_order} kommt; sie war am {supply_date} fällig.',
+  'sales-order.next.ship-late':
+    'Auftrag jetzt versenden: der Liefertermin {due_date} ist überschritten.',
+  'sales-order.next.agree-date':
+    'Neuen Liefertermin mit dem Kunden vereinbaren: der {due_date} ist überschritten.',
+  'sales-order.next.remind-invoice':
+    'Kunden an Rechnung {invoice} erinnern, fällig am {due_date}.',
+  'sales-order.next.await-goods':
+    'Auf {purchase_order}{supplier? von #} warten, erwartet am {supply_date}.',
+  'sales-order.next.ship': 'Auftrag versenden: alle Teile sind da.',
+  'sales-order.next.invoice': 'Rechnung für die versendete Ware stellen.',
+  'sales-order.next.await-payment': 'Auf die Zahlung des Kunden warten.',
   'task.mail-new': 'Neue Mail: {subject}',
   'task.quotation-issue': 'Angebot für {customer} fertigstellen und senden',
   'task.quotation-convert':
@@ -231,21 +290,52 @@ function param(locale: RecordLocale, name: string, value: string) {
   return value;
 }
 
+const count = /^\d{1,9}$/;
+const set = (value: string | undefined) =>
+  value !== undefined && value !== '' && value !== '0' && value !== 'false';
+
 function fill(
   template: string,
   locale: RecordLocale,
   params: Readonly<Record<string, string>>,
 ) {
   let complete = true;
-  const result = template.replace(/\{([a-z_]+)\}/g, (_, name: string) => {
-    const value = params[name];
-    if (value === undefined) {
-      complete = false;
-      return '';
-    }
-    return param(locale, name, value);
-  });
-  return complete ? result : null;
+  const result = template.replace(
+    /\{([a-z_]+)(?:([|?!])([^{}]*))?\}/g,
+    (_, name: string, choice?: string, words = '') => {
+      const value = params[name];
+      const shown = (text: string) =>
+        value === undefined
+          ? text
+          : text.replaceAll('#', param(locale, name, value));
+      if (choice === '?') {
+        const [then = '', otherwise = ''] = words.split('|');
+        return set(value) ? shown(then) : otherwise;
+      }
+      if (choice === '!') return set(value) ? '' : words;
+      if (choice === '|') {
+        const forms = words.split('|');
+        // A zero form also stands for a count the owner left out.
+        if (forms.length === 3 && !set(value)) return forms[0];
+        if (value === undefined || !count.test(value)) {
+          complete = false;
+          return '';
+        }
+        const form =
+          new Intl.PluralRules(locale).select(Number(value)) === 'one'
+            ? forms.at(-2)
+            : forms.at(-1);
+        return shown(form ?? '');
+      }
+      if (value === undefined) {
+        complete = false;
+        return '';
+      }
+      return param(locale, name, value);
+    },
+  );
+  // A German day ("23.12.") ending a sentence keeps one full stop.
+  return complete ? result.replace(/(\d\.)\./g, '$1') : null;
 }
 
 /** The owner's text in the reader's language, or the owner's English. */

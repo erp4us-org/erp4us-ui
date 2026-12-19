@@ -105,7 +105,7 @@ test('fixture: working alone, everything open is simply My tasks', async ({
   await expect(order).toContainText(
     'Order SO-00000012 for Synthetic Customer is blocked',
   );
-  await expect(order).toContainText('Parts neither in stock nor ordered: 1.');
+  await expect(order).toContainText('1 part is neither in stock nor ordered.');
   await expect(order).toContainText('(overdue)');
   await expect(mine.getByRole('link', { name: /Call back/ })).toBeVisible();
   await expect(main).toContainText(

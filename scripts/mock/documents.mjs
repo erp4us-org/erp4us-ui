@@ -175,13 +175,16 @@ const colleague = {
 };
 
 // Synthetic records so the overview and detail are not empty on start.
-// `articleIds` maps article numbers to their IDs.
+// `articleIds` maps article numbers to their IDs; `linked` are documents
+// other scenarios link to their records ({ id, title, category, mediaType,
+// refs, versions }).
 export function newDocumentsScenario(
   scope,
   actor,
   articleIds = {},
   purchase = null,
   actorName = null,
+  linked = [],
 ) {
   const documents = new Map();
   const auditLog = new Map();
@@ -189,8 +192,14 @@ export function newDocumentsScenario(
   const motor48 = articleIds['NM-MOTOR-48'];
   const article = (id) => ({ kind: 'article', id });
   // `versions` are [fileName, bytes, at, uploader] from oldest to newest.
-  const seed = (title, category, mediaType, refs, versions) => {
-    const id = randomUUID();
+  const seed = (
+    title,
+    category,
+    mediaType,
+    refs,
+    versions,
+    id = randomUUID(),
+  ) => {
     const first = versions[0][2];
     const last = versions.at(-1)[2];
     documents.set(id, {
@@ -341,6 +350,8 @@ export function newDocumentsScenario(
       ],
       '2026-12-10T09:20:00Z',
     );
+  for (const { id, title, category, mediaType, refs, versions } of linked)
+    seed(title, category, mediaType, refs, versions, id);
   return {
     documents,
     uploads: new Map(),
