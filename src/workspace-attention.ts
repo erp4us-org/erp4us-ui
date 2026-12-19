@@ -40,6 +40,8 @@ import {
   salesInvoicesRoute,
 } from './sales-invoice-api';
 import { pendingUpdates, ServiceReleases } from './service-releases-api';
+import type { TaskSource } from './workspace-tasks-api';
+import { WorkspaceTasksFeed } from './workspace-tasks';
 import { inboundMailRoute } from './mail-api';
 import {
   mailWorkGrants,
@@ -52,6 +54,15 @@ import {
   supplierInvoiceGrants,
   supplierInvoicesRoute,
 } from './supplier-invoice-api';
+
+/** The task-list source that lists a Today count's items one by one. */
+function todaySource(key: string): TaskSource | null {
+  if (key === 'overdue' || key === 'unconfirmed') return 'purchase-orders';
+  if (key.startsWith('supplier-invoice')) return 'supplier-invoices';
+  if (key === 'invoices') return 'sales-invoices';
+  if (key.startsWith('mail-')) return 'mail';
+  return null;
+}
 
 /** One count that needs attention, linked to the list that shows it. */
 export type TodayItem = {
@@ -120,7 +131,7 @@ function decodePurchasing(body: unknown): Record<string, number> | null {
     HlmItemImports,
   ],
   template: `
-    @let today = feed.today();
+    @let today = shown();
     @if (
       feed.enabled() &&
       (today.items.length || today.loading || today.failed || today.quiet)
@@ -209,6 +220,21 @@ function decodePurchasing(body: unknown): Record<string, number> | null {
   `,
 })
 export class WorkspaceAttention {
+  private readonly tasks = inject(WorkspaceTasksFeed);
+  /** Today without the counts "Meine Aufgaben" already lists item by item
+   * (erp4us#826): one place per piece of work. A source the task list could
+   * not read completely keeps its count. */
+  protected readonly shown = computed(() => {
+    const today = this.feed.today();
+    const covered = this.tasks.covered();
+    if (!covered.size) return today;
+    const items = today.items.filter((item) => {
+      const source = todaySource(item.key);
+      return !source || !covered.has(source);
+    });
+    // "Nothing today" next to a task list would contradict it.
+    return { ...today, items, quiet: false };
+  });
   protected readonly tones = {
     error: 'text-destructive',
     warning: 'text-warning',

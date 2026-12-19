@@ -8,6 +8,7 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Validators } from '@angular/forms';
@@ -44,6 +45,10 @@ import { RecordList, RecordCell } from './record-list';
 import { TableScroll } from './table-scroll';
 import { SortHeading, TableSort } from './table-sort';
 import { Feedback, ListPanel, StatusLabel } from './ui';
+import { BrowserIdentity } from './browser-identity';
+import { Values } from './values';
+import { readAbsences } from './workspace-tasks-api';
+import { AbsenceDialog } from './workspace-tasks';
 
 type Notice = { tone: 'success' | 'error' | 'neutral'; text: string };
 
@@ -147,6 +152,7 @@ function userName(user: AccessUser) {
 @Component({
   selector: 'erp-administration-users',
   imports: [
+    AbsenceDialog,
     ActionIcon,
     Feedback,
     FirstPassword,
@@ -235,6 +241,11 @@ function userName(user: AccessUser) {
                     )
                   }}</erp-status-label
                 >
+                @if (absentText(user); as away) {
+                  <erp-status-label tone="warning" class="ms-1">{{
+                    away
+                  }}</erp-status-label>
+                }
               </ng-template>
               <ng-template
                 [erpCellOf]="shown()"
@@ -264,6 +275,21 @@ function userName(user: AccessUser) {
                   <erp-action-icon action="edit" />
                   {{ t()('accessManage') }}
                 </button>
+                @if (absenceAvailable()) {
+                  @let away = t()('accessAbsence');
+                  <button
+                    hlmBtn
+                    size="icon-sm"
+                    variant="ghost"
+                    type="button"
+                    class="ms-1"
+                    [title]="away"
+                    [attr.aria-label]="away + ' ' + name(user)"
+                    (click)="openAbsence(user)"
+                  >
+                    <erp-action-icon action="absent" />
+                  </button>
+                }
               </ng-template>
               <ng-template [erpCellOf]="shown()" erpCell="detail" let-user>
                 <div class="editor" role="group" [attr.aria-label]="name(user)">
@@ -468,6 +494,7 @@ function userName(user: AccessUser) {
         }
       </section>
     }
+    <erp-absence-dialog #absence (saved)="absenceSaved($event)" />
   `,
   styles: [
     ADMINISTRATION_DETAILS_STYLE,
@@ -529,6 +556,17 @@ function userName(user: AccessUser) {
 })
 export class AdministrationUsers {
   private readonly api = inject(ArticleApi);
+  private readonly identity = inject(BrowserIdentity);
+  private readonly format = inject(Values).format;
+  private readonly absenceDialog = viewChild.required<AbsenceDialog>('absence');
+  /** Who is away today (Registry workspace, erp4us#826). */
+  readonly absences = signal<ReadonlyMap<string, string | null>>(new Map());
+  // Away only matters where several people share the work.
+  readonly absenceAvailable = computed(
+    () =>
+      !!this.identity.available()?.workspacePreferences &&
+      (this.users()?.length ?? 0) > 1,
+  );
   private readonly preferences = inject(Preferences);
   readonly t = this.preferences.t;
   readonly context = accessContext();
@@ -643,6 +681,58 @@ export class AdministrationUsers {
     this.roles.set(roles.value);
     this.seconds.set(users.value.seconds);
     this.users.set(users.value.users);
+    void this.loadAbsences(request);
+  }
+
+  private async loadAbsences(request: AccessCall) {
+    this.absences.set(new Map());
+    if (!this.identity.available()?.workspacePreferences) return;
+    const read = await readAbsences(request);
+    if (!request.signal.aborted && read.kind === 'ok')
+      this.absences.set(read.value);
+  }
+
+  absentText(user: AccessUser) {
+    const id = user.id.toLowerCase();
+    if (!this.absences().has(id)) return null;
+    const until = this.absences().get(id);
+    return until
+      ? this.t()('accessAbsentUntil').replace(
+          '{date}',
+          this.format().date(until),
+        )
+      : this.t()('accessAbsent');
+  }
+
+  openAbsence(user: AccessUser) {
+    const id = user.id.toLowerCase();
+    const away = this.absences().has(id);
+    this.absenceDialog().open(
+      { absent: away, until: away ? (this.absences().get(id) ?? null) : null },
+      { id: user.id, name: userName(user) },
+    );
+  }
+
+  absenceSaved(event: {
+    userId: string | null;
+    absence: { absent: boolean; until: string | null };
+  }) {
+    if (!event.userId) return;
+    const id = event.userId.toLowerCase();
+    const user = this.users()?.find((row) => row.id.toLowerCase() === id);
+    this.absences.update((current) => {
+      const next = new Map(current);
+      if (event.absence.absent) next.set(id, event.absence.until);
+      else next.delete(id);
+      return next;
+    });
+    if (user)
+      this.notice.set({
+        tone: 'success',
+        text: this.t()(
+          event.absence.absent ? 'absenceSavedAway' : 'absenceSavedBack',
+        ).replace('{name}', userName(user)),
+      });
   }
 
   private failure(result: AccessFailure) {

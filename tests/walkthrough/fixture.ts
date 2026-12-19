@@ -20,6 +20,7 @@ interface FixtureProfile {
     automationPurchaseReceiptStatus?: true;
     purchaseSupplyEvidence?: true;
     executionPreview?: true;
+    workspacePreferences?: true;
   };
 }
 
